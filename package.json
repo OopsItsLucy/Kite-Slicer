@@ -1,0 +1,20 @@
+{
+  "name": "slicer-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local FDM frontend for Creality Print 7.3",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests.cjs",
+    "smoke": "node smoke.cjs"
+  },
+  "productName": "Slicer",
+  "main": "desktop.cjs",
+  "devDependencies": {
+    "electron": "45.8.3"
+  }
+}
