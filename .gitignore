@@ -44,6 +44,9 @@ Thumbs.db
 *.p8
 *.mobileprovision
 *.slicer-backup
+timelapse-v1/
+*.frames
+*.webm
 plate-cache-v1/
 queue/
 

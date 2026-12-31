@@ -11,6 +11,7 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 3. Slice and inspect layer paths, extrusion, tool changes, overhangs and estimated costs. Compare alternative settings and material usage on the same geometry before accepting a change.
 4. Save G-code, a supported print packet or a ZIP with a plate schedule. Store prepared jobs locally. Connecting a compatible LAN printer is optional. No print is started automatically.
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
+6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
 ## What has been tested
 
@@ -64,6 +65,15 @@ The extended suite exercises round and rectangular custom beds, centred origins,
 - `core/motion.mjs` parses toolpaths. `core/support.mjs` estimates bead overlap. `core/overhang.mjs` plans adaptive layer heights. `core/production.mjs` and `core/schedule.mjs` evaluate multi-material alternatives and multi-plate estimates.
 - `ui/` contains the viewport, model tools, profile editors, preview, printer panel, material ledger, history and workshop. Geometry and analysis jobs use workers.
 - `core/devices.cjs` communicates with configured LAN devices. `core/ledger.mjs` accounts for observed material changes. `core/plates.cjs` holds transient print results separately from project files and saved jobs.
+
+## Local monitoring
+
+The network adapters cover selected Creality LAN devices, Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml). Use a trusted local network. The device editor accepts explicit private IPv4 addresses. API keys and passwords use the OS-backed Electron key store when available. The HTTP transport is local and unencrypted. Camera paths should contain no passwords. The UI supports MJPEG and periodically refreshed JPEG or PNG images.
+
+- An upload is a confirmed file transfer. The app associates the resulting filename and device with a locally observed job. A measured length takes priority. The optional PrusaLink estimate is single-use, requires an uninterrupted session and a confirmed single roll, and can be reversed.
+- The notification list is session-only. An optional temporary desktop window and an independent read-only monitor use a separate preload without machine commands. Desktop alerts are disabled by default.
+- Recordings are stored separately under `timelapse-v1` in the local app data folder. No camera originals are kept before a user requests recording or saves a snapshot. A recording has a limit of 1,800 frames and 400 MiB. The album has a 1.5 GiB limit. It is excluded from backup and project files.
+- Video encoding uses [WebCodecs](https://www.w3.org/TR/webcodecs/) with VP8. The local writer follows the [WebM guidelines](https://www.webmproject.org/docs/container/) and [Matroska element definitions](https://www.matroska.org/technical/elements.html). The original JPEG sequence is also available for export.
 
 ## Privacy and release status
 

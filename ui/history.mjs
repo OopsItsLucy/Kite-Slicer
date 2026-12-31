@@ -3,6 +3,8 @@ import {normalize,spoolBy,reconcile,jobStates,isActive,usageFor,atMS} from '../c
 import {massFromLength,lengthFromMass} from '../core/cost.mjs'
 import {localISO,interval,series,describeJob,aggregate} from '../core/stats.mjs'
 import {csv} from '../core/table.mjs'
+import {proposeSplit} from '../core/transfers.mjs'
+import {comparisonBlock} from './transfers.mjs'
 import {fetchHistory} from './devices.mjs'
 
 const filters={range:'30',device:'',status:'',measure:'seconds',query:'',sort:'desc',page:0,per:40,from:null,to:null}
@@ -11,7 +13,7 @@ const tone={finished:'good',printing:'good',failed:'bad',paused:'warn',cancelled
 const label=s=>tag(jobStates[s]||'Unbekannt',tone[s]||'')
 const deviceNames=()=>new Map([...S.inventory.jobs.map(x=>[x.device,x.deviceName||'Gehört zu früherem Gerät']),...S.devices.map(d=>[d.id,d.name]),['manual','Manuelle Einträge']])
 const nameFor=x=>S.devices.find(d=>d.id===x.device)?.name||x.deviceName||'Manueller Eintrag'
-const estimate=x=>x.estimate>.01?'≈ ':''
+const estimate=x=>x.estimate>.01||x.job.estimatedMM?'≈ ':''
 const meters=mm=>fmt(mm/1000,2)+' m'
 function span(){return filters.range==='custom'?[filters.from,filters.to]:interval(+filters.range)}
 function dataset(){
@@ -104,7 +106,7 @@ function history(){
 
 function booking(x){
  const s=spoolBy(S.inventory,x.spool)
- return '<div class="job-material">'+chip(s?.color)+'<div class="grow"><b class="clip">'+h(s?.name||'Frühere Spule')+'</b><small>'+h(x.method==='auto'?'Live erfasst':'Manuell zugeordnet')+' · '+meters(x.mm)+'</small></div><b>'+grams(x.grams)+'</b><span>'+money(x.cost)+'</span>'+ib('jumpSpool','arrow-up-right','Spule anzeigen',x.spool,'tiny',!s)+'</div>'
+ return '<div class="job-material">'+chip(s?.color)+'<div class="grow"><b class="clip">'+h(s?.name||'Frühere Spule')+'</b><small>'+h(x.method==='auto'?'Live erfasst':x.method==='plan'?'Datei · geschätzt':'Manuell zugeordnet')+' · '+meters(x.mm)+'</small></div><b>'+grams(x.grams)+'</b><span>'+money(x.cost)+'</span>'+ib('jumpSpool','arrow-up-right','Spule anzeigen',x.spool,'tiny',!s)+'</div>'
 }
 function jobDetail(id){
  const j=index(id)
@@ -114,8 +116,9 @@ function jobDetail(id){
  const pending=u.pending>.499
  const facts=[['Druckdauer',time(j.seconds,true)],['Material',estimate(x)+grams(x.total)],['Länge',meters(j.mm)],['Materialkosten',money(x.material)],['Strom',money(x.energy)],['Betrieb',money(x.operating)]]
  const state=isActive(j)&&S.devices.some(d=>d.id===j.device&&d.status?.online&&d.status?.active&&String(d.status.jobId)===j.ref)
- const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.mm?'Der gemeldete Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
+ const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der gemeldete Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
  const body='<div class="line"><p>'+date(j.start,true)+'</p>'+label(j.state)+'</div><div class="grid3 mt20">'+facts.map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+  comparisonBlock(j)+
   '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):pending||!j.mm?btn('assignUsage','Zuordnen','link-2','small',id):'')+'</div>'+
   u.entries.map(booking).join('')+'<div class="mt">'+hint(description,'info',pending?'warn':'')+'</div>'+
   (u.uncovered>.005?'<div class="mt">'+hint(grams(u.uncovered)+' mehr verbraucht als im Bestand verfügbar.','triangle-alert','warn')+'</div>':'')+
@@ -132,9 +135,10 @@ function assignUsage(id,b){
  if(!available.length)throw Error('Zuerst eine Spule unter Filament erfassen.')
  if(isActive(job))throw Error('Druckergebnis zuerst prüfen und speichern.')
  const u=usageFor(S.inventory,job)
+ const suggested=proposeSplit(S.inventory,job)
  b?.closest('dialog')?.close()
- let units='m'
- const d=modal({title:'Verbrauch zuordnen',icon:'spool',subtitle:job.alias||job.file,width:575,body:'<div class="line"><b>'+(job.mm?meters(u.pending)+' offen':'Verbrauch nachtragen')+'</b><select class="use-units" name="unit">'+opt('m','Meter')+opt('g','Gramm')+'</select></div><div id="allocations"></div><div class="line mt">'+btn('allocationRow','Spule ergänzen','plus','small')+'<span id="allocation-total"></span></div><div class="mt20">'+hint('Nur noch nicht abgezogene Mengen zuordnen. Das verändert den heutigen Bestand der ausgewählten Spulen. Für einen Mehrfarbdruck lässt sich die Menge aufteilen.')+'</div>',foot:confirmFoot('Bestand anpassen'),submit:async()=>{
+ let units='m',fromFile=false
+ const d=modal({title:'Verbrauch zuordnen',icon:'spool',subtitle:job.alias||job.file,width:575,body:'<div class="line"><b>'+(job.mm?meters(u.pending)+' offen':'Verbrauch nachtragen')+'</b><select class="use-units" name="unit">'+opt('m','Meter')+opt('g','Gramm')+'</select></div><div id="allocations"></div>'+(suggested?'<div class="mt"><button type="button" class="btn small soft" id="use-file-plan">'+ic('sparkles',15)+'Anteile aus der Druckdatei vorschlagen</button><div id="split-explanation"></div></div>':'')+'<div class="line mt">'+btn('allocationRow','Spule ergänzen','plus','small')+'<span id="allocation-total"></span></div><div class="mt20">'+hint('Nur noch nicht abgezogene Mengen zuordnen. Das verändert den heutigen Bestand der ausgewählten Spulen. Für einen Mehrfarbdruck lässt sich die Menge aufteilen.')+'</div>',foot:confirmFoot('Bestand anpassen'),submit:async()=>{
   const values=read()
   const sum=values.reduce((s,v)=>s+v.mm,0)
   if(job.mm>0&&sum>u.pending+.5)throw Error('Die Menge ist größer als der offene Verbrauch.')
@@ -149,11 +153,13 @@ function assignUsage(id,b){
    const sp=spoolBy(S.inventory,id)
    if(g>sp.remaining+.001)throw Error('Bestand von „'+sp.name+'“ reicht für diese Menge nicht aus.')
   }
+  const inferred=fromFile&&!job.mm
   reconcile(S.inventory,job,values)
+  if(inferred)job.estimatedMM=true
   await saveSoon(true);update();toast('Verbrauch zugeordnet.')
  }})
  const root=$('#allocations',d)
- function add(){
+ function add(prefill=null){
   const n=$$('.allocation-row',root).length
   const i=document.createElement('div')
   i.className='allocation-row'
@@ -161,6 +167,7 @@ function assignUsage(id,b){
     '<input aria-label="Menge" type="number" step="any" min="0" required placeholder="Menge" value="'+(!n&&u.pending?+(u.pending/1000).toFixed(6):'')+'">'+
     '<button type="button" class="ib tiny" aria-label="Zeile entfernen">'+ic('x',15)+'</button>'
   $('button',i).onclick=()=>{i.remove();draw()}
+  if(prefill?.spool){$('select',i).value=prefill.spool;$('input',i).value=+(prefill.mm/1000).toFixed(7)}
   root.appendChild(i)
   draw()
  }
@@ -185,7 +192,14 @@ function assignUsage(id,b){
   units=e.target.value;draw()
  }
  root.oninput=draw
- $('[data-a=allocationRow]',d).onclick=add
+ $('[data-a=allocationRow]',d).onclick=()=>add()
+ if(suggested)$('#use-file-plan',d).onclick=()=>{
+  fromFile=true
+  root.innerHTML=''
+  $('[name=unit]',d).value=units='m'
+  for(const item of suggested)add(item)
+  $('#split-explanation',d).innerHTML='<div class="mt">'+hint(job.mm?'Verteilt die offene Länge entsprechend der geslicten Datei. Prüfe Spulen und Mengen vor der Buchung.':'Der Drucker hat keine gemessene Länge geliefert. Diese Schätzung stammt aus der geslicten Datei. Vor der Buchung abgleichen.','info')+'</div>'
+ }
  add()
 }
 function addJob(){
@@ -227,7 +241,7 @@ function chooseRange(){
  }})
 }
 async function refreshHistory(){
- const list=S.devices.filter(d=>d.status?.online&&d.type!=='octoprint'&&(!filters.device||d.id===filters.device))
+ const list=S.devices.filter(d=>d.status?.online&&['creality','moonraker'].includes(d.type)&&(!filters.device||d.id===filters.device))
  if(!list.length)throw Error('Kein verbundener Drucker mit abrufbarem Verlauf.')
  let n=0,errors=[]
  for(let d of list)try{n+=await fetchHistory(d.id,true)}catch(e){errors.push(d.name+' · '+err(e))}
@@ -249,7 +263,7 @@ function statsHelp(){
  modal({title:'So liest du die Auswertung',icon:'info',body:'<div class="column">'+hint('Erfolg bezieht sich auf beendete Drucke mit bekanntem Ergebnis. Laufende und ungeklärte Aufträge werden separat ausgewiesen.')+hint('Meldet das Gerät nur die Filamentlänge, wird der nicht zugeordnete Anteil mit 1,75 mm Durchmesser und 1,24 g/cm³ geschätzt. Zuordnungen verwenden die Werte der Spule zum Buchungszeitpunkt.')+hint('Betriebskosten umfassen Material, Strom und Maschinenzeit. Für ungebuchtes Material gelten der Standardpreis und die aktuellen Kostensätze. Verbrauch kann auch Spülmaterial enthalten.')+hint('Der K1 kann frühere Aufträge ohne Aufteilung nach Farbe liefern. Die App zieht diese Mengen nur durch deine Zuordnung ab. Ein Druckerwechsel oder eine Unterbrechung kann offene Mengen hinterlassen.')+'</div>',foot:btn('costDialog','Kostensätze','calculator','','manual')+btn('dismiss','Fertig','','primary')})
 }
 function histMenu(v,b){
- menu(b,menuItem('exportHistory','Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem('statsHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
+ menu(b,menuItem('receipts','Übertragungen vergleichen','send')+menuItem('exportHistory','Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem('statsHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
 }
 export function registerHistory(){
  use({history,jobDetail,addJob,statsHelp,assignUsage,historyMenu:histMenu,dateRange:chooseRange,refreshHistory,exportHistory,

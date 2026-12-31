@@ -1,0 +1,34 @@
+.forecast-time{display:flex;align-items:center;width:100%;margin-top:4px;padding:8px 10px;gap:7px;background:var(--soft);border-radius:8px;color:var(--accent);font-size:.92em}
+.forecast-time span{flex:1;min-width:0;text-align:left}
+.forecast-time:hover{background:var(--shade)}
+.forecast-note{padding:13px;border-radius:var(--round);background:var(--rail);border:1px solid var(--line);margin-top:14px}
+.forecast-note p,.forecast-note small{display:block;color:var(--muted);margin-top:5px}
+.job-forecast{padding:15px 16px;border:1px solid var(--line);border-radius:12px;background:var(--rail)}
+.job-forecast>p{margin-top:6px;color:var(--muted)}
+.job-forecast summary{font-size:.91em;cursor:pointer;font-weight:550;margin-top:12px;color:var(--accent)}
+.versus-row{display:grid;grid-template-columns:1fr 1fr 1fr 1.04fr;gap:10px;padding:6px 0;text-align:right;font-size:.95em}
+.versus-row>span:first-child{text-align:left;color:var(--muted)}
+.versus-row:first-of-type,.job-forecast p+.versus-row{color:var(--muted);font-size:.88em;margin-top:7px;border-bottom:1px solid var(--line)}
+.forecast-tools{display:flex;flex-direction:column;gap:5px;margin:10px 0 3px}
+.forecast-tools>div{display:grid;align-items:center;gap:8px;grid-template-columns:23px 1fr 96px 81px;font-size:.94em}
+.forecast-tools .swatch{width:22px;height:22px;font-size:.95em}
+.forecast-tools small,.forecast-tools b{text-align:right}
+.receipt-query .search{min-width:0;flex:1}
+.receipt-query select{width:215px}
+#receipt-list{margin-top:16px}
+#receipt-list .empty{min-height:180px}
+.receipt{border:1px solid var(--line);border-radius:9px;background:var(--rail);margin-bottom:7px}
+.receipt summary{cursor:pointer;display:flex;gap:15px;align-items:center;padding:11px 15px}
+.receipt summary::before{content:'›';color:var(--muted);font-size:1.55em;line-height:1;transition:transform .15s}
+.receipt[open] summary::before{transform:rotate(90deg)}
+.receipt summary .grow{min-width:0}
+.receipt summary b,.receipt summary small{display:block}
+.receipt summary small{margin-top:4px}
+.receipt summary>span:not(.tag){color:var(--muted);font-size:.92em;width:88px;text-align:right}
+.receipt summary .tag{min-width:115px;justify-content:center}
+.receipt-detail{padding:0 15px 13px 36px}
+.receipt-detail>.line{border-top:1px solid var(--line);padding-top:10px}
+.receipt-detail .mono{user-select:text;font-size:.93em}
+.receipt-print{margin-top:9px;padding:9px 10px;display:flex;align-items:center;gap:11px;width:100%;background:var(--ctrl);border-radius:8px}
+.receipt-print .grow{text-align:left}
+.receipt-print:hover{background:var(--hover)}

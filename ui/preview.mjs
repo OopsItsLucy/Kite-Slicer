@@ -11,6 +11,7 @@ import {modes,modeBy,PathView,ramp,motionAt,rangeFor} from './paths.mjs'
 import {printPlan} from './plan.mjs'
 import {thermalLimits} from '../core/temperature.mjs'
 import {bearingLegend,registerBearing,bearingData,bearingSummary} from './bearing.mjs'
+import {attachTransferOptions,afterTransfer,timeExperience} from './transfers.mjs'
 import {fitsDevice} from '../core/machine.mjs'
 import {supportKeys} from '../core/support.mjs'
 const fallback=['#69c9ae','#ffc45c','#8ca3ed','#e779a3','#48b8cb','#d9844c','#b282de','#83b344']
@@ -191,6 +192,7 @@ function previewSidebar(){
   '<div class="line"><h3>Druckübersicht</h3>'+ib('printDetail','chart-no-axes-combined','Detaillierte Auswertung','','tiny')+'</div>'+
   '<div class="preview-info"><div class="preview-time"><small>Geschätzte Druckzeit</small><strong>'+time(s.seconds)+'</strong><span class="clip" data-tip="'+h(p.machine||s.printer||'')+'">'+h(p.external?p.name:(p.profile||'')+' · '+shortProcess(p.process))+'</span></div>'+
   '<div class="preview-metrics"><span><small>Filament</small><b>'+grams(s.total)+'</b></span><span><small>Schichten</small><b>'+fmt(p.layers.length,0)+'</b></span><button type="button"'+act('costDialog')+'><small>Kosten '+ic('pencil',11)+'</small><b>'+money(c.base)+'</b></button></div></div>'+
+  timeExperience(p)+
   (warnings.length?'<button class="warning-link"'+act('printWarnings')+'>'+ic('triangle-alert',16)+h(warnings.length===1?'1 Hinweis zur Datei':warnings.length+' Hinweise zur Datei')+ic('chevron-right',15)+'</button>':'')+
   (items?'<div class="use-list">'+items+'</div>':'')+
   (s.changes>0?'<button class="row btn ghost small full"'+act('materialFlow','','Material und Wechsel untersuchen')+'>'+ic('repeat-2',15)+fmt(s.changes,0)+' Filamentwechsel'+ic('chevron-right',14)+'</button>':'')+
@@ -551,8 +553,8 @@ async function enqueue(){
    const name=String(f.get('name')).trim()
    if(!name)throw Error('Namen eingeben.')
    const id=await api.enqueue(p.token)
-   const {grams,seconds,total,layerCount,changes}=p.stats
-   const item={id,name,profile:p.id,hardware:p.hardware,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes},cost:numbers(p).base}
+   const {grams,seconds,total,layerCount,changes,diameter,lengths,density}=p.stats
+   const item={id,name,profile:p.id,hardware:p.hardware,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes,diameter,lengths,density},cost:numbers(p).base}
    S.queue.push(item)
    try{await saveSoon(true)}
    catch(e){S.queue.splice(S.queue.indexOf(item),1);await api.dequeue(id);throw e}
@@ -581,16 +583,15 @@ function transfer(){
  const list=S.devices.filter(d=>fitsDevice(d,p.id,p.hardware))
  if(!list.length)throw Error('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.')
  const body=field('Zielgerät','<select name="target">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,S.currentDevice?.id)).join('')+'</select>')+
- '<div class="mt">'+field('Dateiname','<input name="name" maxlength="82" required value="'+h(p.name.slice(0,82))+'">')+'</div><div class="mt">'+hint('Prüfe Düse, Druckplatte und Filamentbelegung am Gerät. Der Auftrag wird auf das Gerät kopiert und muss dort gestartet werden.')+'</div><div class="column mt" id="transfer-info"></div>'
+ '<div class="mt">'+field('Dateiname','<input name="name" maxlength="82" required value="'+h(p.name.slice(0,82))+'">')+'</div><div class="mt">'+hint('Prüfe Düse, Druckplatte und Filamentbelegung am Gerät. Der Auftrag wird auf das Gerät kopiert und muss dort gestartet werden.')+'</div><div class="column mt" id="transfer-info"></div><div id="receipt-options"></div>'
  const d=modal({title:'Druckdatei übertragen',subtitle:p.profile+' · '+time(p.stats.seconds)+' · '+grams(p.stats.total),icon:'send',width:500,body,foot:confirmFoot('Weiter'),submit:async f=>{
   const id=f.get('target'),name=f.get('name')
   if(!S.devices.some(x=>x.id===id&&x.status?.online))throw Error('Gerät ist offline.')
   const r=await api.upload({id,token:p.token,name})
-  if(r)toast('Druckdatei übertragen.')
-  return !!r
+  return afterTransfer(d,id,r,{...p,name},f)
  }})
  const current=$('[name=target]',d)
- const draw=()=>$('#transfer-info',d).innerHTML=[...transferAlerts(list.find(x=>x.id===current.value),p),...warningList(p)].map(t=>hint(t,'triangle-alert','warn')).join('')
+ const draw=()=>{attachTransferOptions(d,current.value,p);$('#transfer-info',d).innerHTML=[...transferAlerts(list.find(x=>x.id===current.value),p),...warningList(p)].map(t=>hint(t,'triangle-alert','warn')).join('')}
  current.onchange=draw;draw()
 }
 function sliceMenu(v,b){

@@ -2,6 +2,7 @@
 // Network adapters expose typed observations. Only explicit, confirmed commands can change a device.
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
+const {fetchPrusa,uploadPrusa,queryPrusa,prusaAction,forget}=require('./prusalink.cjs')
 const {readJSON,writeJSON}=require('./storage.cjs')
 const finite=(value,fallback=0)=>value!=null&&value!==''&&Number.isFinite(+value)?+value:fallback
 const clean=(value,n=160)=>String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,n).trim()
@@ -19,11 +20,14 @@ function port(v,defaultPort){
 function deviceConfig(item,prior={}){
  const type=item.type,ip=clean(item.ip,45)
  if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
- if(!['creality','moonraker','octoprint'].includes(type))throw Error('Unbekannter Gerätetyp.')
- const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':'/webcam/?action=stream'):clean(item.cameraPath,260)
+ if(!['creality','moonraker','octoprint','prusalink'].includes(type))throw Error('Unbekannter Gerätetyp.')
+ const auth=type==='prusalink'?item.auth==='key'?'key':'digest':''
+ const user=auth==='digest'?clean(item.user||'maker',80):''
+ if(auth==='digest'&&(!user||user.includes(':')))throw Error('PrusaLink-Benutzername prüfen.')
+ const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':type==='prusalink'?'':'/webcam/?action=stream'):clean(item.cameraPath,260)
  if(rawCamera&&(!/^\/(?!\/)/.test(rawCamera)||/[\s\\#]|(?:^|\/)\.\./.test(rawCamera)))throw Error('Kamerapfad muss mit einem einfachen Schrägstrich beginnen.')
  const cameraPort=port(item.cameraPort,type==='creality'?8080:80)
- return {id:prior.id||randomUUID(),type,ip,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,secret:ip===prior.ip&&type===prior.type&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
+ return {id:prior.id||randomUUID(),type,ip,auth,user,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,cameraMode:item.cameraMode==='snap'?'snap':'stream',cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,secret:ip===prior.ip&&type===prior.type&&user===(prior.user||'')&&auth===(prior.auth||'')&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
 }
 function display(d){const {secret,...data}=d;return {...data,hasKey:!!secret}}
 function boxes(info){
@@ -133,6 +137,7 @@ class Creality{
 }
 function allowed(cmd,s){
  if(!s?.online)throw Error('Keine aktuelle Verbindung.')
+ if(s.blocked&&!['lightOn','lightOff'].includes(cmd))throw Error('Bitte die Meldung direkt am Drucker prüfen.')
  if(cmd==='pause'&&s.state==='printing'||cmd==='resume'&&s.state==='paused'||cmd==='cancel'&&s.active||['lightOn','lightOff'].includes(cmd))return
  throw Error('Die Aktion passt nicht zum aktuellen Druckerstatus.')
 }
@@ -155,8 +160,9 @@ function parseOcto(job={},printer={}){
 function httpAddress(d){return 'http://'+d.ip+':'+d.port}
 async function request(d,endpoint,options={},key='',timeout=5500){
  const headers={Accept:'application/json',...options.headers}
- if(key)headers['X-Api-Key']=key
- const r=await fetch(httpAddress(d)+endpoint,{...options,headers,redirect:'error',signal:AbortSignal.timeout(timeout)})
+ if(key&&d.type!=='prusalink')headers['X-Api-Key']=key
+ const opts={...options,headers,redirect:'error',signal:AbortSignal.timeout(timeout)}
+ const r=d.type==='prusalink'?await fetchPrusa(d,endpoint,opts,key):await fetch(httpAddress(d)+endpoint,opts)
  if(!r.ok)throw Error('Drucker antwortet mit HTTP '+r.status)
  if(r.status===204)return {}
  if(Number(r.headers.get('content-length'))>12e6)throw Error('Antwort des Geräts zu groß.')
@@ -175,6 +181,8 @@ class HttpDevice{
     let data=await get('/printer/objects/query?print_stats&virtual_sdcard&extruder&heater_bed&fan&display_status&motion_report')
     if(!data.result?.status?.print_stats)throw Error('Klipper meldet keinen Druckstatus.')
     a=parseMoon(data.result.status)
+   }else if(this.config.type==='prusalink'){
+    a=await queryPrusa(this.latest,get)
    }else{
     let [job,printer]=await Promise.all([get('/api/job'),get('/api/printer')])
     if(!printer.state)throw Error('Druckstatus fehlt.')
@@ -184,8 +192,8 @@ class HttpDevice{
    const prev=this.latest
    if(a.active){
     a.start=Math.round(Date.now()/1000-a.elapsed)
-    if(prev.active&&prev.file===a.file&&a.elapsed>=prev.elapsed-2)a.start=prev.start
-    a.jobId=String(a.start)
+    if(prev.active&&prev.requestId===a.requestId&&(!prev.file||!a.file||prev.file===a.file)&&a.elapsed>=prev.elapsed-2)a.start=prev.start
+    a.jobId=a.requestId!=null?'link-'+a.requestId:String(a.start)
    }else if(prev.active&&prev.jobId){
     a.jobId=prev.jobId;a.start=prev.start
    }
@@ -193,7 +201,7 @@ class HttpDevice{
   }catch(e){if(!this.closed)this.emit(this.latest={...this.latest,online:false,message:clean(e.message)})}
   if(!this.closed)this.timer=setTimeout(()=>this.poll(),this.latest.online?3500:15000)
  }
- close(){this.closed=true;clearTimeout(this.timer)}
+ close(){this.closed=true;clearTimeout(this.timer);forget(this.config)}
  isFresh(){return this.latest.online&&Date.now()-this.latest.seen<15000}
  async history(){
   if(this.config.type!=='moonraker')throw Error('Aufträge dieses Geräts werden während des Betriebs lokal erfasst.')
@@ -205,6 +213,10 @@ class HttpDevice{
   allowed(cmd,this.latest)
   if(!['pause','resume','cancel'].includes(cmd))throw Error('Aktion nicht unterstützt.')
   if(this.config.type==='moonraker')await request(this.config,'/printer/print/'+cmd,{method:'POST'},this.key())
+  else if(this.config.type==='prusalink'){
+   const action=prusaAction(this.latest,cmd)
+   await request(this.config,action.path,{method:action.method},this.key())
+  }
   else await request(this.config,'/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd==='cancel'?{command:'cancel'}:{command:'pause',action:cmd})},this.key())
   return true
  }
@@ -216,6 +228,7 @@ function uploadName(name){
 }
 async function upload(item,key,name,code){
  if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{1,78}\.gcode$/.test(name))throw Error('Dateiname ungültig.')
+ if(item.type==='prusalink')return uploadPrusa(item,key,name,code,endpoint=>request(item,endpoint,{},key))
  const body=new FormData()
  body.append('file',new Blob([code],{type:'application/octet-stream'}),name)
  let endpoint
@@ -229,7 +242,7 @@ async function upload(item,key,name,code){
 }
 class DeviceHub{
  constructor(folder,defaults,notify,secrets){
-  this.file=path.join(folder,'devices.json');this.notify=notify;this.secrets=secrets;this.links=new Map();this.data=[]
+  this.file=path.join(folder,'devices.json');this.notify=notify;this.secrets=secrets;this.links=new Map();this.cameraSeen=new WeakMap();this.data=[]
   const raw=readJSON(this.file,defaults?.ip?[defaults]:[])
   for(let d of raw.slice(0,24)){
    try{this.data.push(deviceConfig(d,d))}catch{}
@@ -268,8 +281,8 @@ class DeviceHub{
   if(value.clearKey||d.type==='creality')delete d.secret
   else if(value.apiKey){
    if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
-   if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('API-Schlüssel prüfen.')
-   d.secret=this.secrets.encryptString(value.apiKey.trim()).toString('base64')
+   if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('Zugangsdaten prüfen.')
+   d.secret=this.secrets.encryptString(d.auth==='digest'?value.apiKey:value.apiKey.trim()).toString('base64')
   }
   if(prior){
    this.links.get(d.id)?.close();this.links.delete(d.id)
@@ -283,6 +296,11 @@ class DeviceHub{
   this.persist();return this.list()
  }
  history(id){return this.link(id).history()}
+ cameraFresh(id){
+  const d=this.get(id)
+  const age=Date.now()-(this.cameraSeen.get(d)||0)
+  return d.enabled&&!!d.cameraPath&&age>=0&&age<(d.cameraMode==='snap'?d.cameraRate*1000:0)+18000
+ }
  async camera(id,signal){
   const d=this.get(id)
   if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
@@ -290,14 +308,22 @@ class DeviceHub{
   const ctrl=new AbortController()
   const timer=setTimeout(()=>ctrl.abort(),9000)
   try{
-   const result=await fetch(source,{signal:signal?AbortSignal.any([ctrl.signal,signal]):ctrl.signal,redirect:'error',headers:{Accept:'multipart/x-mixed-replace, image/jpeg, image/png'}})
+   const options={signal:signal?AbortSignal.any([ctrl.signal,signal]):ctrl.signal,redirect:'error',headers:{Accept:'multipart/x-mixed-replace, image/jpeg, image/png'}}
+   const snap=d.type==='prusalink'&&d.port===d.cameraPort&&/^\/api\/v1\/cameras\/(?:[A-Za-z0-9_-]+\/)?snap$/.test(d.cameraPath)
+   const result=snap?await fetchPrusa(d,d.cameraPath,options,this.key(d)):await fetch(source,options)
    const mime=result.headers.get('content-type')||''
    if(!result.ok||! /^(multipart\/x-mixed-replace|image\/(?:jpeg|png))(?:[;\s]|$)/i.test(mime)){
     ctrl.abort();throw Error('Kein kompatibles Kamerabild.')
    }
-   return new Response(result.body,{headers:{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+   if(!result.body)throw Error('Kein Kamerabild empfangen.')
+   const seen=this.cameraSeen
+   const monitored=result.body.pipeThrough(new TransformStream({transform(chunk,controller){
+    if(chunk.byteLength)seen.set(d,Date.now())
+    controller.enqueue(chunk)
+   }}))
+   return new Response(monitored,{headers:{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
   }finally{clearTimeout(timer)}
  }
  close(){for(let c of this.links.values())c.close();this.links.clear()}
 }
-module.exports={DeviceHub,Creality,parseK1,parseK1history,parseMoon,parseOcto,local,deviceConfig,display,boxes,allowed,crealityCommand,upload,uploadName}
+module.exports={DeviceHub,HttpDevice,Creality,parseK1,parseK1history,parseMoon,parseOcto,local,deviceConfig,display,boxes,allowed,crealityCommand,upload,uploadName}

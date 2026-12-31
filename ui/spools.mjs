@@ -11,7 +11,7 @@ import qrcode from '../lib/qrcode.mjs'
 const by=id=>spoolBy(S.inventory,id)
 const live=id=>S.devices.find(x=>x.id===id)
 const st={query:'',material:'',show:'open',sort:'new'}
-const methods={initial:'Erfasst',auto:'Live erfasst',manual:'Druck zugeordnet',use:'Manueller Verbrauch',weight:'Gewogen',correction:'Bestand korrigiert',reversal:'Storno'}
+const methods={initial:'Erfasst',auto:'Live erfasst',plan:'Geschätzt aus Druckdatei',manual:'Druck zugeordnet',use:'Manueller Verbrauch',weight:'Gewogen',correction:'Bestand korrigiert',reversal:'Storno'}
 const base=(extra={})=>({name:'',brand:'',type:'PLA',color:'#69CFA2',total:1000,remaining:1000,tare:0,threshold:100,price:S.config.rates?.price??22,diameter:1.75,density:materialDensities[extra.type]||1.24,...extra})
 const focusMore=()=>{call('materialsSection');call('refreshDevice');if(S.view==='filaments')filaments();if(S.view==='history')call('history')}
 function commit(){saveSoon();focusMore()}
@@ -205,7 +205,7 @@ function spoolDetail(id){
   const j=v.job&&S.inventory.jobs.find(x=>x.id===v.job)
   const title=j?.file||v.note||''
   const row=methods[v.method]||v.method
-  const undo=!s.archived&&!v.void&&['auto','manual','use','weight','correction'].includes(v.method)&&!isActive(j)
+  const undo=!s.archived&&!v.void&&['auto','plan','manual','use','weight','correction'].includes(v.method)&&!isActive(j)
   return '<div class="ledger-row '+(v.void?'void':'')+'"><div class="grow"><b class="clip">'+h(row)+'</b><small class="clip" data-tip="'+h(title)+'">'+date(v.at,true)+(title?' · '+h(title):'')+'</small>'+(v.uncovered>.001?'<small class="warn">Mehrverbrauch · '+grams(v.uncovered)+'</small>':'')+'</div><div class="column">'+(v.delta>0?'+':'')+grams(v.delta)+'<small>'+grams(v.balance)+' übrig</small></div>'+(undo?ib('undoEntry','undo-2','Buchung stornieren',v.id,'tiny'):'<span style="width:24px"></span>')+'</div>'
  }).join('')+'</div>'
  const d=modal({title:s.name,subtitle:[s.type,s.brand,s.color].filter(Boolean).join(' · '),icon:'spool',width:649,body,cls:'spool-view',foot:btn('dismiss','Fertig')+(!s.archived?btn('useSpool','Verwenden','box','primary',s.id):'')})
@@ -267,7 +267,7 @@ function linkSlot(value,initial){
  const match=typeof initial==='string'?initial:before?.spool?.id
  const single=x.direct
  const body='<div class="row gap12">'+chip(x.color,x.slot||'–','big')+'<div class="grow"><b>'+h(x.name||x.type||channelLabel(x))+'</b><p>'+h(x.direct?'Manuelle Zuordnung':x.loaded?(x.vendor||'Material')+' · '+(x.color||''):'Kein Material gemeldet')+'</p></div>'+(x.selected&&d.status?.active?tag('Aktiv','good'):'')+'</div><div class="mt20">'+field('Spule','<select name="spool">'+opt('','Keine Zuordnung')+rows.map(s=>opt(s.id,s.name+' · '+s.type+' · '+grams(s.remaining),match)).join('')+'</select>')+'</div>'+
- '<div class="row mt">'+toggle('auto',before?.auto!==false&&d.type!=='octoprint','Automatisch abbuchen')+'</div><div id="slot-message" class="mt"></div><div class="mt">'+hint(d.type==='octoprint'?'Ohne Längenmessung erfolgt die Buchung von Hand.':single?'Nur für eine einzelne Zuführung aktivieren. Bei Spulenwechsel die Zuordnung anpassen.':'Die App schätzt den Verbrauch zwischen aufeinanderfolgenden Meldungen desselben Platzes. Lücken, Wechsel und früherer Verbrauch bleiben im Verlauf zur Prüfung offen.')+'</div>'
+ '<div class="row mt">'+toggle('auto',before?.auto!==false&&['creality','moonraker'].includes(d.type),'Automatisch abbuchen')+'</div><div id="slot-message" class="mt"></div><div class="mt">'+hint(!['creality','moonraker'].includes(d.type)?'Ohne Längenmessung erfolgt die Buchung von Hand.':single?'Nur für eine einzelne Zuführung aktivieren. Bei Spulenwechsel die Zuordnung anpassen.':'Die App schätzt den Verbrauch zwischen aufeinanderfolgenden Meldungen desselben Platzes. Lücken, Wechsel und früherer Verbrauch bleiben im Verlauf zur Prüfung offen.')+'</div>'
  const el=modal({title:channelLabel(x)+' verknüpfen',subtitle:d.name,icon:'link-2',width:500,body,foot:btn('newFromSlot','Neue Spule','plus','ghost',value,'',!x.loaded)+'<span class="grow"></span>'+confirmFoot(),submit:async f=>{
   const selected=f.get('spool')
   const newSlot=realSlots(d).find(s=>s.key===x.key)
@@ -276,7 +276,7 @@ function linkSlot(value,initial){
    const prev=assignedTo(S.inventory,selected)
    if(prev&&(prev.device!==dev||prev.key!==k)&&!await ask('Bestehende Zuordnung lösen?','Die Spule wird mit diesem Platz verknüpft und vom bisherigen Platz getrennt.','Neu verknüpfen'))return false
   }
-  assign(S.inventory,dev,x,selected,d.type!=='octoprint'&&f.has('auto'))
+  assign(S.inventory,dev,x,selected,['creality','moonraker'].includes(d.type)&&f.has('auto'))
   commit();toast(selected?'Zuordnung gespeichert.':'Zuordnung gelöst.')
  }})
  const pick=$('[name=spool]',el)
@@ -285,7 +285,7 @@ function linkSlot(value,initial){
   const mismatch=s&&x.color&&s.color.toUpperCase()!==x.color.toUpperCase()
   const msg=s?'<span class="row">'+chip(s.color)+'<span>'+h(s.name)+' · '+grams(s.remaining)+'</span></span>'+(mismatch?'<div class="mt">'+hint('Gerät und Spule haben unterschiedliche Farbwerte. Vor dem Verknüpfen prüfen.','triangle-alert','warn')+'</div>':''):rows.length?'':hint('Noch keine passende Spule vorhanden. Lege eine neue Spule an.','spool')
   $('#slot-message',el).innerHTML=msg
-  $('[name=auto]',el).disabled=!s||d.type==='octoprint'
+  $('[name=auto]',el).disabled=!s||!['creality','moonraker'].includes(d.type)
  }
  pick.onchange=paint;paint()
 }

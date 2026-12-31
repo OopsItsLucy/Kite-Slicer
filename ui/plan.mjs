@@ -30,9 +30,9 @@ async function queue(plan,d){
      for(const [i,row] of plan.rows.entries()){
       check();progress((i+1)+' / '+plan.rows.length+' · '+row.name)
       const id=await api.enqueue(row.token)
-      const {grams,seconds,total,layerCount,changes}=row.stats
+      const {grams,seconds,total,layerCount,changes,diameter,lengths,density}=row.stats
       items.push({id,name:row.raw.name,profile:row.raw.id,hardware:row.raw.hardware,printer:row.raw.profile,device,when:Date.now(),process:row.raw.process,tools:row.raw.tools,
-       stats:{grams,seconds,total,layerCount,changes},cost:row.cost,planned:row.at,note:row.note})
+       stats:{grams,seconds,total,layerCount,changes,diameter,lengths,density},cost:row.cost,planned:row.at,note:row.note})
      }
      check()
     })

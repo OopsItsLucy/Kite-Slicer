@@ -63,6 +63,7 @@ async function closeApp(){
    if(S.working){toast('Bitte warten, bis der Abbruch abgeschlossen ist.','warn');return false}
   }
   if(!await confirmReplace())return false
+  if(await call('beforeShutdown')===false)return false
   await saveSoon(true)
   clearTimeout(saveTimer)
   await api.close({discard:!S.deferredRecovery});return true
@@ -137,7 +138,10 @@ async function restoreBackup(){
  if(!file)return
  const raw=parseObject(file.text),ws=raw.workspace
  if(raw.format!=='Slicer backup'||ws?.version!==2||!['profiles','inventory','config'].every(k=>containsField(ws[k])))throw Error('Keine passende Slicer-Sicherung.')
- for(let f of ['spools','jobs','entries'])if(ws.inventory[f]!=null&&!Array.isArray(ws.inventory[f]))throw Error('Materialbestand hat ein ungültiges Format.')
+ for(let f of ['spools','jobs','entries','plans'])if(ws.inventory[f]!=null&&!Array.isArray(ws.inventory[f]))throw Error('Materialbestand hat ein ungültiges Format.')
+ for(const p of ws.inventory.plans||[])p.auto=false
+ if(ws.config.notices)ws.config.notices.desktop=false
+ delete ws.config.cameraTurn
  for(let f of ['machines','materials','processes'])if(ws.profiles[f]!=null&&!Array.isArray(ws.profiles[f]))throw Error('Profilbibliothek hat ein ungültiges Format.')
  if(!await ask('Sicherung wiederherstellen?','Eigene Profile, Materialbestand und Verlauf werden ersetzt. Die Geräteverbindungen und die aktuelle Platte bleiben erhalten.','Wiederherstellen',true))return
  ws.queue=S.queue

@@ -24,15 +24,15 @@ export function theme(){
  if(S.renderer)S.renderer.sync(true)
 }
 export function header(){
- $('#head').innerHTML='<div class="brand"><button class="logo"'+act('fileMenu','','Datei und Projekt')+'><img src="/assets/mark.svg" height="32" width="32" alt=""><b>Slicer</b>'+ic('chevron-down',14)+'</button><span class="sep"></span><button class="title-edit clip"'+act('renameProject','','Projekt umbenennen')+'><span class="clip">'+h(S.name)+'</span>'+(S.dirty?'<i></i>':'')+'</button></div><nav>'+views.map(([key,label,icon])=>'<button type="button" class="nav-tab '+(S.view===key?'current':'')+'"'+act('navigate',key)+' aria-label="'+label+'" aria-current="'+(S.view===key?'page':'false')+'">'+ic(icon,17)+'<span>'+label+'</span>'+(key==='devices'&&S.devices.some(d=>d.status?.online)?'<u></u>':'')+'</button>').join('')+'</nav><div class="head-tools">'+ib('save','save','Projekt speichern · Strg+S')+ib('search','search','Befehl oder Einstellung suchen · Strg+K')+'<span class="sep"></span>'+ib('help','circle-help','Kurzanleitung · F1')+ib('preferences','settings-2','Einstellungen')+'</div>'
+ $('#head').innerHTML='<div class="brand"><button class="logo"'+act('fileMenu','','Datei und Projekt')+'><img src="/assets/mark.svg" height="32" width="32" alt=""><b>Slicer</b>'+ic('chevron-down',14)+'</button><span class="sep"></span><button class="title-edit clip"'+act('renameProject','','Projekt umbenennen')+'><span class="clip">'+h(S.name)+'</span>'+(S.dirty?'<i></i>':'')+'</button></div><nav>'+views.map(([key,label,icon])=>'<button type="button" class="nav-tab '+(S.view===key?'current':'')+'"'+act('navigate',key)+' aria-label="'+label+'" aria-current="'+(S.view===key?'page':'false')+'">'+ic(icon,17)+'<span>'+label+'</span>'+(key==='devices'&&S.devices.some(d=>d.status?.online)?'<u></u>':'')+'</button>').join('')+'</nav><div class="head-tools">'+ib('save','save','Projekt speichern · Strg+S')+ib('search','search','Befehl oder Einstellung suchen · Strg+K')+'<span class="sep"></span>'+ib('eventsLog','bell','Druckerhinweise','','event-bell '+(S.unread?'unread':''))+ib('help','circle-help','Kurzanleitung · F1')+ib('preferences','settings-2','Einstellungen')+'</div>'
  document.title=(S.dirty?'• ':'')+S.name+' – Slicer'
 }
-const modeNames={idle:'Bereit',printing:'Druckt',finished:'Fertig',failed:'Fehler',cancelled:'Abgebrochen',paused:'Pausiert',unknown:'Verbunden'}
-export function deviceStatus(d){return d?.status?.online?modeNames[d.status.state]||'Verbunden':d?.enabled===false?'Getrennt':'Offline'}
+const modeNames={attention:'Eingriff erforderlich',busy:'Beschäftigt',idle:'Bereit',printing:'Druckt',finished:'Fertig',failed:'Fehler',cancelled:'Abgebrochen',paused:'Pausiert',unknown:'Verbunden'}
+export function deviceStatus(d){return d?.status?.online?d.status.attention?'Eingriff erforderlich':modeNames[d.status.state]||'Verbunden':d?.enabled===false?'Getrennt':'Offline'}
 export function footer(){
  const d=S.currentDevice,status=d?.status
  let left=d?'<button class="foot-printer"'+act('navigate','devices')+'><span class="led '+(status?.online?'on':'')+'"></span><span class="clip">'+h(d.name)+'</span><span>'+h(deviceStatus(d))+'</span>'+(status?.online&&status.active?'<b>'+fmt(status.percent,0)+' %</b>':'')+'</button>':'<button class="row gap6"'+act('addDevice')+'>'+ic('wifi',14)+'Drucker verbinden</button>'
- const live=status?.online?'<span class="row gap4" data-tip="Düsentemperatur">'+ic('thermometer',14)+fmt(status.nozzle,0)+' °C</span><span class="row gap4" data-tip="Druckbett">'+ic('heater',14)+fmt(status.bed,0)+' °C</span>'+(status.slot?'<span class="row gap4" data-tip="Aktives Filament">'+chip(status.slots.find(x=>x.key===status.slotKey)?.color,'','tiny')+'T'+(status.slot-1)+'</span>':''):''
+ const live=status?.online?'<span class="row gap4" data-tip="Düsentemperatur">'+ic('thermometer',14)+(status.nozzle==null?'–':fmt(status.nozzle,0))+' °C</span><span class="row gap4" data-tip="Druckbett">'+ic('heater',14)+(status.bed==null?'–':fmt(status.bed,0))+' °C</span>'+(status.slot?'<span class="row gap4" data-tip="Aktives Filament">'+chip(status.slots.find(x=>x.key===status.slotKey)?.color,'','tiny')+'T'+(status.slot-1)+'</span>':''):''
  const e=bed()
  let right='<span class="row gap6">'+ic('box',14)+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm</span>'
  if(S.view==='prepare'){
@@ -40,7 +40,12 @@ export function footer(){
   const tris=models.reduce((sum,m)=>sum+m.points.length/9,0)
   right='<span class="foot-tip">Links drehen · Rechts verschieben · Rad zoomen</span><span class="sep"></span><span>'+fmt(tris,0)+' Dreiecke</span>'+right
  }else if(S.view==='preview'&&S.preview)right='<span>'+fmt(S.preview.segments,0)+' Segmente</span>'+right
- $('#foot').innerHTML='<div class="row foot-live">'+left+(live?'<span class="sep"></span>'+live:'')+'</div><div class="row foot-info">'+right+'</div>'
+ const html='<div class="row foot-live">'+left+(call('filmFooter')||'')+(live?'<span class="sep"></span>'+live:'')+'</div><div class="row foot-info">'+right+'</div>'
+ const target=$('#foot')
+ if(target.lastHTML===html)return
+ const active=document.activeElement,wasFocused=target.contains(active)
+ target.innerHTML=html;target.lastHTML=html
+ if(wasFocused)$$('button',target).find(x=>x.dataset.a===active.dataset.a)?.focus({preventScroll:true})
 }
 export function plates(){
  const is=S.view==='preview'

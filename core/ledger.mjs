@@ -105,7 +105,7 @@ export function assignUsage(inv,job,spool,mm,method='manual',now=Date.now()){
  return adjust(inv,spool,-grams,method,{job:job.id,mm:round(mm),grams,cost:price,price:s.price,diameter:s.diameter,density:s.density},now)
 }
 export function reverse(inv,entry,now=Date.now()){
- ensure(entry&&!entry.void&&['auto','manual','use','weight','correction'].includes(entry.method),'Buchung kann nicht zurückgenommen werden.')
+ ensure(entry&&!entry.void&&['auto','plan','manual','use','weight','correction'].includes(entry.method),'Buchung kann nicht zurückgenommen werden.')
  const res=adjust(inv,entry.spool,-entry.delta,'reversal',{reverts:entry.id},now)
  entry.void=res.id
  return res
@@ -158,6 +158,7 @@ export function importHistory(inv,d,history,now=Date.now()){
   if(finite(x.seconds))j.seconds=Math.max(j.seconds||0,+x.seconds)
   if(finite(x.mm)&&+x.mm>0&&!j.manualMM){
    j.mm=round(+x.mm)
+   delete j.estimatedMM
    j.cursor=Math.max(j.cursor||0,j.mm)
   }
   const live=d.status?.online&&d.status?.active&&String(d.status.jobId)===String(x.id)

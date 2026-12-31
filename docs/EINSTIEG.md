@@ -51,6 +51,20 @@ Ergänze weitere Platten mit dem Plus. Gib ihnen aussagekräftige Namen und bei 
 
 Die Geräteansicht zeigt die Funktionen, die der gewählte LAN-Anschluss bereitstellt. Eine Übertragung muss am Rechner bestätigt werden. Der Druck startet anschließend manuell am Gerät. Schicke keine Datei an einen Drucker mit abweichender Düse, anderem Bauraum oder anderer Firmware.
 
-## 7. Privat und öffentlich trennen
+## 7. Druckmonitor und Hinweise
+
+Klicke in **Drucker** auf **Druckmonitor**. Dieses zweite Fenster kann über anderen Programmen bleiben. Über die Kamera siehst du ein regelmäßig erneuertes Bild. Das Fenster erlaubt keine Steuerbefehle. Für das Livebild innerhalb der Hauptansicht genügt die Stecknadel unter dem Kamerabild.
+
+Die Glocke sammelt Statusänderungen der laufenden Sitzung. Wähle Ereignisse, Desktop-Hinweise und eine Ruhezeit. Kurze Hinweise außerhalb von Slicer sind zunächst ausgeschaltet. War der Drucker beim Start schon aktiv, wird kein rückwirkender Druckstart gemeldet. Eine wiederhergestellte Verbindung beweist keinen erfolgreichen Abschluss.
+
+Nach einer bestätigten Übertragung verknüpft die App gleichnamige Aufträge auf dem passenden Gerät mit der Planung. Im Verlauf kannst du Länge und Laufzeit vergleichen. Für PrusaLink ohne Verbrauchsmessung lässt sich vor der Übertragung eine einmalige Schätzung aktivieren. Sie benötigt eine bestätigte Einzelspule und einen durchgehend beobachteten Druck. Nach einem Verbindungsverlust oder App-Neustart bleibt die Zuordnung zur Prüfung offen.
+
+## 8. Kamera und Zeitraffer
+
+Mit **Zeitraffer** startest du ausdrücklich eine neue lokale Aufnahme. Bei festem Abstand werden regelmäßig Bilder gespeichert. Bei Schichtwechseln bestimmt der Drucker, wann ein neuer Wert verfügbar ist. Sehr schnelle Schichten oder Pausen können Bilder auslassen. Die Aufnahme löst keine zusätzliche Bewegung am Drucker aus. Lass die App offen und vermeide den Ruhezustand.
+
+Unter **Aufnahmen** wählst du den ersten und letzten Frame und die Wiedergabegeschwindigkeit. Der Ausschnitt wirkt sich auf den Export aus. Die ursprüngliche Aufnahme bleibt bis zum Löschen erhalten. JPEG speichert das sichtbare Einzelbild. ZIP enthält die ausgewählten Bilder mit relativen Zeiten. WebM speichert den Film ohne Ton. Das Album hat ein eigenes Speicherlimit und ist von der Datensicherung getrennt.
+
+## 9. Privat und öffentlich trennen
 
 Einstellungen, letzte Dateien, Materiallager und Aufträge liegen im lokalen App-Profil. Der Menüpunkt Datensicherung hilft beim Wechsel auf einen anderen Rechner. Eine Sicherung kann private Daten enthalten. Bewahre Druckdateien, Projekte, persönliche Programmpakete und Datensicherungen getrennt vom öffentlichen Quellcode auf.

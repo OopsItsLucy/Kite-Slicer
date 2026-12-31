@@ -7,9 +7,12 @@ const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
 const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
 const {machineKey,fitsDevice}=require('./core/machine.mjs')
 const {PlateStore}=require('./core/plates.cjs')
+const {ReelStore}=require('./core/reels.cjs')
+const {Desk}=require('./core/desk.cjs')
 const base=__dirname,mac=process.platform==='darwin',scheme='slicer',origin=scheme+'://studio'
 const covers=process.env.SLICER_COVERS||path.join(base,'covers')
 const fileTypes={
+ webm:['Zeitraffer','webm'],jpg:['Kamerabild','jpg'],
  packet:['Druckpaket mit Werkzeugwegen','3mf'],
  zip:['Druckdateien','zip'],
  slicer:['Slicer-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
@@ -25,6 +28,8 @@ app.setName('Slicer')
 if(process.env.SLICER_TEST_DIR)app.setPath('userData',path.resolve(process.env.SLICER_TEST_DIR))
 else if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'SlicerDesktop'))
 const home=app.getPath('userData')
+const reels=new ReelStore(home)
+let desk
 const hiddenTest=Boolean(process.env.SLICER_TEST_DIR&&process.env.SLICER_HEADLESS==='1')
 const recentFile=path.join(home,'recent.json')
 protocol.registerSchemesAsPrivileged([{scheme,privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}])
@@ -157,6 +162,35 @@ async function savePlates({name,items,kind}){
  return {name:path.basename(r.filePath),size}
 }
 function registerIPC(){
+ expose('deskOpen',opts=>desk.open(opts))
+ expose('deskFrame',frame=>desk.setFrame(frame))
+ expose('deskNotice',opts=>desk.showNotice(opts))
+ expose('deskClose',()=>desk.close())
+ expose('reelList',()=>reels.list())
+ expose('reelStart',({device,image,title,mode,interval,details})=>{
+  const d=hub.get(device)
+  if(!d.enabled||!d.cameraPath||!hub.link(device).isFresh()||!hub.cameraFresh(device))throw Error('Kamera oder Drucker ist nicht mehr erreichbar.')
+  const r=reels.start({device,name:d.name,title,mode,interval},image,details)
+  main.webContents.setBackgroundThrottling(false)
+  return r
+ })
+ expose('reelAdd',({id,image,details})=>{
+  if(!reels.live||!hub.link(reels.live.device).isFresh()||!hub.cameraFresh(reels.live.device))throw Error('Kamera oder Drucker hat keine aktuellen Daten gesendet.')
+  return reels.add(id,image,details)
+ })
+ expose('reelStop',({id,reason})=>{
+  const result=reels.stop(id,reason)
+  if(!reels.live&&!desk.camera)main.webContents.setBackgroundThrottling(!hiddenTest)
+  return result
+ })
+ expose('reelFrame',({id,index})=>reels.frame(id,index))
+ expose('reelDelete',id=>reels.remove(id))
+ expose('reelZip',async({id,from,to,name})=>{
+  const r=await dialog.showSaveDialog(main,{title:'Zeitrafferbilder speichern',defaultPath:safeName(name)+'.zip',filters:[{name:'Bildfolge',extensions:['zip']}],properties:['showOverwriteConfirmation','createDirectory']})
+  if(r.canceled||!r.filePath)return null
+  if(extension(r.filePath)!=='zip')throw Error('Dateiendung .zip erforderlich.')
+  return reels.archive(id,from,to,r.filePath)
+ })
  expose('boot',async()=>{
   bootData=await bootstrap
   const opening=pendingFiles.length?await loadFiles(pendingFiles.splice(0)):null
@@ -272,10 +306,14 @@ async function start(){
  main=new BrowserWindow({title:'Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
  webPreferences:{preload:path.join(base,'preload.cjs'),sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,webviewTag:false,allowRunningInsecureContent:false,backgroundThrottling:!hiddenTest,spellcheck:false}})
  const wc=main.webContents
+ desk=new Desk({home:main,origin,devices:()=>hub?.list()||[],post,hidden:hiddenTest,
+  restoreThrottle:active=>wc.setBackgroundThrottling(!hiddenTest&&!active&&!reels.live)})
  wc.setWindowOpenHandler(()=>({action:'deny'}))
  wc.on('will-navigate',e=>e.preventDefault())
  wc.on('will-attach-webview',e=>e.preventDefault())
  wc.on('render-process-gone',(_,details)=>{
+  desk.close()
+  if(reels.live)try{reels.stop(reels.live.id,'interrupted');wc.setBackgroundThrottling(!hiddenTest)}catch{}
   if(allowClose)return
   dialog.showErrorBox('Arbeitsfläche beendet','Das Fenster wird neu geladen. Die letzte automatische Sicherung bleibt erhalten.\n'+details.reason)
   wc.reload()

@@ -1,0 +1,70 @@
+.cam-buttons{flex-wrap:wrap;row-gap:2px!important}
+.event-bell{position:relative}
+.event-bell.unread:after{content:"";position:absolute;top:3px;right:5px;width:7px;height:7px;border-radius:100%;background:var(--accent);box-shadow:0 0 0 2px var(--panel)}
+.signal-flags{margin-top:15px;row-gap:11px}
+.signal-flags .toggle b{font-size:.94em}
+#signal-device{max-width:45%}
+#signal-list{margin-top:16px}
+.signal-line{display:flex;align-items:center;text-align:left;width:100%;gap:13px;padding:13px 10px;border-top:1px solid var(--line);border-radius:4px}
+.signal-line:hover{background:var(--ctrl)}
+.signal-line .clip{display:block}
+.signal-line>.icon{color:var(--dim)}
+.signal-box{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--ctrl);color:var(--muted)}
+.signal-box.good{background:var(--soft);color:var(--accent)}
+.signal-box.warn{background:color-mix(in srgb,var(--warm) 10%,transparent);color:var(--warm)}
+.signal-box.bad{background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad)}
+.device-page>.page-title>.row{flex-wrap:wrap;justify-content:end}
+.cam-turned img{transform:rotate(180deg)}
+.camera-frame.recording .live-label i{background:#ff636e}
+.camera-frame.recording .live-label::after{content:"REC";color:#ffabb4;margin-left:4px;padding-left:9px;border-left:1px solid #fff5}
+.is-rec,#foot .is-rec .icon,.is-rec.btn.ghost{color:var(--bad)}
+.film-foot{background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:5px;padding:2px 6px}
+.watch-window{position:fixed;z-index:39;max-width:65vw;overflow:hidden;border-radius:13px;border:1px solid var(--stroke);background:var(--panel);box-shadow:var(--high);font-size:min(.94rem,13px)}
+.watch-grab,.watch-info{display:flex;align-items:center;padding:4px 7px;gap:6px;min-height:34px}
+.watch-grab{cursor:grab;background:var(--rail);touch-action:none}
+.watch-grab:active{cursor:grabbing}
+.watch-grab>.icon{color:var(--dim)}
+.watch-holder{background:#060809}
+.watch-holder .camera-frame:not(:fullscreen){min-height:0;width:100%;max-height:calc(65vh - 60px);aspect-ratio:16/9}
+.watch-holder .cam-placeholder{font-size:.92em;gap:6px}
+.watch-holder .live-label{left:10px;top:10px;font-size:9px}
+.watch-holder .cam-zoom{bottom:8px;right:8px}
+.watch-info{padding-left:12px;color:var(--muted)}
+.watch-progress{position:absolute;height:3px;bottom:0;left:0;background:var(--accent)}
+.watch-corner{width:12px;flex-shrink:0;height:20px;align-self:flex-end;cursor:nwse-resize;background:linear-gradient(135deg,transparent 58%,var(--dim) 60%,var(--dim) 63%,transparent 66%,transparent 72%,var(--dim) 74%,var(--dim) 77%,transparent 80%);touch-action:none}
+.watch-actions>.btn{padding-inline:7px}
+.film-start{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:center}
+#film-example{width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;background:#07080a;border-radius:8px;position:relative}
+#film-example canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.film-estimate,.film-length,#live-film,.film-meta{display:grid;align-content:center;gap:3px}
+.film-length,#live-film{background:var(--rail);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
+.film-estimate{padding-top:12px}.film-length b,#live-film strong{font-size:1.55em;letter-spacing:-.04em}
+#live-film{gap:12px}
+.film-overview{display:grid;gap:10px;margin-bottom:20px}
+.film-shelf{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.film-shelf>.empty{grid-column:1/-1}
+.film-shelf article{overflow:hidden;background:var(--rail);border:1px solid var(--line);border-radius:10px;padding-bottom:12px}
+.film-shelf .line{padding:10px 12px 0}
+.film-shelf .line button.clip{display:block;max-width:100%;font-weight:655;text-align:left}
+.film-shelf .line button:hover{color:var(--accent)}
+.film-shelf .line small{margin-top:4px;display:block}
+.film-cover{display:grid;width:100%;aspect-ratio:16/9;background:#080b0f;color:white;position:relative;place-items:center}
+.film-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.film-cover span{z-index:1;display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#0007;opacity:.8}
+.film-cover:hover span{background:var(--accent);color:var(--on);opacity:1}
+.film-cover b,.film-location{position:absolute;right:10px;bottom:10px;border-radius:5px;padding:4px 7px;font-size:.84em;background:#07090dbf;color:white}
+.reel-stage{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:20px}
+.film-screen{background:#050608;min-height:270px;overflow:hidden;border-radius:10px;position:relative}
+.film-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.film-crop{display:grid;gap:12px}
+.film-crop .grid2{gap:10px}
+.film-crop .btn{font-size:.91em;padding-inline:8px}
+.film-crop .number input{width:100%}
+.film-strip{display:grid;grid-template-columns:auto 1fr 100px;align-items:center;gap:14px;padding-top:18px}
+.film-current{text-align:right;font-size:.93em;font-weight:625}
+.film-track{position:relative;display:grid;height:38px;align-items:center}
+.film-track input{z-index:1;width:100%}
+.film-selection{position:absolute;top:2px;bottom:2px;background:var(--soft);border:1px solid color-mix(in srgb,var(--accent) 56%,transparent);border-radius:5px}
+.film-saving{margin-top:16px;display:grid;gap:12px}
+.film-saving b{font-size:.92em}
+@media(max-width:1210px){#foot .film-foot~.row{display:none}.cam-buttons{padding-inline:8px!important}.cam-buttons .btn.small{padding-inline:7px}}
