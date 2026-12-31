@@ -22,6 +22,11 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 
 ## Material planning and painting
 
+- [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
+- [Image reliefs](docs/FARBRELIEF.md) build actual printable height maps, with either height transitions or painted faces.
+- [Plate optimization](docs/NESTING.md) fits shapes into gaps and holes while keeping the footprint of a purge tower free. Check with an optional local slice.
+- [Anycubic profiles and validation](docs/ANYCUBIC.md) lists the covered Kobra series, machine boundaries and remaining limitations.
+
 - [Inventory and forecasting](docs/LAGER.md) covers serialised rolls, scale measurements, reconciliation, local CSV exchange, replenishment goals, planned jobs and per-slot shortages. The journal preserves the material and swatch on new transactions.
 - The [painting workspace](docs/MALEN.md) includes surface sampling, mirrored strokes, connected regions, stripes, visible-surface projection, lettering and image stencils. Inspect the sliced result to see which painted details remain printable.
 
@@ -33,7 +38,7 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 
 ## What has been tested
 
-The checked-in [compatibility matrix](compatibility.json) describes **1,224 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,210. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
+The checked-in [compatibility matrix](compatibility.json) describes **1,235 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,221. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 

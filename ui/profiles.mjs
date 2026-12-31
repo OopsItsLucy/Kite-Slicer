@@ -3,6 +3,8 @@ import {bed,linkedDevice,edit,changed,record,putSetup,defaultSetup,meta,tower,sh
 import {modeLabels,theme,header,dock,footer,plates,repaint} from './shell.mjs'
 import {printerImage,displayPrinter,plateLabel,searchable} from './sidebar.mjs'
 import {normalizePreset} from '../core/options.mjs'
+import {materialIssue} from '../core/material-guard.mjs'
+import {machineSheet} from './hardware.mjs'
 import {remapSlots} from '../core/annotations.mjs'
 import {channels,channelRows,makeTool,saveChannels,growChannels,palette} from './channels.mjs'
 import {matrixDialog} from './purge.mjs'
@@ -123,7 +125,7 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
      cell.classList.toggle('picked',isActive(e))
      const title=e.custom?.name||(e.personal?displayPrinter(e):e.series)
      const detail=e.custom?.setup.machine?.size
-     cell.innerHTML='<div class="line"><small class="clip">'+h(brand(e.v))+'</small><div class="row gap4">'+(e.system?tag(e.system):'')+'<button type="button" class="ib tiny '+(fav.includes(favorite(e))?'active':'')+'" data-favorite aria-label="Favorit">'+ic('star',15)+'</button></div></div>'+
+     cell.innerHTML='<div class="line"><small class="clip">'+h(brand(e.v))+'</small><div class="row gap4">'+(e.system?tag(e.system):'')+'<button type="button" class="ib tiny" data-info aria-label="Profil und Probeschnitt" data-tip="Profil und Probeschnitt">'+ic('info',15)+'</button><button type="button" class="ib tiny '+(fav.includes(favorite(e))?'active':'')+'" data-favorite aria-label="Favorit">'+ic('star',15)+'</button></div></div>'+
      '<button type="button" data-pick '+(e.block?'disabled':'')+'>'+printerImage(e,'large')+'<b>'+h(title)+'</b><small>'+h(detail?[detail.width,detail.depth,detail.height].join(' × ')+' mm':boxText(e))+'</small></button>'+
      '<div class="picker-row"><select aria-label="Düsendurchmesser">'+group.map((x,i)=>opt(i,x.nozzles.length>1&&new Set(x.nozzles).size>1?x.nozzles.join(' + ')+' mm':fmt(x.nozzle,2)+' mm',group.indexOf(current))).join('')+'</select>'+(e.block?'<span class="tag warn" data-tip="'+h(e.block)+'">Gesperrt</span>':btn('','Auswählen','check','small '+(isActive(e)?'soft':'')))+'</div>'
      $('select',cell).onchange=e=>{current=group[+e.target.value];fill()}
@@ -136,6 +138,7 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
       }catch(error){toast(error.message,'error')}
      }
      $('[data-pick]',cell).onclick=use
+     $('[data-info]',cell).onclick=()=>machineSheet(e,use).catch(error=>toast(error.message,'error'))
      const ok=$('.btn',cell)
      if(ok)ok.onclick=use
     }
@@ -207,9 +210,10 @@ export function material(num=1){
  const t=fresh?makeTool(S.tools):S.tools[n]
  if(!t)return
  if(!fresh){S.slot=n+1;call('materialsSection')}
- const e=S.meta,items=e.materials
+ const e=S.meta,items=e.materials,area=bed(),numTools=S.tools.length+Number(fresh)
+ const issue=(mat,changes={})=>materialIssue(area,mat,S.setup.bed,changes,numTools)
  const profiles=(S.profiles.materials||[]).filter(f=>f.id===e.id)
- const pick=field('Materialprofil','<select name="material" id="material-choice">'+(profiles.length?'<optgroup label="Eigene Materialien">'+profiles.map(p=>opt('saved:'+p.uid,p.name,t.profile?'saved:'+t.profile:'')).join('')+'</optgroup>':'')+'<optgroup label="Kompatible Materialien">'+items.map(x=>opt(x.name,shortMat(x.name)+' · '+x.temp+' °C',!t.profile?t.material:'')).join('')+'</optgroup></select>')
+ const pick=field('Materialprofil','<select name="material" id="material-choice">'+(profiles.length?'<optgroup label="Eigene Materialien">'+profiles.map(p=>opt('saved:'+p.uid,p.name,t.profile?'saved:'+t.profile:'')).join('')+'</optgroup>':'')+'<optgroup label="Materialvorlagen">'+items.map(x=>opt(x.name,shortMat(x.name)+' · '+x.temp+' °C'+(issue(x)?' · Prüfen':''),!t.profile?t.material:'')).join('')+'</optgroup></select>')
  const list=S.inventory.spools?.filter(sp=>!sp.archived&&Math.abs((S.setup.machine?.feed||items[0]?.diameter||1.75)-sp.diameter)<.05)||[]
  let body='<div class="row gap16"><div class="grow">'+pick+'</div><label class="field"><span>Farbe</span><input type="color" name="color" value="'+color(t.color)+'" aria-label="Filamentfarbe"></label></div>'+paletteHTML('color')+
  '<div class="mt">'+field('Spule für Planung und Kosten','<select name="spool"><option value="">Keine verknüpfte Spule</option>'+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.spool)).join('')+'</select>')+'</div><div id="mat-fields"></div>'+
@@ -226,6 +230,8 @@ export function material(num=1){
    if(el.value!==''&&(+el.dataset.base!==+el.value||Object.hasOwn(overrides,k)))o[k]=+el.value
   }
   if((o.fanMin??selected.fanMin)>(o.fanMax??selected.fanMax))throw Error('Lüfterminimum liegt über dem Maximum.')
+  const trouble=issue(selected,o)
+  if(trouble)throw Error(trouble)
   let profile=profiles.find(p=>'saved:'+p.uid===f.get('material'))?.uid
   const nextColor=String(f.get('color')).toUpperCase()
   if(f.has('newprofile')){
@@ -246,13 +252,20 @@ export function material(num=1){
   selected=item;overrides=original?t.overrides:custom?.overrides||{}
   if(!original&&custom)$('[name=color]',d).value=color(custom.color)
   const [plate,firstPlate]=item.bedTemps[S.setup.bed]
-  const lo=item.low||140,hi=item.high||320
+  const lo=item.low||140,hi=Math.min(item.high||320,area.operation?.maxTemp||Infinity),maxBed=Math.min(130,area.operation?.maxBed??130)
   const parameters=[
    ['temp',item.temp,lo,hi,'°C'],['firstTemp',item.initial||item.temp,lo,hi,'°C'],['volumetric',item.volumetric,.1,100,'mm³/s'],
-   ['plate',plate,0,130,'°C'],['firstPlate',firstPlate,0,130,'°C'],['flow',item.flow,.7,1.3,'×'],
+   ['plate',plate,0,maxBed,'°C'],['firstPlate',firstPlate,0,maxBed,'°C'],['flow',item.flow,.7,1.3,'×'],
    ['fanMin',item.fanMin,0,100,'%'],['fanMax',item.fanMax,0,100,'%'],['density',item.density,.1,10,'g/cm³'],['price',item.price,0,9999,'€'],['pressure','',0,1,'']
   ]
-  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(relatedNames[k],numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'+(plate===0&&!item.beds.includes(S.setup.bed)?'<div class="mt">'+hint('Keine Betttemperatur für diese Platte hinterlegt. Material und Druckplatte abgleichen.','triangle-alert','warn')+'</div>':'')
+  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(relatedNames[k],numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'+'<div class="material-problem" aria-live="polite"></div>'
+  const validate=()=>{
+   const edits=Object.fromEntries($$('#mat-fields input',d).filter(el=>el.value!=='').map(el=>[el.name,+el.value]))
+   const message=issue(item,edits)||(!plate&&!item.beds.includes(S.setup.bed)&&!edits.plate?'Keine Betttemperatur für diese Platte hinterlegt. Material und Druckplatte abgleichen.':'')
+   $('.material-problem',d).innerHTML=message?'<div class="mt">'+hint(message,'triangle-alert','warn')+'</div>':''
+  }
+  $('#mat-fields',d).oninput=validate
+  validate()
  }
  fields(true)
  $('#material-choice',d).onchange=()=>fields(false)
@@ -318,7 +331,7 @@ function preferences(){
 }
 export function registerProfiles(){
  use({
-  welcome,preferences,printers:()=>machineCatalog(),catalog:machineCatalog,machineEdit:()=>machineDialog({choose:activatePrinter}),
+  welcome,preferences,hardware:()=>machineSheet({...currentInfo(),custom:S.profiles.machines?.find(m=>m.id===S.setup.preset)}),printers:()=>machineCatalog(),catalog:machineCatalog,machineEdit:()=>machineDialog({choose:activatePrinter}),
   newMachine:()=>machineDialog({fresh:true,choose:activatePrinter}),importMachine:()=>loadMachine({choose:activatePrinter}),
   machineReset:async(v,b)=>{await activatePrinter(S.meta.id,null);b.closest('dialog').close()},
   forgetMachine:async(id,b)=>{

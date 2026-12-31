@@ -54,7 +54,7 @@ export function normalizeMachine(e,changes={}){
   const limits={}
   for(const [key,label,low,high] of operatingLimits){
    const value=changes.operation[key]
-   if(value!=null)limits[key]=num(value,low,key==='maxTemp'&&e.maxTemp?Math.min(high,e.maxTemp):high,label)
+   if(value!=null)limits[key]=num(value,low,key==='maxTemp'&&e.maxTemp?Math.min(high,e.maxTemp):e.operation?.[key]!=null?Math.min(high,e.operation[key]):high,label)
   }
   if(Object.keys(limits).length)item.operation=limits
  }

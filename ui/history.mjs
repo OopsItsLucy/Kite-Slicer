@@ -6,22 +6,31 @@ import {csv} from '../core/table.mjs'
 import {proposeSplit} from '../core/transfers.mjs'
 import {comparisonBlock} from './transfers.mjs'
 import {fetchHistory} from './devices.mjs'
+import {reviewOf,usageIndex} from '../core/journal.mjs'
+import {distinctJobs} from '../core/print-records.mjs'
+import {historyTabs,registerJournal,drawJournal,resetJournal} from './journal.mjs'
+import {journalSummary} from './journal-review.mjs'
 
-const filters={range:'30',device:'',status:'',measure:'seconds',query:'',sort:'desc',page:0,per:40,from:null,to:null}
+const filters={tab:'jobs',range:'30',device:'',status:'',measure:'seconds',query:'',sort:'desc',page:0,per:40,from:null,to:null}
 const index=id=>S.inventory.jobs.find(x=>x.id===id)
 const tone={finished:'good',printing:'good',failed:'bad',paused:'warn',cancelled:'bad',unfinished:'warn',unknown:''}
 const label=s=>tag(jobStates[s]||'Unbekannt',tone[s]||'')
-const deviceNames=()=>new Map([...S.inventory.jobs.map(x=>[x.device,x.deviceName||'Gehört zu früherem Gerät']),...S.devices.map(d=>[d.id,d.name]),['manual','Manuelle Einträge']])
-const nameFor=x=>S.devices.find(d=>d.id===x.device)?.name||x.deviceName||'Manueller Eintrag'
+const deviceNames=()=>new Map([...distinctJobs(S.inventory).filter(x=>x.device).map(x=>[x.device,x.deviceName||'Gehört zu früherem Gerät']),...S.devices.map(d=>[d.id,d.name]),['manual','Manuelle Einträge']])
+const nameFor=x=>S.devices.find(d=>d.id===x.device)?.name||x.deviceName||(x.device==='manual'?'Manueller Eintrag':'Gerät ohne Namen')
 const estimate=x=>x.estimate>.01||x.job.estimatedMM?'≈ ':''
 const meters=mm=>fmt(mm/1000,2)+' m'
 function span(){return filters.range==='custom'?[filters.from,filters.to]:interval(+filters.range)}
 function dataset(){
  const [start,end]=span()
- const words=filters.query.trim().toLowerCase().split(/\s+/)
- const set=S.inventory.jobs.filter(j=>j.start>=start&&j.start<end&&(!filters.device||j.device===filters.device)&&words.every(q=>[j.file,j.note,j.alias,j.deviceName].join(' ').toLowerCase().includes(q)))
- const inv=S.inventory
- let list=set.map(j=>describeJob(j,inv,S.config.rates))
+ const words=filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+ const set=distinctJobs(S.inventory).filter(j=>{
+  if(j.start<start||j.start>=end||filters.device&&j.device!==filters.device)return false
+  if(!words.length)return true
+  const text=[j.file,j.note,j.alias,j.deviceName].join(' ').toLowerCase()
+  return words.every(q=>text.includes(q))
+ })
+ const indexed=usageIndex(S.inventory)
+ let list=set.map(j=>describeJob(j,{entries:indexed.get(j.id)||[]},S.config.rates))
  if(filters.status==='missing')list=list.filter(t=>!isActive(t.job)&&t.usage.pending>.499)
  else if(filters.status==='errors')list=list.filter(t=>['unfinished','failed','cancelled'].includes(t.job.state))
  else if(filters.status==='starred')list=list.filter(t=>t.job.star)
@@ -32,9 +41,9 @@ function dataset(){
 function summary(a){
  const facts=[
   ['printer','Druckaufträge',fmt(a.jobs,0),a.active?fmt(a.active,0)+' aktiv':a.finished+' erfolgreich'],
-  ['clock-3','Druckdauer',time(a.seconds),a.jobs?'Ø '+time(a.seconds/a.jobs)+' je Druck':'Keine Aufträge'],
-  ['spool','Material',(a.estimate>.01?'≈ ':'')+(a.total>=1000?fmt(a.total/1000,2)+' kg':grams(a.total)),meters(a.mm)+' Filament'],
-  ['coins','Betriebskosten',money(a.operating),'davon '+money(a.energy)+' Strom']
+  ['clock-3','Druckdauer',time(a.seconds),a.timed?'Ø '+time(a.seconds/a.timed)+' je Druck':'Keine Dauer erfasst'],
+  ['spool','Material',a.total?(a.estimated?'≈ ':'')+(a.total>=1000?fmt(a.total/1000,2)+' kg':grams(a.total)):'–',a.mm?meters(a.mm)+' Filament':'Keine Länge erfasst'],
+  ['coins','Betriebskosten',a.timed||a.total?money(a.operating):'–',a.timed?'davon '+money(a.energy)+' Strom':'Strombedarf offen']
  ]
  return '<div class="history-facts">'+facts.map(([icon,k,n,t])=>'<div class="page-card"><div class="line"><small>'+k+'</small>'+ic(icon,17)+'</div><strong>'+n+'</strong><p>'+h(t)+'</p></div>').join('')+'</div>'
 }
@@ -58,7 +67,7 @@ function bars(list){
  const buttons='<div class="segment">'+keys.map(([v,k])=>'<button type="button" class="'+(v===filters.measure?'active':'')+'"'+act('statMeasure',v)+'>'+k+'</button>').join('')+'</div>'
  return '<div class="page-card bar-block"><div class="line"><h3>Aktivität</h3>'+buttons+'</div><div class="bar-graph"><div class="graph-axis"><span>'+nice(max)+'</span><span>'+nice(max*.5)+'</span><span>0</span></div><div class="graph-bars">'+s.items.map((item,i)=>{
   const label=s.unit==='month'?new Date(item.start).toLocaleDateString('de-DE',{month:'short',year:'2-digit'}):new Date(item.start).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})
-  const tip=(s.unit==='day'?date(item.start):date(item.start)+' – '+date(item.to-1))+' · '+nice(item.value)+' · '+item.count+' Drucke'
+  const tip=(s.unit==='day'?date(item.start):date(item.start)+' – '+date(item.to-1))+' · '+nice(item.value)+' · '+item.count+(item.count===1?' Druck':' Drucke')
   return '<button type="button"'+act('statInterval',item.start+'|'+item.to,tip)+'><i style="height:'+(item.value?Math.max(2,item.value/max*100):0)+'%"></i>'+(i%skip===0?'<small>'+label+'</small>':'')+'</button>'
  }).join('')+'</div></div></div>'
 }
@@ -79,11 +88,17 @@ function row(x){
  const pending=x.usage.pending>.499&&!isActive(j)
  const assigned=x.usage.mm>0&&x.usage.pending<.5
  const fallback=!j.mm&&!x.usage.grams
- return '<button type="button" class="history-row"'+act('jobDetail',j.id)+'><span><b class="clip">'+(j.star?ic('star',13,'accent')+' ':'')+h(j.alias||j.file||'Druckauftrag')+'</b><small class="clip">'+h(nameFor(j))+(j.multi?' · Mehrfarbprofil':'')+'</small></span><span>'+date(j.start,true)+'</span><span>'+label(j.state)+'</span><span>'+time(j.seconds)+'</span><span class="job-use">'+(fallback?'–':estimate(x)+grams(x.total))+(pending?'<i class="needs" data-tip="Verbrauch noch nicht vollständig zugeordnet"></i>':assigned?ic('circle-check',12,'accent'):'')+'</span><span>'+money(x.operating)+'</span>'+ic('chevron-right',16)+'</button>'
+ const review=reviewOf(j)
+ const icon=review?.rating?'<span class="history-rating">'+ic('star',12)+review.rating+'</span>':review?ic('notebook-pen',13,'accent')+' ':''
+ return '<button type="button" class="history-row"'+act('jobDetail',j.id)+'><span><b class="clip">'+(j.star?ic('star',13,'accent')+' ':'')+icon+h(j.alias||j.file||'Druckauftrag')+'</b><small class="clip">'+h(nameFor(j))+(j.multi?' · Mehrfarbprofil':'')+'</small></span><span>'+date(j.start,true)+'</span><span>'+label(j.state)+'</span><span>'+time(j.seconds)+'</span><span class="job-use">'+(fallback?'–':estimate(x)+grams(x.total))+(pending?'<i class="needs" data-tip="Verbrauch noch nicht vollständig zugeordnet"></i>':assigned?ic('circle-check',12,'accent'):'')+'</span><span>'+(fallback&&!j.seconds?'–':money(x.operating))+'</span>'+ic('chevron-right',16)+'</button>'
 }
 function update(){
- if(S.view!=='history'||!$('#history-table'))return
+ if(S.view!=='history')return
+ if(filters.tab!=='jobs'){drawJournal();return}
+ if(!$('#history-table'))return
  const list=dataset(),a=aggregate(list)
+ a.timed=list.filter(x=>x.job.seconds>0).length
+ a.estimated=a.estimate>.01||list.some(x=>x.job.estimatedMM)
  $('#history-overview').innerHTML=summary(a)+'<div class="history-charts">'+bars(list)+sideChart(a)+'</div>'
  $('#job-count').textContent=' · '+list.length
  const pages=Math.max(1,Math.ceil(list.length/filters.per))
@@ -97,34 +112,43 @@ function history(){
  if(S.view!=='history')return
  normalize(S.inventory)
  const controls=dateOptions()+ib('refreshHistory','refresh-cw','Druckerhistorie aktualisieren','','outline')+ib('historyMenu','ellipsis','Weitere Optionen','','outline')+btn('addJob','Druck erfassen','plus','primary')
- const body='<div class="page-title"><div><h1>Druckverlauf</h1><p>Aufträge, Verbrauch und Kosten</p></div><div class="row history-picker">'+controls+'</div></div>'+
+ const body='<div class="page-title"><div><h1>Druckverlauf</h1></div><div class="row history-picker">'+controls+'</div></div>'+
   (S.config.logJobs===false?hint('Automatische Aufzeichnung ist in den Einstellungen deaktiviert.','pause','warn'):'')+
-  '<div id="history-overview"></div><div class="page-card history-list">'+tableHeader()+'<div id="history-table"></div></div>'
+  historyTabs(filters.tab)+(filters.tab==='jobs'?'<div id="history-overview"></div><div class="page-card history-list">'+tableHeader()+'<div id="history-table"></div></div>':'<div id="journal-root"></div>')
  $('#page').innerHTML='<div class="page-wrap history-page">'+body+'</div>'
  update()
+}
+async function historyTab(value){
+ filters.tab=['journal','compare'].includes(value)?value:'jobs'
+ if(S.view!=='history')await call('navigate','history')
+ else history()
+ $('#page').scrollTop=0
 }
 
 function booking(x){
  const s=spoolBy(S.inventory,x.spool)
- return '<div class="job-material">'+chip(s?.color)+'<div class="grow"><b class="clip">'+h(s?.name||'Frühere Spule')+'</b><small>'+h(x.method==='auto'?'Live erfasst':x.method==='plan'?'Datei · geschätzt':'Manuell zugeordnet')+' · '+meters(x.mm)+'</small></div><b>'+grams(x.grams)+'</b><span>'+money(x.cost)+'</span>'+ib('jumpSpool','arrow-up-right','Spule anzeigen',x.spool,'tiny',!s)+'</div>'
+ const saved=x.type&&/^#[a-f0-9]{6}$/i.test(x.color)
+ return '<div class="job-material">'+(saved?chip(x.color):ic('spool',20,'dim'))+'<div class="grow"><b class="clip">'+h(s?.name||'Frühere Spule')+'</b><small>'+h(x.method==='auto'?'Live erfasst':x.method==='plan'?'Datei · geschätzt':'Manuell zugeordnet')+' · '+meters(x.mm)+' · '+h(saved?x.type:'Materialdaten fehlen')+'</small></div><b>'+grams(x.grams)+'</b><span>'+(Number.isFinite(x.cost)?money(x.cost):'–')+'</span>'+ib('jumpSpool','arrow-up-right','Spule anzeigen',x.spool,'tiny',!s)+'</div>'
 }
 function jobDetail(id){
  const j=index(id)
  if(!j)return
- const x=describeJob(j,S.inventory,S.config.rates)
+ const x=describeJob(j,{entries:usageIndex(S.inventory).get(j.id)||[]},S.config.rates)
  const u=x.usage
  const pending=u.pending>.499
- const facts=[['Druckdauer',time(j.seconds,true)],['Material',estimate(x)+grams(x.total)],['Länge',meters(j.mm)],['Materialkosten',money(x.material)],['Strom',money(x.energy)],['Betrieb',money(x.operating)]]
+ const facts=[['Druckdauer',time(j.seconds,true)],['Material',x.total?estimate(x)+grams(x.total):'–'],['Länge',j.mm?meters(j.mm):'–'],['Materialkosten',x.total?money(x.material):'–'],['Strom',j.seconds?money(x.energy):'–'],['Betrieb',j.seconds||x.total?money(x.operating):'–']]
  const state=isActive(j)&&S.devices.some(d=>d.id===j.device&&d.status?.online&&d.status?.active&&String(d.status.jobId)===j.ref)
- const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der gemeldete Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
+ const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':isActive(j)?'Druckergebnis noch offen. Prüfe den Status und speichere das Ergebnis vor der Zuordnung.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der gemeldete Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
  const body='<div class="line"><p>'+date(j.start,true)+'</p>'+label(j.state)+'</div><div class="grid3 mt20">'+facts.map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
-  comparisonBlock(j)+
-  '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):pending||!j.mm?btn('assignUsage','Zuordnen','link-2','small',id):'')+'</div>'+
+  '<section class="journal-summary mt20" data-journal-job="'+h(id)+'">'+journalSummary(j)+'</section>'+comparisonBlock(j)+
+  '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):!isActive(j)&&(pending||!j.mm)?btn('assignUsage','Zuordnen','link-2','small',id):'')+'</div>'+
   u.entries.map(booking).join('')+'<div class="mt">'+hint(description,'info',pending?'warn':'')+'</div>'+
   (u.uncovered>.005?'<div class="mt">'+hint(grams(u.uncovered)+' mehr verbraucht als im Bestand verfügbar.','triangle-alert','warn')+'</div>':'')+
   '<details class="more-fields mt20" '+(j.note||j.alias?'open':'')+'><summary>Bezeichnung und Notizen</summary><div class="mt">'+field('Anzeigename','<input name="alias" maxlength="160" placeholder="'+h(j.file||'Druckauftrag')+'" value="'+h(j.alias||'')+'">')+'</div><div class="mt">'+field('Notizen','<textarea name="note" rows="3" maxlength="1500">'+h(j.note||'')+'</textarea>')+'</div></details><div class="line mt20">'+toggle('favorite',!!j.star,'Als Favorit markieren')+
-  (j.local||!state&&['unknown','printing','paused'].includes(j.state)?'<select class="job-outcome" aria-label="Ergebnis" name="result">'+Object.entries(jobStates).filter(([k])=>!['printing','paused'].includes(k)).map(([k,v])=>opt(k,v,isActive(j)?'unknown':j.state)).join('')+'</select>':'')+'</div>'
+  (j.local||!state&&['unknown','printing','paused'].includes(j.state)?'<select class="job-outcome" aria-label="Ergebnis" name="result">'+(isActive(j)?opt('','Status behalten'):'')+Object.entries(jobStates).filter(([k])=>!['printing','paused'].includes(k)).map(([k,v])=>opt(k,v,j.state)).join('')+'</select>':'')+'</div>'
+ const originalState=j.state
  modal({title:j.alias||j.file||'Druckauftrag',subtitle:nameFor(j),icon:'box',width:638,body,foot:confirmFoot('Speichern'),submit:f=>{
+  if(f.get('result')&&j.state!==originalState)throw Error('Das Druckergebnis hat sich inzwischen geändert. Bitte erneut prüfen.')
   j.alias=String(f.get('alias')).trim();j.note=String(f.get('note')).trim();j.star=f.has('favorite')
   if(f.get('result'))j.state=f.get('result')
   saveSoon();update()
@@ -210,11 +234,14 @@ function addJob(){
  const body=field('Name','<input type="text" name="file" placeholder="Druckauftrag" required maxlength="180" autofocus>')+
  '<div class="grid2 mt">'+field('Drucker','<select name="device">'+S.devices.map(d=>opt(d.id,d.name,S.currentDevice?.id)).join('')+opt('manual','Anderes Gerät')+'</select>')+
  field('Beginn','<input type="datetime-local" name="start" required value="'+ts+'">')+'</div><div class="grid3 mt">'+
- field('Dauer',numberInput('hours',1,0,5000,1,'h','required'))+
+ field('Dauer',numberInput('hours',0,0,5000,1,'h','required'))+
  field('Minuten',numberInput('min',0,0,59,1,'min','required'))+field('Ergebnis','<select name="state">'+labels.map(([k,l])=>opt(k,l)).join('')+'</select>')+'</div>'+
  '<div class="grid2 mt">'+field('Verbrauch',numberInput('qty',0,0,100000,'any','','required'))+field('Einheit','<select name="unit">'+opt('m','Meter')+opt('g','Gramm')+'</select>')+'</div>'+
  '<div class="mt">'+field('Vom Bestand abbuchen','<select name="spool">'+opt('','Keine Buchung')+activeSpools.map(s=>opt(s.id,s.name+' · '+grams(s.remaining))).join('')+'</select>','Grammangaben ohne Spule werden zu einer Länge mit Ø 1,75 mm und Dichte 1,24 g/cm³ umgerechnet.')+'</div>'
- modal({title:'Druck erfassen',icon:'plus',body,width:555,foot:confirmFoot('Speichern'),submit:f=>{
+ let reviewAfter=''
+ modal({title:'Druck erfassen',icon:'plus',body:body+'<p class="small mt">Dauer und Verbrauch bleiben bei null ohne Angabe.</p><div class="mt20">'+toggle('openJournal',filters.tab==='journal','Anschließend im Tagebuch bewerten')+'</div>',width:555,foot:confirmFoot('Speichern'),onClose:result=>{
+  if(result==='ok'&&reviewAfter)call('journalReview',reviewAfter)
+ },submit:f=>{
   const v=Object.fromEntries(f)
   const s=spoolBy(S.inventory,v.spool),at=new Date(v.start).getTime(),name=v.file.trim()
   if(!Number.isFinite(at)||at<1||at>Date.now()+120000||!name)throw Error('Beginn und Bezeichnung prüfen.')
@@ -225,7 +252,9 @@ function addJob(){
    reconcile(S.inventory,j,[{spool:s.id,mm}])
   }
   S.inventory.jobs.push(j)
+  if(f.has('openJournal'))reviewAfter=j.id
   saveSoon()
+  resetJournal()
   Object.assign(filters,{query:'',sort:'desc',page:0,status:'',device:'',range:'0'})
   history();toast('Auftrag eingetragen.')
  }})
@@ -255,7 +284,7 @@ async function exportHistory(){
  const header=['Beginn','Drucker','Datei','Bezeichnung','Status','Dauer_s','Laenge_mm','Verbrauch_g','Davon_geschaetzt_g','Gebucht_g','Betrieb_EUR','Strom_kWh','Notiz']
  const body=rows.map(x=>{
   const j=x.job
-  return [new Date(j.start).toISOString(),nameFor(j),j.file,j.alias,jobStates[j.state],j.seconds,+j.mm.toFixed(3),+x.total.toFixed(4),+x.estimate.toFixed(4),x.usage.grams,+x.operating.toFixed(4),+x.kWh.toFixed(5),j.note]
+  return [new Date(j.start).toISOString(),nameFor(j),j.file,j.alias,jobStates[j.state],j.seconds||null,j.mm?+j.mm.toFixed(3):null,x.total?+x.total.toFixed(4):null,+(j.estimatedMM?x.total:x.estimate).toFixed(4),x.usage.grams,+x.operating.toFixed(4),+x.kWh.toFixed(5),j.note]
  })
  if(await api.saveFile({name:'Druckverlauf-'+localISO(Date.now()),format:'csv',data:csv([header,...body])}))toast('Verlauf gespeichert.')
 }
@@ -263,11 +292,13 @@ function statsHelp(){
  modal({title:'So liest du die Auswertung',icon:'info',body:'<div class="column">'+hint('Erfolg bezieht sich auf beendete Drucke mit bekanntem Ergebnis. Laufende und ungeklärte Aufträge werden separat ausgewiesen.')+hint('Meldet das Gerät nur die Filamentlänge, wird der nicht zugeordnete Anteil mit 1,75 mm Durchmesser und 1,24 g/cm³ geschätzt. Zuordnungen verwenden die Werte der Spule zum Buchungszeitpunkt.')+hint('Betriebskosten umfassen Material, Strom und Maschinenzeit. Für ungebuchtes Material gelten der Standardpreis und die aktuellen Kostensätze. Verbrauch kann auch Spülmaterial enthalten.')+hint('Der K1 kann frühere Aufträge ohne Aufteilung nach Farbe liefern. Die App zieht diese Mengen nur durch deine Zuordnung ab. Ein Druckerwechsel oder eine Unterbrechung kann offene Mengen hinterlassen.')+'</div>',foot:btn('costDialog','Kostensätze','calculator','','manual')+btn('dismiss','Fertig','','primary')})
 }
 function histMenu(v,b){
- menu(b,menuItem('receipts','Übertragungen vergleichen','send')+menuItem('exportHistory','Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem('statsHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
+ const exportAction={jobs:'exportHistory',journal:'exportJournal',compare:'exportComparison'}[filters.tab]
+ menu(b,menuItem('receipts','Übertragungen vergleichen','send')+menuItem(exportAction,'Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem(filters.tab==='jobs'?'statsHelp':'journalHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
 }
 export function registerHistory(){
- use({history,jobDetail,addJob,statsHelp,assignUsage,historyMenu:histMenu,dateRange:chooseRange,refreshHistory,exportHistory,
-  resetHistoryView:()=>{Object.assign(filters,{range:'0',device:'',status:'',query:'',sort:'desc',page:0});history()},
+ registerJournal({period:span,device:()=>filters.device,tab:()=>filters.tab,show:historyTab,refresh:update})
+ use({history,historyTab,jobDetail,addJob,statsHelp,assignUsage,historyMenu:histMenu,dateRange:chooseRange,refreshHistory,exportHistory,
+  resetHistoryView:()=>{resetJournal();Object.assign(filters,{range:'0',device:'',status:'',query:'',sort:'desc',page:0});history()},
   statMeasure:v=>{filters.measure=v;update()},
   statInterval:v=>{let [from,to]=v.split('|').map(Number);Object.assign(filters,{range:'custom',from,to,page:0});history()},
   jobPage:v=>{filters.page+=+v;update();$('.history-list').scrollIntoView({block:'start'})},
@@ -279,5 +310,11 @@ export function registerHistory(){
   historyStatus:v=>{filters.status=v;filters.page=0;update()},
   historySort:v=>{filters.sort=v;filters.page=0;update()}
  },{historyQuery:v=>{filters.query=v;filters.page=0;update()}})
- for(let evt of ['historyLoaded','historyChange','stock'])on(evt,update)
+ let pending=false
+ for(const evt of ['historyLoaded','historyChange','stock'])on(evt,()=>{
+  if(pending||S.view!=='history')return
+  pending=true
+  queueMicrotask(()=>{pending=false;update()})
+ })
+ on('backup-restored',()=>{resetJournal();Object.assign(filters,{query:'',device:'',status:'',page:0})})
 }

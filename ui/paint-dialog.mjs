@@ -5,12 +5,14 @@ import {paintValue,markColor,markLabel} from './paint-brush.mjs'
 import {button,numeric,picker,colorPickers} from './paint-form.mjs'
 import {bandEditor} from './paint-bands.mjs'
 import {stencilEditor} from './paint-stencil.mjs'
+import {overhangEditor} from './paint-overhang.mjs'
 import {paintChannel} from '../core/paint-jobs.mjs'
 import {stencilFrame} from '../core/paint-stencil.mjs'
 
 const settings={
  bands:{title:'Bänder gestalten',icon:'rows-3',submit:'Bänder anwenden'},
  stencil:{title:'Schablone auflegen',icon:'stamp',submit:'Motiv anwenden'},
+ overhang:{title:'Überhänge markieren',icon:'triangle-right',submit:'Markieren'},
  cleanup:{title:'Kleine Inseln entfernen',icon:'sparkles',submit:'Inseln entfernen'},
  replace:{title:'Markierungen ersetzen',icon:'replace',submit:'Änderungen anwenden'}
 }
@@ -56,7 +58,7 @@ function replaceEditor({fields,kind,selected,queue,models}){
  fields.addEventListener('input',()=>{update();queue()})
  return {options:()=>({source:+by('source').value,target:+by('target').value,onlyPainted:!!by('preserve')?.checked,swap:by('swap').checked})}
 }
-const editors={bands:bandEditor,stencil:stencilEditor,cleanup:cleanupEditor,replace:replaceEditor}
+const editors={bands:bandEditor,stencil:stencilEditor,overhang:overhangEditor,cleanup:cleanupEditor,replace:replaceEditor}
 
 export function paintDialog(mode,items,apply){
  const cfg=settings[mode],kind=S.brush.type,serial=S.serial
@@ -165,6 +167,7 @@ export function paintDialog(mode,items,apply){
       let message=r.edits?fmt(r.area,2)+' mm² · '+fmt(r.triangles,0)+(r.triangles===1?' geänderte Fläche':' geänderte Flächen'):'Keine Änderung für diese Auswahl.'
       if(mode==='cleanup'&&!r.edits)message='Keine passenden Inseln gefunden.'
       if(mode==='stencil'&&!r.edits)message='Keine Änderung. Position und Markierung prüfen.'
+      if(mode==='overhang'&&!r.edits)message=!r.found?'Keine passenden Überhänge im Höhenbereich.':!r.islands?'Alle Bereiche liegen unter der Mindestfläche.':'Keine Änderung. Markierung und Schutz prüfen.'
       state(message,r.edits?'ready':'')
      }
     }

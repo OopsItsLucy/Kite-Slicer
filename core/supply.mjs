@@ -1,6 +1,7 @@
 // Demand planning is a simulation. None of these functions mutate stock,
 // reservations on the device, the preview cache, or the user's queue.
 import {supplyOrders,variant} from './supply-orders.mjs'
+import {effectiveEntries} from './print-records.mjs'
 import {csv} from './table.mjs'
 
 export const horizons=[7,14,30,60,90]
@@ -44,19 +45,19 @@ function calendar(today,n){
  const days=Array.from({length:2*n},(_,i)=>shift(today,i-2*n))
  return {days,slot:new Map(days.map((at,i)=>[at,i-n])),today,n}
 }
-const fields=['grams','cost','estimated','repriced','legacy']
-const freshUsage=()=>({grams:0,cost:0,estimated:0,repriced:0,legacy:0,days:0})
+const fields=['grams','cost','estimated','repriced','unpriced','legacy']
+const freshUsage=()=>({grams:0,cost:0,estimated:0,repriced:0,unpriced:0,legacy:0,days:0})
 function meter(){
  return {since:Infinity,today:0,log:new Map()}
 }
-function entryAmount(e,s){
- if(e.void||!['auto','manual','plan','use'].includes(e.method))return null
+function entryAmount(e,s,estimated){
  const grams=amount(e.grams)||amount(-e.delta)+amount(e.uncovered)
  if(!grams)return null
  const saved=num(e.cost,0,1e12)||num(e.price,0,9999)
  const price=saved?amount(e.price):amount(s?.price)
  const cost=num(e.cost,0,1e12)?+e.cost:grams*price/1000
- return {grams,cost,estimated:e.method==='plan'?grams:0,repriced:saved?0:grams,legacy:0}
+ const priced=saved||num(s?.price,0,9999)
+ return {grams,cost,estimated:e.method==='plan'||estimated?grams:0,repriced:!saved&&priced?grams:0,unpriced:priced?0:grams,legacy:0}
 }
 function record(m,at,index,values,cal){
  m.since=Math.min(m.since,at)
@@ -67,19 +68,24 @@ function record(m,at,index,values,cal){
 }
 function history(m,cal,withDays=false){
  const all=freshUsage(),prior=freshUsage(),daily=[]
- let sample=0,usedDays=0,observed=0
- for(const [i,at] of cal.days.entries()){
-  const idx=i-cal.n,row=m.log.get(idx)||freshUsage()
+ // Most variants are used on a handful of days. Traverse just those
+ // bookings and expand the daily chart once for the overall history.
+ let sample=0,usedDays=0
+ const first=cal.days.findIndex(at=>at>=m.since)
+ all.days=first<0?0:Math.min(cal.n,2*cal.n-first)
+ prior.days=first<0?0:Math.max(0,cal.n-first)
+ for(const [idx,row] of m.log){
   const target=idx<0?prior:all
   for(const key of fields)target[key]+=row[key]
-  if(at>=m.since)target.days++
-  if(idx<0)continue
-  if(withDays)daily.push({at,...row,full:at>=m.since})
-  if(at<m.since)continue
-  observed++;sample+=row.grams
+  if(idx<0||cal.days[cal.n+idx]<m.since)continue
+  sample+=row.grams
   if(row.grams>0)usedDays++
  }
- const rate=observed>=7&&usedDays>=2?sample/observed:null
+ if(withDays)for(let i=0;i<cal.n;i++){
+  const at=cal.days[cal.n+i]
+  daily.push({at,...(m.log.get(i)||freshUsage()),full:at>=m.since})
+ }
+ const rate=all.days>=7&&usedDays>=2?sample/all.days:null
  return {...all,prior:prior.days===cal.n?prior:null,rate,usedDays,daily,today:m.today,
   start:cal.days[cal.n],end:cal.today-1}
 }
@@ -109,7 +115,7 @@ function allocate(g,held){
    const factor=rateFor(r,c.spool),take=Math.min(remaining,room(c)),grams=round(Math.min(c.left,take*factor))
    c.left=round(Math.max(0,c.left-grams));c.uses.push(r.order)
    remaining=Math.max(0,remaining-take)
-   r.pieces.push({spool:c.spool,grams,left:c.left,factor})
+   r.pieces.push({spool:c.spool,grams,factor})
   }
   // Prefer confirmed/current choices, then the smallest sufficient roll.
   // If a roll change is unavoidable, use large rolls first to limit swaps.
@@ -130,11 +136,13 @@ function allocate(g,held){
   r.required=round(sum(r.pieces,p=>p.grams)+r.gap)
  }
  g.stock=stock
+ const free=new Map(stock.map(v=>[v.spool.id,v.left]))
+ for(const r of g.lines)for(const p of r.pieces)p.left=free.get(p.spool.id)
  g.swaps=g.lines.filter(r=>r.swap).length
  g.unplaced=sum(g.lines,r=>r.gap)
  g.review=g.lines.some(r=>r.swap||r.alternative||r.conflict||r.gap>0||r.densityChanged)
 }
-function predict(g,config,today){
+function predict(g,config,future){
  const goal=g.goal,last=[...g.rolls].sort((a,b)=>b.created-a.created)
  g.price=goal?.price??last.find(s=>s.price>0)?.price??null
  g.pack=goal?.pack??last[0]?.total??1000
@@ -150,8 +158,7 @@ function predict(g,config,today){
   due.set(at,(due.get(at)||0)+r.required)
  }
  let scheduled=0
- g.days=Array.from({length:config.horizon},(_,i)=>{
-  const at=shift(today,i)
+ g.days=future.map((at,i)=>{
   scheduled+=due.get(at)||0
   // Typical consumption and the print schedule describe the same period.
   // Use the higher cumulative figure rather than summing both.
@@ -175,7 +182,8 @@ export function supplyReport(inv,options={}){
  const now=options.now??Date.now(),today=day(now)
  const config=supplyPrefs(options.config??inv.supply,options.reserve)
  const end=shift(today,config.horizon)
- const {jobs,sent,later}=supplyOrders(inv,{...options,now,end,undated:config.undated})
+ const entries=effectiveEntries(inv)
+ const {jobs,sent,later}=supplyOrders(inv,{...options,now,end,entries,undated:config.undated})
  const orders=jobs.filter(j=>j.selected)
  const blocked=new Set(orders.filter(j=>j.active&&j.incomplete).map(j=>j.device))
  const held=new Set(Object.values(inv.assignments).filter(a=>blocked.has(a.device)).map(a=>a.spool))
@@ -197,10 +205,11 @@ export function supplyReport(inv,options={}){
   }
   byId.set(s.id,{s,g})
  }
- for(const e of inv.entries){
+ const estimated=new Set(inv.jobs.filter(j=>j.estimatedMM).map(j=>j.id))
+ for(const e of entries){
   const found=byId.get(e.spool),at=amount(e.at)
   if(!at||at>now)continue
-  const value=entryAmount(e,found?.s)
+  const value=entryAmount(e,found?.s,estimated.has(e.job))
   if(!value)continue
   const index=cal.slot.get(day(at))
   const identity=variant(e)
@@ -224,11 +233,12 @@ export function supplyReport(inv,options={}){
   }
  }
  const groups=[...map.values()].filter(g=>g.rolls.length||g.lines.length||g.goal)
+ const future=Array.from({length:config.horizon},(_,i)=>shift(today,i))
  for(const g of groups){
   g.history=history(g.meter,cal)
   delete g.meter
   allocate(g,held)
-  predict(g,config,today)
+  predict(g,config,future)
  }
  groups.sort((a,b)=>a.rank-b.rank||b.missing-a.missing||a.type.localeCompare(b.type,'de')||a.color.localeCompare(b.color))
  const shopping=groups.filter(g=>g.missing>0).sort((a,b)=>a.orderBy-b.orderBy||b.missing-a.missing)

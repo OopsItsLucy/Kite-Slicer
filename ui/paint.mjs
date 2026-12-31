@@ -1,6 +1,5 @@
 import {S,$,h,ic,ib,btn,act,field,hint,numberInput,toggle,modal,confirmFoot,ask,clamp,fmt,chip,shortMat,use,emit,on,call,toast} from './base.mjs'
 import {bed,bounds,record,snapshot,restore,select,changed,edit,process,activeProcess} from './document.mjs'
-import {facets} from '../core/inspect.mjs'
 import {bandSampler,paintFace} from '../core/paint-masks.mjs'
 import {preparePaint,paintValue,pickValue,paintPixels,clearPaintHover,previewPaint,markLabel} from './paint-brush.mjs'
 import {paintDialog} from './paint-dialog.mjs'
@@ -36,7 +35,7 @@ function paintBody(){
  const count=m?new Set([...Object.keys(m.paint[b.type]),...Object.keys(m.paint.detail?.[b.type]||{})]).size:0
  const idle=b.mode==='sample'?'Markierung aufnehmen':markLabel(b.type,paintValue())+(b.type==='color'&&!b.erase?' · '+shortMat(S.tools[b.slot-1].material):'')
  const extra=[
-  ['paintStencil','Schablone','stamp','Text, Formen oder ein eigenes Lasso auflegen'],
+  ['paintStencil','Schablone','stamp','Text, Formen, Bilder, SVG und eigene Konturen auflegen'],
   ['paintPattern','Bänder','rows-3','Farbfolgen mit eigenen Breiten wiederholen'],
   ['paintCleanup','Bereinigen','sparkles','Kleine Inseln prüfen und entfernen'],
   ['paintReplace','Ersetzen','replace','Farben oder Markierungen tauschen'],
@@ -98,16 +97,14 @@ function paintEnd(){
  record('Malen · '+types[s.type],false,s.before)
  changed(global?'settings':'paint')
 }
-function batchMark(items,sampler,byFace,resolution=.18){
+function batchMark(items,sampler,resolution=.18){
  const k=S.brush.type,value=paintValue()
  let total=0
  const enable=k==='support'&&value===1&&process().enable_support!=='1'
  edit('Markieren · '+types[k],()=>{
   for(const m of items){
    const c=preparePaint(m)
-   if(byFace)c.faces??=facets(c.p)
    for(let j=0;j<c.p.length/9;j++){
-    if(byFace&&!byFace(j,c))continue
     if(paintFace(m.paint,k,c.p,j,value,sampler,resolution))total++
    }
   }
@@ -122,16 +119,6 @@ function selected(){
  if(!models.length)throw Error('Kein bearbeitbares Bauteil ausgewählt.')
  return models
 }
-function paintByAngle(){
- const models=selected()
- modal({title:'Überhänge markieren',icon:'triangle-right',subtitle:types[S.brush.type]+' · '+models.length+' Teile',width:458,
- body:field('Neigung von der Senkrechten',numberInput('angle',S.config.overhangAngle,1,89,1,'°','required'))+
- '<p class="copy mt">Erfasst abwärts gerichtete Flächen oberhalb der ersten Schicht. Die aktuelle Farbe oder Markierung wird verwendet.</p>',
- foot:confirmFoot('Markieren'),submit:f=>{
-  const limit=-Math.sin(+f.get('angle')*Math.PI/180)
-  batchMark(models,null,(j,c)=>c.faces.normals[3*j+2]<limit&&Math.max(c.p[j*9+2],c.p[j*9+5],c.p[j*9+8])>.25)
- }})
-}
 function paintBand(){
  const models=selected()
  const z=Math.max(...models.map(m=>bounds(m).maxZ))
@@ -140,7 +127,7 @@ function paintBand(){
  foot:confirmFoot('Markieren'),submit:f=>{
   let low=+f.get('from'),high=+f.get('to')
   if(high<=low)throw Error('Obergrenze prüfen.')
-  batchMark(models,bandSampler([{lo:low,hi:high,value:paintValue()}]),null,clamp((high-low)/6,.05,.18))
+  batchMark(models,bandSampler([{lo:low,hi:high,value:paintValue()}]),clamp((high-low)/6,.05,.18))
  }})
 }
 function openJob(mode){
@@ -148,7 +135,7 @@ function openJob(mode){
  clearPaintHover()
  return paintDialog(mode,models,({result,job,title})=>{
   const k=job.kind,o=job.options
-  const force=k==='support'&&(mode==='bands'?o.pattern.some(row=>row.value===1):
+  const force=k==='support'&&(mode==='overhang'?o.value===1:mode==='bands'?o.pattern.some(row=>row.value===1):
    mode==='stencil'?(o.shape==='image'?o.mapping.includes(1):o.value===1):mode==='replace'?(o.target===1||o.swap&&o.source===1):false)
   const enable=force&&process().enable_support!=='1'
   edit(title+' · '+types[k],()=>{
@@ -172,7 +159,7 @@ function refresh(recolor=false){
 export function registerPaint(){
  S.brush={...defaultBrush,axes:[]}
  const b=S.brush
- use({paintBody,paintEnd,paintStart,paintMove,paintByAngle,paintBand,
+ use({paintBody,paintEnd,paintStart,paintMove,paintByAngle:()=>openJob('overhang'),paintBand,
   paintHover:(hit,stage)=>previewPaint(hit,stage,stroke),
   paintPattern:()=>openJob('bands'),paintStencil:()=>openJob('stencil'),paintCleanup:()=>openJob('cleanup'),paintReplace:()=>openJob('replace'),
   paintType:v=>{b.type=v;b.erase=false;refresh(true)},

@@ -76,9 +76,30 @@
 .paint-clean-summary span{font-size:.86em;color:var(--muted)}
 .paint-clean-summary strong{font-size:1.09em}
 .paint-clean-summary div:nth-child(2) strong{color:var(--accent)}
+.paint-angle{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:center}
+.paint-slope{width:74px;height:61px;border-radius:8px;background:var(--rail);color:var(--muted)}
+.paint-slope-wall,.paint-slope-arc{stroke:var(--accent);stroke-width:3;stroke-linecap:round;fill:none}
+.paint-slope-arc{stroke-width:1.6}
+.paint-angles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.paint-angles .btn.active{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+.paint-first{margin-top:-8px;color:var(--muted)}
+.paint-first .btn.small{padding-left:0}
+.paint-slope-summary{padding:10px 6px;gap:4px;font-size:.95em}
+.paint-slope-summary div{min-width:0;overflow-wrap:anywhere}
+.paint-slope-summary strong{font-size:1em}
 
 /* Direct manipulation of projected motifs */
-.paint-letter{display:flex;flex-direction:column;gap:10px}
+.paint-letter,.paint-code{display:flex;flex-direction:column;gap:10px}
+.paint-letter .line{align-items:flex-end}
+.paint-letter .line .field{flex:1}
+.paint-letter .line .ib{width:34px;height:34px}
+.paint-letter .line .ib.dropping{background:var(--soft);border-color:var(--accent)}
+.paint-letter textarea,.paint-code textarea{min-height:51px;resize:vertical}
+.paint-code-size>span{flex:1;color:var(--muted);font-size:.92em;line-height:1.45}
+.paint-code-report{display:block;color:var(--muted);line-height:1.55;font-size:.92em}
+.paint-code-report:empty{display:none}
+.paint-code-report.warn{color:var(--warm)}
+.paint-code-report.ok{color:var(--accent)}
 .paint-turn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.87em;margin-top:-3px}
 .paint-turn span{white-space:nowrap}
 .paint-sketch{overflow:hidden;cursor:crosshair}

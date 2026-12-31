@@ -322,3 +322,44 @@ test('actual colour edits and local midnight start new metered entries',()=>{
  near(r.groups[0].history.grams,c.grams)
  assert.equal(r.history.legacy,0)
 })
+
+test('a fresh slice invalidates simulations even for identical print values',()=>{
+ const inv=fixture(500),pv=order('plate',42,{when:now-5000})
+ const selection=report(inv,[],{previews:[pv]}).jobs[0].choice
+ const included=new Set([selection])
+ assert.equal(report(inv,[],{previews:[pv],included}).required,42)
+ assert.equal(report(inv,[],{previews:[{...pv,when:now}],included}).required,0)
+})
+test('a repeated assignment shows the final free balance for that spool on every job',()=>{
+ const inv=fixture(100)
+ const r=report(inv,[order('a',20),order('b',40),order('c',10)])
+ assert.deepEqual(r.orders.map(j=>j.lines[0].pieces[0].left),[30,30,30])
+ assert.equal(r.groups[0].stock[0].left,30)
+})
+test('legacy corrections, repeated entry IDs, missing prices and inferred consumption remain distinct',()=>{
+ const inv=fixture()
+ const active={id:'legacy',spool:'absent',method:'manual',job:'old',at:days(-1,15),grams:9,delta:-9}
+ inv.jobs.push({id:'old',state:'finished',estimatedMM:true})
+ inv.entries.push(active,{...active},{...active,id:'other',grams:5},
+  {id:'storno',method:'reversal',spool:'absent',reverts:'other',at:days(-1,16),delta:5})
+ const h=report(inv).history
+ assert.equal(h.grams,9)
+ assert.equal(h.estimated,9)
+ assert.equal(h.unpriced,9)
+ assert.equal(h.repriced,0)
+ assert.equal(h.daily.at(-1).unpriced,9)
+ assert.equal(h.days,0)
+})
+test('only unique verified receipts lower the active demand',()=>{
+ const inv=fixture(400)
+ const {j,p}=live(inv,order('w',100))
+ const entry=assignUsage(inv,j,inv.spools[0].id,p.usage[0].mm/5,'auto',now-2000)
+ inv.entries.push({...entry})
+ near(report(inv).required,80)
+ inv.plans.push({...p})
+ assert.equal(report(inv).incomplete,1)
+ assert.equal(report(inv).required,0)
+ inv.plans.pop()
+ delete j.profile
+ assert.equal(report(inv).incomplete,1)
+})

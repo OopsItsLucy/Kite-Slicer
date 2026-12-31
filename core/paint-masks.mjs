@@ -14,11 +14,12 @@ export function paintTree(vertices,tree,sampler,resolution=.2){
  let visits=0
  function paint(v,node,depth){
   if(node===sampler.target)return node
+  const leaf=typeof node==='number'
+  if(sampler.protect&&leaf&&node!==0)return node
   if(++visits>700000)throw Error('Eine Fläche ist zu fein unterteilt. Gröbere Auflösung oder breitere Streifen wählen.')
   const action=sampler.classify(v)
   if(action===KEEP)return node
-  if(action!==SPLIT)return action
-  const leaf=typeof node==='number'
+  if(action!==SPLIT&&(!sampler.protect||leaf))return action
   if(leaf&&(depth>=16||(sampler.small||small)(v,resolution))){
    const val=sampler.finish?sampler.finish(v):sampler.sample(centroid(v))
    return val===KEEP?node:val
@@ -132,7 +133,6 @@ export function bandSampler(intervals,axis=2){
  const project=Array.isArray(axis)?p=>dot(p,axis):p=>p[axis]
  const list=[]
  for(const item of intervals){
-  if(item.value===KEEP)continue
   const last=list.at(-1)
   if(last&&item.value===last.value&&Math.abs(item.lo-last.hi)<1e-10)last.hi=item.hi
   else list.push({...item})

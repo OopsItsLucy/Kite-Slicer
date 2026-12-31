@@ -12,6 +12,7 @@ const quantity=(n,one,many)=>n+' '+(n===1?one:many)
 export const packs=n=>quantity(n,'Spule','Spulen')
 const orders=n=>quantity(n,'Auftrag','Aufträge')
 export const budget=(value,unknown,all)=>unknown===all&&all?'Preis offen':(unknown?'ab ':'')+money(value)
+export const usageCost=hist=>budget(hist.cost,hist.unpriced,hist.grams)
 const activeOrders=r=>r.orders.filter(j=>j.active).length
 const badge=(s,c)=>'<span class="supply-legend"><i style="background:var(--'+c+')"></i>'+h(s)+'</span>'
 const fromToday=(cross,r)=>cross<=r.today?'Heute':shortDate(cross)
@@ -28,24 +29,24 @@ function heading(label,icon,action='',button=''){
 export function usageBars(data,metric='grams'){
  const max=Math.max(1,...data.daily.map(d=>d[metric]))
  return '<div class="supply-bars" role="img" aria-label="Verbrauch je Buchungstag">'+data.daily.map(row=>{
-  const tip=date(row.at)+' · '+weight(row.grams)+' · '+money(row.cost)
+  const tip=date(row.at)+' · '+weight(row.grams)+' · '+usageCost(row)
   const height=row[metric]>0?Math.max(3,100*row[metric]/max):0
   return '<span data-tip="'+h(tip)+'"'+(row.full?'':' class="partial"')+'><i style="height:'+height+'%"></i></span>'
  }).join('')+'</div><div class="line supply-caption"><small>'+shortDate(data.start)+'</small><small>'+shortDate(data.end)+'</small></div>'
 }
 export function historyDelta(history,metric='grams'){
  const before=history.prior?.[metric]
- if(!before)return ''
- const change=(history[metric]/before-1)*100
+ if(!before||metric==='cost'&&(history.unpriced||history.prior.unpriced))return ''
+ const change=+((history[metric]/before-1)*100).toFixed(1)||0
  return '<small data-tip="Veränderung zum vorherigen Zeitraum">'+(change>0?'+':'')+fmt(change,1)+' %</small>'
 }
 function usageCard(r,metric){
  const hist=r.history,byPrice=metric==='cost'
  const buttons='<div class="segment supply-metric">'+[['grams','g'],['cost','€']].map(([key,title])=>'<button type="button" class="'+(key===metric?'active':'')+'"'+act('supplyMetric',key,key==='grams'?'Gramm anzeigen':'Kosten anzeigen')+'>'+title+'</button>').join('')+'</div>'
  return '<section class="page-card supply-card supply-consumption"><div class="line"><h3>Verbrauch · '+r.config.history+' Tage</h3>'+buttons+'</div>'+
- '<div class="row gap12 supply-value"><strong>'+(byPrice?money(hist.cost):mass(hist.grams))+'</strong>'+historyDelta(hist,metric)+'</div>'+
+  '<div class="row gap12 supply-value"><strong>'+(byPrice?usageCost(hist):mass(hist.grams))+'</strong>'+historyDelta(hist,metric)+'</div>'+
  (hist.grams>0?usageBars(hist,metric):'<div class="supply-no-data">Noch keine Verbrauchsbuchungen im Zeitraum.</div>')+
- '<div class="line supply-bottom"><small>'+(byPrice?mass(hist.grams)+' verbraucht':money(hist.cost)+' Material')+'</small>'+btn('supplyHistory','Verlauf','chart-column','link small icon-r')+'</div></section>'
+  '<div class="line supply-bottom"><small>'+(byPrice?mass(hist.grams)+' verbraucht':usageCost(hist)+(hist.unpriced?'':' Material'))+'</small>'+btn('supplyHistory','Verlauf','chart-column','link small icon-r')+'</div></section>'
 }
 function demandCard(r){
  const n=activeOrders(r),extra=r.orders.filter(j=>['preview','receipt'].includes(j.source)).length
@@ -139,13 +140,14 @@ export function projection(g,r){
 export function usageText(hist){
  return (hist.estimated?'Davon '+weight(hist.estimated)+' aus geschätzten Druckbuchungen. ':'')+
  (hist.legacy?weight(hist.legacy)+' aus älteren Buchungen ohne gespeicherte Materialdaten zählen nur zur Gesamtsumme. ':'')+
- (hist.repriced?'Für '+weight(hist.repriced)+' ohne gespeicherten Preis gilt der aktuelle Spulenpreis.':'')
+ (hist.repriced?'Für '+weight(hist.repriced)+' ohne gespeicherten Preis gilt der aktuelle Spulenpreis. ':'')+
+ (hist.unpriced?'Für '+weight(hist.unpriced)+' fehlen Preisangaben. Diese Mengen sind in den Kosten nicht enthalten.':'')
 }
 function piece(p,r,apply){
  const s=p.spool
  const info=[s.location,s.code,s.lot?'Charge '+s.lot:''].filter(Boolean).join(' · ')
  return '<div class="supply-piece row">'+ic('corner-down-right',15)+chip(s.color,'','tiny')+'<div class="grow supply-label"><b class="clip">'+h(s.name)+'</b>'+
-  (info?'<small class="clip">'+h(info)+'</small>':'')+'</div><div class="supply-label align-right"><b>'+weight(p.grams)+'</b><small>'+weight(p.left)+' frei</small></div>'+
+  (info?'<small class="clip">'+h(info)+'</small>':'')+'</div><div class="supply-label align-right"><b>'+weight(p.grams)+'</b><small data-tip="Rest nach allen hier ausgewählten Drucken">'+weight(p.left)+' frei</small></div>'+
   (apply?ib('supplyApply','box','Auf der aktuellen Platte verwenden',JSON.stringify([s.id,r.slot])):ib('spoolDetail','arrow-up-right','Spule ansehen',s.id,'tiny'))+'</div>'
 }
 export function allocation(r,{group=false,apply=false}={}){

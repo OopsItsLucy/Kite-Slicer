@@ -8,13 +8,16 @@ import {spoolTable,spoolCSV} from '../core/table.mjs'
 import {addSpools,spoolSeries,lockedSpools} from '../core/stocktake.mjs'
 import {stocktake} from './stocktake.mjs'
 import {drawSupply,registerSupply} from './supply.mjs'
+import {stockSelection,stockPage,stockSorts,pageSize} from '../core/stock-index.mjs'
+import {stockViews,stockRange,stockHeading,stockRow} from './stock-list.mjs'
 import {materialDensities,normalize,putSpool,binding,channel,signature,assign,assignedTo,unbind,spoolBy,adjust,reverse,usageFor,isActive,normalizeSpool} from '../core/ledger.mjs'
 import qrcode from '../lib/qrcode.mjs'
 
 const by=id=>spoolBy(S.inventory,id)
 const live=id=>S.devices.find(x=>x.id===id)
-const st={query:'',material:'',show:'open',sort:'new',tab:'rolls'}
-const opened=s=>s.remaining>0&&(!!s.opened||s.remaining<s.total)
+const st={query:'',material:'',show:'open',sort:'new',tab:'rolls',page:0}
+const stockLayout=()=>S.config.stockView==='list'?'list':'cards'
+const clearFilters=()=>Object.assign(st,{query:'',material:'',show:'open',page:0})
 const methods={initial:'Erfasst',auto:'Live erfasst',plan:'Geschätzt aus Druckdatei',manual:'Druck zugeordnet',use:'Manueller Verbrauch',weight:'Gewogen',correction:'Bestand korrigiert',reversal:'Storno'}
 const base=(extra={})=>({name:'',brand:'',type:'PLA',color:'#69CFA2',total:1000,remaining:1000,tare:0,threshold:100,price:S.config.rates?.price??22,diameter:1.75,density:materialDensities[extra.type]||1.24,...extra})
 const focusMore=()=>{call('materialsSection');call('refreshDevice');if(S.view==='filaments')filaments();if(S.view==='history')call('history')}
@@ -75,7 +78,7 @@ function optionBar(){
  return '<div class="stock-toolbar"><div class="segment">'+filters.map(([id,l])=>'<button type="button" '+act('spoolFilter',id)+' class="'+(st.show===id?'active':'')+'">'+l+'</button>').join('')+'</div><div class="grow"></div>'+
   '<div class="search-entry">'+ic('search',16)+'<input type="search" placeholder="Spule, Ort, Charge …" aria-label="Spulen durchsuchen" data-f="spoolQuery" value="'+h(st.query)+'"></div>'+
   '<select data-f="spoolType" aria-label="Material">'+opt('','Alle Materialien',st.material)+types.map(t=>opt(t,t,st.material)).join('')+'</select>'+
-  '<select data-f="spoolSort" aria-label="Sortierung">'+[['new','Zuletzt erfasst'],['edit','Zuletzt geändert'],['name','Name A – Z'],['less','Wenig Bestand'],['more','Viel Bestand'],['price','Preis pro kg'],['location','Lagerort'],['lot','Charge']].map(([id,l])=>opt(id,l,st.sort)).join('')+'</select></div>'
+  '<select data-f="spoolSort" aria-label="Sortierung">'+stockSorts.map(([id,l])=>opt(id,l,st.sort)).join('')+'</select>'+stockViews(stockLayout())+'</div>'
 }
 function card(s){
  const link=linked(s),low=s.remaining<=s.threshold
@@ -90,30 +93,33 @@ function card(s){
  btn('useSpool','Verwenden','box','ghost small',s.id))+'<span class="row gap4">'+(!s.archived?ib('spoolLink','link-2','Mit einem Platz verbinden',s.id,'tiny')+ib('weigh','scale','Spule wiegen',s.id,'tiny'):'')+ib('spoolDetail','arrow-up-right','Details',s.id,'tiny')+'</span></div></article>'
 }
 function pool(){
- const q=st.query.toLowerCase().trim().split(/\s+/)
- const set=S.inventory.spools.filter(s=>{
-  if((st.show==='archived')!==!!s.archived)return false
-  if(st.show==='low'&&s.remaining>s.threshold||st.show==='linked'&&!linked(s))return false
-   if(st.show==='partial'&&!opened(s))return false
-  if(st.material&&st.material!==s.type)return false
-  const source=[s.id,s.type,s.name,s.code,s.location,s.lot,s.brand,s.notes,s.color].join(' ').toLowerCase()
-  return q.every(k=>source.includes(k))
- })
- set.sort((a,b)=>['name','location','lot'].includes(st.sort)?
-  String(a[st.sort]||'').localeCompare(b[st.sort]||'','de',{numeric:true}):
-  ({less:a.remaining-b.remaining,more:b.remaining-a.remaining,price:a.price-b.price,edit:b.updated-a.updated})[st.sort]??b.created-a.created)
- return set
+ return stockSelection(S.inventory.spools,st,linked)
 }
-function grid(){
- const grid=$('#roll-grid')
- if(!grid)return
+function grid(changed=''){
+ const board=$('#roll-grid')
+ if(!board)return
  const items=pool()
+ const layout=stockLayout(),list=layout==='list'&&!!items.length
+ const page=stockPage(items,layout,st.page),filtered=!!(st.query||st.material||st.show!=='open')
+ st.page=page.index
  const take=$('.stock-title [data-a=stocktake]')
  if(take)take.disabled=!items.length||st.show==='archived'
- grid.innerHTML=items.map(card).join('')
+ $('#stock-range').innerHTML=stockRange(page,filtered)
+ $('#stock-footer').innerHTML=stockRange(page,filtered,true)
+ const draw=s=>list?stockRow(s,linked(s)):card(s)
+ if(changed&&items.length&&board.classList.contains('stock-table')===list){
+  const rows=$$('[data-roll]',board)
+  if(rows.length===page.items.length&&rows.every((el,i)=>page.items[i].id===el.dataset.roll)){
+   const i=page.items.findIndex(s=>s.id===changed)
+   if(i>=0)rows[i].outerHTML=draw(page.items[i])
+   return
+  }
+ }
+ board.classList.toggle('stock-table',list)
+ board.innerHTML=(list?stockHeading(st.sort):'')+page.items.map(draw).join('')
  if(!items.length){
   const first=!S.inventory.spools.length
-  grid.innerHTML='<div class="empty-roll page-card">'+(first?swatchIcon('#4dddbe',154,82):ic('search-x',37))+'<h2>'+(first?'Was liegt auf deinen Spulen?':'Keine passenden Spulen')+'</h2><p>'+(first?'Gib die Restmenge ein oder wiege die Spule. Verbinde sie anschließend mit dem Drucker für die automatische Verbrauchserfassung.':'Passe deine Suche an oder entferne die aktiven Filter.')+'</p>'+
+  board.innerHTML='<div class="empty-roll page-card">'+(first?swatchIcon('#4dddbe',154,82):ic('search-x',37))+'<h2>'+(first?'Was liegt auf deinen Spulen?':'Keine passenden Spulen')+'</h2><p>'+(first?'Gib die Restmenge ein oder wiege die Spule. Verbinde sie anschließend mit dem Drucker für die automatische Verbrauchserfassung.':'Passe deine Suche an oder entferne die aktiven Filter.')+'</p>'+
    '<div class="row">'+(first?btn('spoolImport','CSV einlesen','upload')+btn('addSpool','Erste Spule erfassen','plus','primary'):btn('clearSpoolFilters','Filter zurücksetzen','rotate-ccw'))+'</div></div>'
  }
 }
@@ -128,16 +134,38 @@ function filaments(){
   ib('supplyHelp','circle-help','Materialplanung erklärt','','outline')+btn('supplySettings','Planung','sliders-horizontal')+btn('supplyGoal','Ziel hinzufügen','plus','primary'):
   ib('stockMenu','ellipsis','Bestand verwalten','','outline')+btn('stocktake','Inventur','clipboard-check','','','Sichtbare Spulen wiegen')+btn('readLabel','QR-Code lesen','scan-qr-code')+btn('addSpool','Spule hinzufügen','plus','primary')
  const body=plan?'<div id="supply-root"></div>':
-  '<div id="stock-numbers">'+stockSummary()+'</div><div id="linked-strip">'+slotStrip()+'</div><div id="stock-tools">'+optionBar()+'</div><div id="roll-grid"></div>'
+  '<div id="stock-numbers">'+stockSummary()+'</div><div id="linked-strip">'+slotStrip()+'</div><div id="stock-tools">'+optionBar()+'</div><div id="stock-range"></div><div id="roll-grid"></div><div id="stock-footer"></div>'
  $('#page').innerHTML='<div class="page-wrap spool-page"><div class="page-title stock-title"><div class="row stock-headline"><div><h1>Filament</h1>'+
   (n?'<p>'+n+' Spule'+(n===1?'':'n')+' in Gebrauch</p>':'')+'</div><div class="segment stock-tabs">'+tabs+'</div></div><div class="row">'+tools+'</div></div>'+body+'</div>'
  if(plan)drawSupply();else grid()
 }
 function spoolFilter(v){
- st.show=v
+ st.show=v;st.page=0
  if(S.view!=='filaments')return
  if(st.tab!=='rolls'){st.tab='rolls';filaments();return}
  $('#stock-tools').innerHTML=optionBar()
+ grid()
+}
+function changePage(value){
+ st.page=+value
+ grid()
+ $('#stock-tools')?.scrollIntoView({block:'start'})
+}
+function changeView(value){
+ const first=st.page*pageSize(stockLayout())
+ S.config.stockView=value==='list'?'list':'cards'
+ st.page=Math.floor(first/pageSize(stockLayout()))
+ saveSoon()
+ if($('#stock-tools')){
+  $('#stock-tools').innerHTML=optionBar()
+  grid()
+  $('.stock-views [aria-pressed=true]')?.focus({preventScroll:true})
+ }
+}
+function changeSort(value){
+ st.sort=value;st.page=0
+ const select=$('[data-f=spoolSort]')
+ if(select)select.value=value
  grid()
 }
 function menuStock(v,b){
@@ -184,7 +212,7 @@ function editor(id=null,seed={},slot=null){
   if(!old&&!slot)created=addSpools(S.inventory,spoolSeries(data,data.copies,data.first))
   const saved=created?.[0]||putSpool(S.inventory,data,id)
   if(slot&&f.has('auto'))assign(S.inventory,slot.d.id,slot.x,saved.id,true)
-  if(!old)Object.assign(st,{query:'',material:'',show:'open'})
+  if(!old)clearFilters()
   commit();toast(old?'Spule aktualisiert.':created?.length>1?created.length+' Spulen erfasst.':'Spule erfasst.')
   if(created?.length>1&&f.has('seriesLabels'))spoolLabels(created)
  }})
@@ -229,6 +257,7 @@ function spoolDetail(id){
  const s=by(id)
  if(!s)return
  const link=linked(s),entries=S.inventory.entries.filter(x=>x.spool===id).sort((a,b)=>b.at-a.at)
+ const jobs=new Map(S.inventory.jobs.filter(j=>j?.id).map(j=>[j.id,j]))
  const properties=[['Rest',grams(s.remaining)],['Länge',fmt(lengthFromMass(s.remaining,s.diameter,s.density),1)+' m'],['Materialwert',money(s.remaining*s.price/1000)],['Ø',fmt(s.diameter,2)+' mm'],['Dichte',fmt(s.density,3)+' g/cm³'],['Leerspule',grams(s.tare)]]
  const extras=[s.location,s.lot?'Charge '+s.lot:'',s.bought?'Gekauft '+s.bought:'',s.opened?'Geöffnet '+s.opened:'',s.dried?'Getrocknet '+s.dried:'',s.code].filter(Boolean)
  const body='<div class="row gap20">'+swatchIcon(s.color,155,percent(s))+'<div class="grid3 grow roll-facts">'+properties.map(([k,v])=>'<div><small>'+h(k)+'</small><b>'+h(v)+'</b></div>').join('')+'</div></div>'+
@@ -237,12 +266,13 @@ function spoolDetail(id){
   (s.notes?'<p class="copy mt">'+h(s.notes)+'</p>':'')+
   '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id):'')+'</div><hr><h3>Buchungen</h3>'+
  '<div class="stock-entries">'+entries.slice(0,350).map(v=>{
-  const j=v.job&&S.inventory.jobs.find(x=>x.id===v.job)
+  const j=v.job&&jobs.get(v.job)
   const measurement=v.method==='weight'&&v.observed!=null?(v.mode==='gross'?'Brutto '+fmt(v.observed,3)+' g − '+fmt(v.tare,3)+' g Tara':'Netto '+fmt(v.observed,3)+' g'):''
-  const title=[j?.file||v.note,measurement].filter(Boolean).join(' · ')
+  const title=[j?.alias||j?.file||v.note,measurement].filter(Boolean).join(' · ')
   const row=methods[v.method]||v.method
+  const detail=j?ib('jobDetail','notebook-pen','Druck und Tagebuch anzeigen',j.id,'tiny'):''
   const undo=!s.archived&&!v.void&&['auto','plan','manual','use','weight','correction'].includes(v.method)&&!isActive(j)&&(v.method!=='weight'||v.delta!==0)
-  return '<div class="ledger-row '+(v.void?'void':'')+'"><div class="grow"><b class="clip">'+h(row)+'</b><small class="clip" data-tip="'+h(title)+'">'+date(v.at,true)+(title?' · '+h(title):'')+'</small>'+(v.uncovered>.001?'<small class="warn">Mehrverbrauch · '+grams(v.uncovered)+'</small>':'')+'</div><div class="column">'+(v.delta>0?'+':'')+grams(v.delta)+'<small>'+grams(v.balance)+' übrig</small></div>'+(undo?ib('undoEntry','undo-2','Buchung stornieren',v.id,'tiny'):'<span style="width:24px"></span>')+'</div>'
+  return '<div class="ledger-row '+(v.void?'void':'')+'"><div class="grow"><b class="clip">'+h(row)+'</b><small class="clip" data-tip="'+h(title)+'">'+date(v.at,true)+(title?' · '+h(title):'')+'</small>'+(v.uncovered>.001?'<small class="warn">Mehrverbrauch · '+grams(v.uncovered)+'</small>':'')+'</div><div class="column">'+(v.delta>0?'+':'')+grams(v.delta)+'<small>'+grams(v.balance)+' übrig</small></div>'+detail+(undo?ib('undoEntry','undo-2','Buchung stornieren',v.id,'tiny'):'<span style="width:24px"></span>')+'</div>'
  }).join('')+'</div>'
  const d=modal({title:s.name,subtitle:[s.type,s.brand,s.color].filter(Boolean).join(' · '),icon:'spool',width:649,body,cls:'spool-view',foot:btn('dismiss','Fertig')+(!s.archived?btn('useSpool','Verwenden','box','primary',s.id):'')})
  d.addEventListener('click',e=>{if(e.target.closest('[data-a]')&&!['dismiss','spoolLabels'].includes(e.target.closest('[data-a]').dataset.a))d.close()})
@@ -369,7 +399,7 @@ function registerBox(id){
    const added=putSpool(S.inventory,s)
    assign(S.inventory,d.id,x,added.id,f.has('auto'))
   }
-  st.show='open';commit();toast(pending.length+' Spulen erfasst und verknüpft.')
+  clearFilters();commit();toast(pending.length+' Spulen erfasst und verknüpft.')
  }})
 }
 function labelSVG(s){
@@ -440,7 +470,7 @@ async function spoolImport(){
  const info=list.slice(0,30).map(s=>'<div class="row">'+chip(s.color)+'<b class="grow clip">'+h(s.name)+'</b><span>'+h(s.type)+'</span><span>'+grams(s.remaining)+'</span></div>').join('')
  modal({title:'Bestand ergänzen',subtitle:file.name+' · '+list.length+' Spulen',icon:'upload',width:550,body:'<div class="column">'+info+'</div><div class="mt">'+hint('Jede Zeile wird als neue Spule hinzugefügt. Fehlende Angaben wie Dichte und Durchmesser werden vorbelegt. Prüfe sie nach dem Import.')+'</div>',foot:confirmFoot('Importieren'),submit:()=>{
   addSpools(S.inventory,list)
-  st.show='open';st.query='';st.material='';commit()
+  clearFilters();commit()
  }})
 }
 function refreshStock(detail){
@@ -449,14 +479,12 @@ function refreshStock(detail){
  if(!$('#stock-numbers'))return
  $('#stock-numbers').innerHTML=stockSummary()
  $('#linked-strip').innerHTML=slotStrip()
- if(detail?.entry){
-  const el=$$('[data-roll]').find(x=>x.dataset.roll===detail.entry.spool)
-  if(el)el.outerHTML=card(by(detail.entry.spool))
- }
+ if(detail?.entry)grid(detail.entry.spool)
 }
 export function registerSpools(){
  registerSupply({add:seed=>editor(null,seed),apply:(id,slot)=>useSpool(id,{planned:true,slot})})
  use({filaments,spoolMenu,stockMenu:menuStock,spoolFilter,spoolDetail,linkSlot,spoolLink,registerBox,useSpool:id=>useSpool(id),
+  stockView:changeView,stockPage:changePage,stockSortBy:changeSort,
   stockTab:async v=>{
    st.tab=v==='supply'?'supply':'rolls'
    if(S.view!=='filaments')await call('navigate','filaments')
@@ -495,11 +523,12 @@ export function registerSpools(){
   },
   spoolExport:async()=>{if(await api.saveFile({name:'Spulenbestand',format:'csv',data:spoolCSV(pool())}))toast('CSV gespeichert.')},
   spoolImport,spoolLabels,readLabel:scanLabel,
-  clearSpoolFilters:()=>{Object.assign(st,{query:'',material:'',show:'open'});filaments()}
+  clearSpoolFilters:()=>{clearFilters();filaments()}
  },{
-  spoolType:v=>{st.material=v;grid()},spoolSort:v=>{st.sort=v;grid()}
- },{spoolQuery:v=>{st.query=v;grid()}})
+  spoolType:v=>{st.material=v;st.page=0;grid()},spoolSort:changeSort,stockPage:changePage
+ },{spoolQuery:v=>{st.query=v;st.page=0;grid()}})
  on('stock',refreshStock)
+ on('backup-restored',clearFilters)
  on('printer',({status:s,was})=>{
   if(S.view!=='filaments')return
   if(s.online!==was?.online||s.slotKey!==was?.slotKey||s.cfs!==was?.cfs||s.active!==was?.active||s.slots?.length!==was?.slots?.length){

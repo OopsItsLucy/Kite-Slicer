@@ -125,6 +125,8 @@ test('band painting · repeated unequal stripes, fixed widths, reversal, gaps an
  const paint=blank()
  annotate(paint,'seam',0,branch(1,2,1,1))
  const clear=bandSampler([{lo:0,hi:1,value:0},{lo:1,hi:2,value:KEEP}],0)
+ assert.equal(clear.sample([1,0,0]),KEEP)
+ assert.equal(clear.classify([[1,0,0],[1,1,0],[1,1,1]]),KEEP)
  paintFace(paint,'seam',square,0,null,clear)
  assert.deepEqual(maskTree(paint,'seam',0),branch(0,2,0,0))
  assert.equal(paintFace(paint,'seam',square,0,null,clear),false)

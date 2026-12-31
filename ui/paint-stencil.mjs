@@ -1,23 +1,29 @@
 import {$,ic,field,clamp} from './base.mjs'
 import {imageEditor} from './paint-image.mjs'
+import {localArtwork} from './paint-local.mjs'
+import {codeEditor} from './paint-code.mjs'
 import {button,selectField,numeric,round,picker,resolutionChoice} from './paint-form.mjs'
 import {fonts,typeface} from './fonts.mjs'
 import {planarBounds,textArtwork} from '../core/artwork.mjs'
 import {stencilFrame,stencilLoops} from '../core/paint-stencil.mjs'
 
 const sides=[['front','Vorne'],['back','Hinten'],['left','Links'],['right','Rechts'],['top','Oben'],['bottom','Unten']]
-const shapes=[['star','Stern'],['heart','Herz'],['ellipse','Ellipse'],['rect','Rechteck'],['text','Schriftzug'],['lasso','Lasso'],['image','Bild oder Logo']]
+const shapes=[['star','Stern'],['heart','Herz'],['ellipse','Ellipse'],['rect','Rechteck'],['text','Schriftzug'],['lasso','Lasso'],['image','Bild oder Logo'],['svg','SVG-Grafik']]
 const faces=[['visible','Nur sichtbare Flächen'],['front','Auch verdeckte Vorderseiten'],['through','Durch das gesamte Modell']]
 const span=(axis,b)=>Math.abs(axis[0])*b.w+Math.abs(axis[1])*b.d+Math.abs(axis[2])*b.h
 const center=(axis,b)=>axis[0]*b.x+axis[1]*b.y+axis[2]*b.z
 const tidy=t=>+t.toFixed(2)
 export function stencilEditor(ctx){
- const {fields,kind,stage,view,queue,box,selected,reframe,toolbar,caption}=ctx
+ const {fields,kind,stage,view,queue,box,selected,reframe,toolbar,caption,models}=ctx
  const initial=box.h<=Math.min(box.w,box.d)?'top':box.w>=box.d?'front':'right'
- fields.innerHTML='<div class="grid2">'+selectField('shape','Motiv',shapes,'star')+field(kind==='color'?'Filament':'Markierung',picker(kind,'mark',selected))+'</div>'+
+ const motifs=kind==='color'?[...shapes,['qr','QR-Code']]:shapes
+ fields.innerHTML='<div class="grid2">'+selectField('shape','Motiv',motifs,'star')+field(kind==='color'?'Filament':'Markierung',picker(kind,'mark',selected))+'</div>'+
  '<div class="paint-picture" hidden></div>'+
- '<div class="paint-letter" hidden>'+field('Schriftzug','<input name="lettering" maxlength="48" value="ABC" required>')+
-  selectField('font','Schrift',Object.entries(fonts),'inter_extrabold')+'</div>'+
+ '<div class="paint-code" hidden></div>'+
+ '<button type="button" class="paint-file paint-vector" data-open-art="vector" hidden>'+ic('shapes',21)+'<span><b>SVG-Datei öffnen</b><small>Grafik mit gefüllten Konturen</small></span></button>'+
+ '<div class="paint-letter" hidden>'+field('Schriftzug','<textarea name="lettering" rows="2" maxlength="180" required>ABC</textarea>')+
+ '<div class="line">'+selectField('font','Schrift',Object.entries(fonts),'inter_extrabold')+
+ '<button type="button" class="ib outline" data-open-art="font" aria-label="Eigene Schrift öffnen" data-tip="Eigene TTF- oder OTF-Datei öffnen">'+ic('folder-open',16)+'</button></div></div>'+
  '<div class="paint-freehand" hidden>'+button('redraw','lasso','Neue Kontur zeichnen','outline small')+'</div>'+
  '<div class="paint-bounds">'+numeric('width','Breite',16,.1,5000)+numeric('height','Höhe',16,.1,5000)+button('ratio','link','','outline active','Seitenverhältnis beibehalten')+'</div>'+
  '<div class="paint-bounds">'+numeric('offsetX','Versatz X',0,-5000,5000)+numeric('offsetY','Versatz Y',0,-5000,5000)+button('center','scan','','outline','Motiv zentrieren')+'</div>'+
@@ -34,6 +40,32 @@ export function stencilEditor(ctx){
  const orbit=$('[data-paint-cmd=orbit]',toolbar)
  const ratioButton=$('[data-paint-cmd=ratio]',fields)
  let locked=true,placing=true,freehand=false,drag=null,lasso=null,letters=null,generation=0,textError=''
+ let graphic,customFace,prior
+ const local=localArtwork(fields,{
+  font(face,name){
+   customFace=face
+   const select=by('font')
+   $('[value=local]',select)?.remove()
+   select.add(new Option(name,'local',false,true))
+   loadLetters()
+  },
+  vector(art,name){
+   graphic=art
+   $('.paint-vector b',fields).textContent=name
+   $('.paint-vector small',fields).textContent=art.loops.length+' Konturen · Grafik ändern'
+   fit();update()
+  }
+ })
+ const code=kind==='color'?codeEditor($('.paint-code',fields),{
+  base:models[0].slot,mark:by('mark'),
+  scene(){
+   placing=true
+   $('[data-paint-cmd=after]',toolbar).click()
+   setView(true);view.draw()
+   const [x,y]=toScreen(position())
+   return {canvas:view.renderer.domElement,x,y,size:+by('width').value*scale(),angle:+by('rotation').value}
+  }
+ }):null
  const picture=imageEditor($('.paint-picture',fields),{kind,selected,change:reset=>{if(reset)fit();update()}})
  function frame(){return stencilFrame(by('side').value)}
  function baseline(){
@@ -55,20 +87,23 @@ export function stencilEditor(ctx){
  function updateRatio(){ratio=+by('width').value/+by('height').value||1}
  function fit(){
   const {u,v}=frame()
-  const w=Math.max(.4,span(u,box)*.56),h=Math.max(.4,span(v,box)*.56)
-  const aspect=shape()==='image'?picture.ratio():shape()==='text'&&letters?letters.box.w/letters.box.h:shape()==='lasso'&&lasso?lasso.w/lasso.h:shape()==='rect'?1.5:1
+  const percent=shape()==='qr'?.78:.56
+  const w=Math.max(.4,span(u,box)*percent),h=Math.max(.4,span(v,box)*percent)
+  const art=shape()==='text'?letters:shape()==='svg'?graphic:null
+  const aspect=shape()==='image'?picture.ratio():art?art.box.w/art.box.h:shape()==='lasso'&&lasso?lasso.w/lasso.h:shape()==='rect'?1.5:1
   const size=Math.min(w,aspect*h)
   setSize(size,size/aspect);setPosition(0,0);updateRatio()
  }
  function options(local=false){
   const [x,y]=position(),[a,b]=local?[0,0]:baseline()
   if(shape()==='text'&&!letters)throw Error(textError||'Schrift wird geladen …')
+  if(shape()==='svg'&&!graphic)throw Error('Eine SVG-Datei mit gefüllten Konturen wählen.')
   if(shape()==='lasso'&&(!lasso||freehand))throw Error('Mit gedrückter Maustaste eine Kontur zeichnen.')
   return {shape:shape(),side:by('side').value,exposure:by('exposure').value,x:x+a,y:y+b,
    width:+by('width').value,height:+by('height').value,rotation:+by('rotation').value,
    resolution:+by('resolution').value,value:+by('mark').value,
-   loops:shape()==='text'?letters.loops:shape()==='lasso'?[lasso.points]:undefined,
-   ...(shape()==='image'?picture.options():{})}
+   loops:shape()==='text'?letters.loops:shape()==='svg'?graphic.loops:shape()==='lasso'?[lasso.points]:undefined,
+   ...(shape()==='image'?picture.options():shape()==='qr'?code.options(+by('width').value):{})}
  }
  const scale=()=>stage.clientHeight*view.camera.zoom/((view.scale||1)*2)
  function toScreen(p){
@@ -98,7 +133,7 @@ export function stencilEditor(ctx){
    '<circle data-drag="rotate" class="paint-knob" cx="0" cy="'+(-h/2-23)+'" r="6"/>'+
    poses.map(([a,b])=>'<circle data-drag="scale" class="paint-knob" cx="'+a*w/2+'" cy="'+b*h/2+'" r="5"/>').join('')+
    '<path class="paint-cross" d="M-5 0h10 M0 -5v10"/></g>'
-  svg.innerHTML='<path class="paint-outline '+(o.shape==='text'?'letters':'')+'" d="'+outline.map(path).join('')+'"/>'+box
+  svg.innerHTML='<path class="paint-outline '+(['text','svg'].includes(o.shape)?'letters':'')+'" d="'+outline.map(path).join('')+'"/>'+box
  }
  function mode(){
   view.controls.enabled=!placing
@@ -115,13 +150,13 @@ export function stencilEditor(ctx){
   if(placing&&reset&&view.n)view.reset(true)
   mode()
  }
- function update(){draw();queue()}
+ function update(){code?.reset();draw();queue()}
  async function loadLetters(reset=false){
   const ticket=++generation
   textError='';letters=null
   update()
   try{
-   const face=await typeface(by('font').value)
+   const face=by('font').value==='local'?customFace:await typeface(by('font').value)
    if(ticket!==generation||!fields.isConnected)return
    letters=textArtwork(face,by('lettering').value)
    if(reset)fit()
@@ -130,7 +165,21 @@ export function stencilEditor(ctx){
   if(ticket===generation&&fields.isConnected)update()
  }
  function selectShape(){
-  const isText=shape()==='text'
+  local()
+  const isText=shape()==='text',isCode=shape()==='qr'
+  if(prior){
+   by('mark').value=prior.mark;locked=prior.locked
+   prior=null
+  }
+  if(isCode){
+   prior={locked,mark:by('mark').value}
+   locked=true;code.prepare()
+  }
+  ratioButton.disabled=isCode
+  ratioButton.classList.toggle('active',locked)
+  ratioButton.setAttribute('aria-pressed',String(locked))
+  $('.paint-code',fields).hidden=!isCode
+  $('.paint-vector',fields).hidden=shape()!=='svg'
   $('.paint-picture',fields).hidden=shape()!=='image'
   by('mark').closest('label').hidden=shape()==='image'
   by('shape').closest('label').classList.toggle('paint-full',shape()==='image')
@@ -227,5 +276,7 @@ export function stencilEditor(ctx){
  const resize=new ResizeObserver(draw)
  resize.observe(stage)
  fit();mode()
- return {options:()=>options(),frame,setView,dispose(){picture.dispose();resize.disconnect();generation++}}
+ return {options:()=>options(),frame,setView,
+  show(){if(shape()==='qr')code.ready(+by('width').value)},
+  dispose(){picture.dispose();local();code?.reset();resize.disconnect();generation++}}
 }

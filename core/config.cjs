@@ -1,8 +1,10 @@
 'use strict'
 const {first,val,list,bedTypes}=require('./catalog.cjs')
 const {customBed,towerPosition,towerSize}=require('./bed.mjs')
+const {towerUse,k1TowerProfile}=require('./tower-clearance.mjs')
 const {normalizeMachine,applyLimits,script,checkTemperature,materialOptions}=require('./machine.mjs')
 const {validate}=require('./options.mjs')
+const {checkAnycubicFeed}=require('./material-guard.mjs')
 const ignore=new Set(('name type inherits include instantiation from version setting_id base_id printer_select_mac compatible_printers compatible_prints filament_id description compatible_printers_condition compatible_prints_condition renamed_from printer_vendor profile_version custom_defined is_custom_defined post_process filament_settings_id print_settings_id printer_settings_id').split(' '))
 function number(value,min,max,label){
  const n=Number(value)
@@ -87,7 +89,8 @@ function config(catalog,job){
  let a={}
  for(let obj of [machine,q])for(let [k,v] of Object.entries(obj))if(!ignore.has(k)&&!/password|token|_mac$|host_|^url$/.test(k))a[k]=v
  const filaments=tools.map((t,i)=>filamentConfig(data,t,i,bed))
- for(const f of filaments){
+ for(const [index,f] of filaments.entries()){
+  checkAnycubicFeed(shape,tools[index].material,f.out,bedTypes[bed],n)
   if(item.feed)f.out.filament_diameter=String(item.feed)
   checkTemperature(shape,f.out,bedTypes[bed])
  }
@@ -118,7 +121,13 @@ function config(catalog,job){
  }
  if(n>1){
   const vector=(e.multi&&n===4?saved.flush_volumes_vector.split('|'):Array(n*2).fill('140'))
-  const {x,y}=job.tower??towerPosition(shape,n,towerSize(shape,n,a))
+  const automatic=()=>{
+   if(!k1TowerProfile(shape))return towerPosition(shape,n,towerSize(shape,n,a))
+   const values={...a,...job.settings}
+   const activity={...towerUse(job.models,values,job.events),matrix,colors}
+   return towerPosition(shape,n,towerSize(shape,n,values,activity))
+  }
+  const {x,y}=job.tower??automatic()
   a.flush_volumes_matrix=matrix.map(String)
   a.flush_volumes_vector=vector
   a.wipe_tower_x=[String(number(x,e.minX,e.maxX,'Turm X'))]

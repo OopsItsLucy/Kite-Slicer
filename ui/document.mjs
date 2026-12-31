@@ -6,6 +6,8 @@ import {effective,normalizePreset} from '../core/options.mjs'
 import {ripple} from '../core/shapes.mjs'
 import {readMask,flipPaint} from '../core/annotations.mjs'
 import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
+import {placementVerified} from '../core/nest-proof.mjs'
+import {k1TowerProfile,towerUse} from '../core/tower-clearance.mjs'
 
 const RAD=Math.PI/180
 export const matchesCurrent=d=>fitsDevice(d,S.meta.id,machineKey(S.meta,S.setup.machine))
@@ -123,19 +125,27 @@ export const shownSlots=models=>{
 }
 export const verticalTool=(ev)=>ev.some(x=>x.type==='tool')
 export function hasTower(plate=S.plate){
- const tools=shownSlots(plate.models)
- for(let ev of plate.events)if(ev.type==='tool')tools.add(ev.tool)
+ if(S.tools.length<=1)return false
  const current=process(plate)
- return S.tools.length>1&&current.enable_prime_tower!=='0'&&(tools.size>1||['support_filament','support_interface_filament','wall_filament','sparse_infill_filament','solid_infill_filament','top_surface_filament_id','inner_wall_filament_id','bottom_surface_filament_id'].some(k=>+current[k]>0))
+ if(current.enable_prime_tower==='0')return false
+ const use=towerUse(plate.models,current,plate.events)
+ return use.slots.length>1||use.forced
 }
-export function tower(plate=S.plate){
- if(plate.tower)return plate.tower
- const dims=towerSize(S.meta,S.tools.length,process(plate))
+function towerDimensions(plate){
+ const current=process(plate)
+ const activity=S.tools.length>1&&k1TowerProfile(S.meta)?
+  {...towerUse(plate.models,current,plate.events),matrix:S.setup.matrix,colors:S.tools.map(t=>t.color)}:{}
+ return towerSize(S.meta,S.tools.length,current,activity)
+}
+function autoTower(plate,dims){
  const used=plate.models.filter(m=>m.printable&&m.role==='part').map(bounds)
  return towerPosition(bed(),S.tools.length,dims,used)
 }
+export function tower(plate=S.plate){
+ return plate.tower||autoTower(plate,towerDimensions(plate))
+}
 export function towerRect(plate=S.plate){
- let pt=tower(plate),{w,d,dx,dy}=towerSize(S.meta,S.tools.length,process(plate))
+ const dims=towerDimensions(plate),{w,d,dx,dy}=dims,pt=plate.tower||autoTower(plate,dims)
  return rect(pt.x+dx,pt.y+dy,w,d)
 }
 export function job(plate=S.plate){
@@ -394,6 +404,7 @@ export function checkPlate(plate=S.plate){
  if(active.print_sequence==='by object')warn('Freiraum für den Druckkopf bei objektweisem Druck kontrollieren.')
  if(plate.events.some(ev=>ev.type==='temp'))warn('Temperaturverlauf mit Filament und Hotend abgleichen.')
  const positions=[]
+ let checkedContours
  for(let group of sets){
   const main=group.find(m=>m.role==='part')
   if(!main){warn(group[0].name+' ist keinem Bauteil zugeordnet.','block',group[0].id);continue}
@@ -409,7 +420,7 @@ export function checkPlate(plate=S.plate){
     if(problem){warn(m.name+' · '+problem,'block',m.id);break}
    }
   }
-  if(positions.some(a=>a.minX<b.maxX-.001&&a.maxX>b.minX+.001&&a.minY<b.maxY-.001&&a.maxY>b.minY+.001))warn('Umrisse können sich überschneiden · '+main.name,'warn',main.id)
+  if(positions.some(a=>a.minX<b.maxX-.001&&a.maxX>b.minX+.001&&a.minY<b.maxY-.001&&a.maxY>b.minY+.001)&&!(checkedContours??=placementVerified(plate,S.serial)))warn('Umrisse können sich überschneiden · '+main.name,'warn',main.id)
   positions.push(b)
  }
  if(hasTower(plate)){

@@ -5,6 +5,7 @@ import { facets } from './inspect.mjs'
 import { bandLayout, bandSampler, paintFace } from './paint-masks.mjs'
 import { paintRegions, replaceRegions, speckPlan } from './paint-regions.mjs'
 import { projectPoints, stencilFrame, stencilLoops, stencilScene } from './paint-stencil.mjs'
+import { paintOverhangs } from './paint-overhang.mjs'
 
 export function paintChannel(paint,kind){
  return {[kind]:{...paint[kind]},detail:{[kind]:{...paint.detail?.[kind]}}}
@@ -119,6 +120,9 @@ export function paintJob(models,job,cache=[]){
   intervals=bandLayout(options)
   if(intervals.some(b=>b.value!==-1&&!valid(b.value)))throw Error('Ungültige Bandfarbe.')
   bands=bandSampler(intervals,options.axis)
+ }else if(mode==='overhang'){
+  if(!valid(options.value))throw Error('Ungültige Markierung.')
+  changes.selectedArea=0;changes.projected=0
  }else if(mode==='replace'){
   if(!valid(options.target)||!valid(options.source)||options.target===options.source)throw Error('Zwei unterschiedliche Markierungen wählen.')
  }else if(mode!=='cleanup')throw Error('Unbekanntes Malwerkzeug.')
@@ -137,6 +141,10 @@ export function paintJob(models,job,cache=[]){
      if(size>3500000)throw Error('Zu viele feine Farbdetails. Gröbere Auflösung oder weniger Teile wählen.')
     }
    }
+  }else if(mode==='overhang'){
+   const result=paintOverhangs(m,paint,kind,options,data)
+   edits=result.edits
+   for(const [key,n] of Object.entries(result.metrics))changes[key]+=n
   }else if(mode==='replace')edits=reassigned(m,paint,kind,options)
   else{
    if(data.graph?.kind!==kind)data.graph=paintRegions(m.points,m.paint,kind,m.slot,{measure:true})

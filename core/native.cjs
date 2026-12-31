@@ -75,6 +75,10 @@ async function slice(catalog,job,opts={}){
   if(!allowRetry||opts.signal?.aborted)throw error
   const old={x:+a.wipe_tower_x?.[0],y:+a.wipe_tower_y?.[0]}
   const dims=towerSize(e,n,a)
+  if(/outside the printable area/i.test(error.message)){
+   dims.d*=1.5
+   dims.w*=1.15
+  }
   for(let t of error.areas||[]){
    if(!t||t[3]<=t[0]||t[4]<=t[1])continue
    const endX=Math.max(dims.dx+dims.w,t[3]-old.x+2)
@@ -98,7 +102,7 @@ async function slice(catalog,job,opts={}){
   const raw=fs.readFileSync(file,'utf8')
   let stats=evaluate(raw,ctx,job)
   const code=addImages(raw,job.pictures?.images,ctx.a,stats.layers)
-  const clip=job.machine?.size||e.keepOut?.length?bedCheck(e,n).segment:null
+  const clip=job.machine?.size||e.keepOut?.length||e.v==='Anycubic'&&e.operation?bedCheck(e,n).segment:null
   const parsed=n>1||clip||e.operation?parseMotion(code,{geometry:!!opts.geometry,clip}):null
   if(parsed){
    const areas=[stats.tower,parsed.stats.towerBounds]
@@ -115,7 +119,7 @@ async function slice(catalog,job,opts={}){
   }
   return out
  }catch(error){
-  if(error.overlap)return relocate(error)
+  if(error.overlap||/(?:prime|wipe) tower is (?:partially |completely )?outside the printable area/i.test(error.message))return relocate(error)
   throw error
  }finally{
   if(!opts.keep)fs.rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:120})

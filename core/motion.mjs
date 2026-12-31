@@ -144,14 +144,14 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   }
   if(active&&line.startsWith('M104 S')&&line.includes('; Slicer temperature '))events.push({type:'temp',temp:parseInt(line.slice(6)),layer:layers.length,line:lastLine,z:layer.z})
   const pos=line.indexOf(';');if(pos>=0)line=line.slice(0,pos).trim()
-  if(/^(?:START_PRINT|PRINT_START)\b/i.test(line)){
-   const hot=line.match(/\b(?:EXTRUDER_TEMP|EXTRUDER|TOOL_TEMP|HOTEND_TEMP)\s*=\s*([0-9.]+)/i)
-   const bed=line.match(/\b(?:BED_TEMP|BED)\s*=\s*([0-9.]+)/i)
+  if(/^(?:START_PRINT|PRINT_START|G9111)\b/i.test(line)){
+   const hot=line.match(/\b(?:EXTRUDER_TEMP|EXTRUDERTEMP|EXTRUDER|TOOL_TEMP|HOTEND_TEMP)\s*=\s*([0-9.]+)/i)
+   const bed=line.match(/\b(?:BED_TEMP|BEDTEMP|BED)\s*=\s*([0-9.]+)/i)
    if(hot&&Number.isFinite(+hot[1])){temp=+hot[1];maxTemp=Math.max(temp,maxTemp)}
    if(bed&&Number.isFinite(+bed[1]))maxBed=Math.max(+bed[1],maxBed)
    continue
   }
-  if(active&&/^(?:PAUSE|M0\b|M1\b|M25\b|M600\b|M601\b)/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z})
+  if(active&&/^(?:PAUSE\b|M0\b|M1\b|M25\b|M600\b|M601\b|M400\s+U1(?:\s|$))/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z})
   const m=cmd.exec(line);if(!m)continue
   const letter=m[1].toUpperCase(),g=Number(m[2])
   if(letter==='T'){

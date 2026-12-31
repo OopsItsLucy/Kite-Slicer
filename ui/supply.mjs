@@ -1,7 +1,7 @@
 import {S,api,$,$$,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,submitBtn,ask,fmt,money,date,chip,empty,call,toast,saveSoon,err,use} from './base.mjs'
 import {historyWindows,horizons,stockGoal,supplyPrefs,supplyReport,shoppingCSV,allocationCSV} from '../core/supply.mjs'
 import {csv} from '../core/table.mjs'
-import {dashboard,groupRows,variantName,spec,typeLabel,allocation,projection,usageBars,usageText,orderInfo,sourceName,weight,mass,packs,budget} from './supply-view.mjs'
+import {dashboard,groupRows,variantName,spec,typeLabel,allocation,projection,usageBars,usageText,usageCost,orderInfo,sourceName,weight,mass,packs,budget} from './supply-view.mjs'
 
 const defaults=()=>({metric:'grams',type:'',query:'',filter:'all',limit:80,included:new Set(),excluded:new Set()})
 let state=defaults(),source,latest,context,liveTimer
@@ -13,7 +13,7 @@ const saveCSV=async(name,data)=>{
 const previewData=()=>S.plates.flatMap(plate=>{
  const p=S.previews.get(plate.id)
  if(!p?.token||p.external)return []
- return [{id:plate.id,profile:p.id,printer:p.profile,name:p.name||plate.name,tools:p.tools,stats:p.stats,process:p.process}]
+ return [{id:plate.id,when:p.when,profile:p.id,printer:p.profile,name:p.name||plate.name,tools:p.tools,stats:p.stats,process:p.process}]
 })
 function report(draft=state){
  return supplyReport(S.inventory,{queue:S.queue,previews:previewData(),devices:S.devices,
@@ -171,15 +171,15 @@ function detail(key){
 function history(){
  const r=report(),hist=r.history,c=r.config
  const comparison=hist.prior
- const values=[['Verbrauch',mass(hist.grams)],['Materialkosten',money(hist.cost)],
+ const values=[['Verbrauch',mass(hist.grams)],['Materialkosten',usageCost(hist)],
   ['Verbrauchstage',String(hist.daily.filter(d=>d.grams>0).length)],['Heute separat',weight(hist.today)]]
  const body='<div class="grid4 supply-totals">'+values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
  '<div class="line mt20"><h3>Buchungen pro Tag</h3><div class="segment supply-metric">'+['grams','cost'].map(metric=>'<button type="button" data-chart="'+metric+'">'+(metric==='grams'?'Gramm':'Euro')+'</button>').join('')+'</div></div><div class="supply-history-chart"></div>'+
- (comparison?'<p class="small copy">Vorherige '+c.history+' Tage · '+mass(comparison.grams)+' für '+money(comparison.cost)+'</p>':'')+
+ (comparison?'<p class="small copy">Vorherige '+c.history+' Tage · '+mass(comparison.grams)+' · '+usageCost(comparison)+'</p>':'')+
  '<p class="copy small mt">Es zählen abgeschlossene Kalendertage mit Verbrauchsbuchungen, auch für archivierte Spulen. Stornos, Bestandskorrekturen und Messungen auf der Waage bleiben außen vor. '+h(usageText(hist))+'</p>'+
  '<hr><h3>Aktive Varianten mit Verbrauch</h3><div class="mt">'+
  ([...r.groups].filter(g=>g.history.grams>0).sort((a,b)=>b.history.grams-a.history.grams).map(g=>
-  '<div class="supply-history-line">'+typeLabel(g)+'<b>'+weight(g.history.grams)+'</b><span>'+money(g.history.cost)+'</span></div>').join('')||'<p class="copy">Noch keine Buchungen für aktive Varianten.</p>')+'</div>'
+  '<div class="supply-history-line">'+typeLabel(g)+'<b>'+weight(g.history.grams)+'</b><span>'+usageCost(g.history)+'</span></div>').join('')||'<p class="copy">Noch keine Buchungen für aktive Varianten.</p>')+'</div>'
  const d=modal({title:'Verbrauch und Kosten',subtitle:date(hist.start)+' bis '+date(hist.end),icon:'chart-column',width:720,body,
   foot:action('daily','Tage als CSV','download','ghost')+'<span class="grow"></span>'+btn('dismiss','Fertig','','primary')})
  function draw(metric){
@@ -189,8 +189,8 @@ function history(){
  for(const b of $$('[data-chart]',d))b.onclick=()=>draw(b.dataset.chart)
  draw(state.metric)
  $('[data-supply=daily]',d).onclick=guard(()=>saveCSV('Filamentverbrauch',csv([
-  ['Buchungstag','Verbrauch_g','Materialkosten_EUR','Geschätzt_aus_Druckplan_g','Mit_heutigem_Preis_g','Ohne_Materialdaten_g'],
-  ...hist.daily.map(x=>[date(x.at),+x.grams.toFixed(5),+x.cost.toFixed(5),+x.estimated.toFixed(5),+x.repriced.toFixed(5),+x.legacy.toFixed(5)])
+  ['Buchungstag','Verbrauch_g','Materialkosten_EUR','Geschätzt_aus_Druckplan_g','Mit_heutigem_Preis_g','Ohne_Materialdaten_g','Ohne_Preis_g'],
+  ...hist.daily.map(x=>[date(x.at),+x.grams.toFixed(5),x.unpriced&&x.grams===x.unpriced?null:+x.cost.toFixed(5),+x.estimated.toFixed(5),+x.repriced.toFixed(5),+x.legacy.toFixed(5),+x.unpriced.toFixed(5)])
  ])))
 }
 
@@ -206,13 +206,13 @@ function chooseOrders(){
  const list=$('.supply-jobs',d),info=$('.supply-order',d)
  function draw(){
   r=report(draft)
-  const offset=list.scrollTop
+  const offset=list.scrollTop,position=new Map(r.jobs.map((j,i)=>[j,i]))
   const labels=[['active','Laufende Drucke'],['queue','Vormerkungen'],['preview','Berechnete Platten'],['receipt','Übertragungen ohne Druck']]
   const groups=labels.map(([source,label])=>{
    const jobs=r.jobs.filter(j=>j.source===source)
    if(!jobs.length)return ''
    return '<h4>'+label+'</h4>'+jobs.map(j=>{
-    const i=r.jobs.indexOf(j)
+    const i=position.get(j)
     const note=j.reason||j.paused&&'Pausiert'||j.active&&'Laufend'||j.planned&&date(j.planned,true)||j.duplicate&&'Mögliche Kopie'||j.printer||sourceName[j.source]
     const warning=j.selected&&(j.incomplete||j.lines.some(l=>l.gap||l.conflict||l.swap))
     return '<div class="supply-job row '+(j.key===selected?'current':'')+'">'+

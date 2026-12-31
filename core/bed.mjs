@@ -1,4 +1,6 @@
 // Bed coordinates are in millimetres. Polygon tests include the boundary.
+import {k1Clearance} from './tower-clearance.mjs'
+
 export function within(x,y,poly,tol=.0002){
  let inside=false
  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -70,16 +72,36 @@ export function bedCheck(e,n=1){
 }
 // Reserve space for side ribs and the brim. MMU type-2 towers can be nearly
 // square even when the profile specifies a smaller nominal width.
-export function towerSize(e,count,settings={}){
+export function towerSize(e,count,settings={},activity={}){
  const profile=e.processes?.find(p=>p.name===e.proc)
  const width=parseFloat(settings.prime_tower_width??profile?.prime_tower_width)||35
  const mmu=e.system==='MMU'
- const extra=Math.max(0,(parseFloat(settings.prime_tower_brim_width)||3)-3)
+ const extra=Math.max(0,(parseFloat(settings.prime_tower_brim_width??profile?.prime_tower_brim_width)||3)-3)
  const edge=count>4?Math.ceil(20.25*Math.sqrt(count))+2:47
- const d=(mmu?25+14*count:edge)+2*extra
- const w=(mmu||count>4?Math.max(width+9,mmu?25+14*count:edge):width+8)+2*extra
+ let d=(mmu?25+14*count:edge)+2*extra
+ let w=(mmu||count>4?Math.max(width+9,mmu?25+14*count:edge):width+8)+2*extra
+ if(e.v==='Anycubic'&&count>1){
+  // The straight-sided tower grows in depth, whereas a ribbed tower
+  // distributes the required cross-section along both axes. With thin
+  // layers the area consumed by a given purge volume can more than double.
+  const h=Math.max(.04,parseFloat(settings.layer_height??profile?.layer_height)||.2)
+  const spacing=Math.max(1,(parseFloat(settings.wipe_tower_extra_spacing??profile?.wipe_tower_extra_spacing)||120)/100)
+  const minPurge=settings.filament_minimal_purge_on_wipe_tower
+  const volume=Math.max(42,parseFloat(settings.prime_volume??profile?.prime_volume)||0,...(Array.isArray(minPurge)?minPurge.map(x=>+x||0):[]))
+  const area=volume*count*spacing/h
+  const border=12+2*extra
+  if((settings.wipe_tower_wall_type??profile?.wipe_tower_wall_type)==='rectangle'){
+   d=Math.max(d,Math.ceil(area/Math.max(1,width-1))+border)
+  }else{
+   const side=Math.ceil(Math.sqrt(area))+border
+   w=Math.max(w,side)
+   d=Math.max(d,side)
+  }
+ }
  const r=(parseFloat(settings.wipe_tower_rotation_angle??profile?.wipe_tower_rotation_angle)||0)*Math.PI/180
- const brim=4+extra
+ const k1=k1Clearance(e,count,settings,profile,activity)
+ const brim=k1?.brim??4+extra
+ if(k1){w=k1.w;d=k1.d}
  if(!r)return {w,d,dx:-brim,dy:-brim}
  // Rotation is about the commanded anchor, not about the centre. This is
  // significant e.g. for the stock Creality Hi's 90 degree tower.
@@ -131,7 +153,7 @@ export function customBed(e,overrides){
  if(zones?.length)output.keepOut=zones.flatMap(z=>corners(rect(z.x,z.y,z.w,z.d)))
  if(overrides?.zOffset!=null)output.offset=overrides.zOffset
  if(overrides?.operation){
-  output.operation=overrides.operation
+  output.operation={...e.operation,...overrides.operation}
   if(overrides.operation.maxTemp)output.maxTemp=overrides.operation.maxTemp
  }
  return output

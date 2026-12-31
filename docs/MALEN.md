@@ -47,9 +47,11 @@ Die Bänder beschreiben die Oberfläche. Einen Wechsel des gesamten Filaments ab
 
 ### Schablonen platzieren
 
-Wähle Rechteck, Ellipse, Stern, Herz, Schriftzug, Lasso oder ein eigenes Bild. Die feste Ansicht erlaubt die Platzierung in sechs Blickrichtungen. Verschiebe das Motiv mit der Maus, ziehe eine Ecke für die Größe oder drehe den oberen Griff. Mit gedrückter Umschalttaste rastet der Drehgriff alle 15° ein. Die Kette koppelt Breite und Höhe. Der Versatz in der Ansicht wird von der Mitte der Auswahl gemessen.
+Wähle Rechteck, Ellipse, Stern, Herz, Schriftzug, Lasso, Bild oder SVG. Im Farbregister kannst du auch einen QR-Code aufmalen. Die feste Ansicht erlaubt die Platzierung in sechs Blickrichtungen. Verschiebe das Motiv mit der Maus, ziehe eine Ecke für die Größe oder drehe den oberen Griff. Mit gedrückter Umschalttaste rastet der Drehgriff alle 15° ein. Die Kette koppelt Breite und Höhe. Der Versatz in der Ansicht wird von der Mitte der Auswahl gemessen.
 
 Beim **Lasso** hältst du die Maustaste während des Zeichnens gedrückt. Das Programm schließt die Kontur beim Loslassen. Du kannst sie danach wie jedes andere Motiv verschieben, drehen und skalieren.
+
+Für einen **Schriftzug** sind bis zu sechs Zeilen und 180 Zeichen möglich. Verwende eine mitgelieferte Schrift oder öffne über das Ordnersymbol eine lokale TTF- oder OTF-Datei. Unter **SVG-Grafik** kannst du ein eigenständiges Motiv mit gefüllten Konturen öffnen. Die gefüllten Bereiche erhalten die gewählte Farbe oder Markierung. Löcher bleiben frei. Konturen ohne Füllung, eingebettete Bilder und externe Verweise sind für diese Schablone ungeeignet. Beide Dateitypen kannst du auch auf das jeweilige Feld ziehen.
 
 | Projektion | Geeignet für |
 | --- | --- |
@@ -68,6 +70,16 @@ Beim **Lasso** hältst du die Maustaste während des Zeichnens gedrückt. Das Pr
 
 Feine Schrift, eng benachbarte Farben und kleine Bildpunkte können in den geslicten Bahnen zusammenfallen. Beurteile vor dem Drucken die tatsächlichen Bahnen und den Spülbedarf.
 
+Wenn das Foto selbst die Form des Bauteils bestimmen soll, verwende [Farbrelief aus Bild](FARBRELIEF.md).
+
+### Einen QR-Code aufmalen und prüfen
+
+1. Wähle im Register **Farbe** die **Schablone → QR-Code** und eine möglichst ebene Fläche. Ein dunkles Filament auf einem hellen Hintergrund ist ein guter Ausgangspunkt. Der gedruckte Code kann ausgelesen werden. Lass vertrauliche Angaben weg.
+2. Gib einen kurzen Inhalt ein und wähle die Fehlerkorrektur. Die Gesamtbreite enthält vier Module Rand auf jeder Seite. Breite und Höhe bleiben gekoppelt. Die angezeigte Modulgröße hilft beim Abstimmen auf die Linienbreite.
+3. Wähle für den Hintergrund einen Platz, die Grundfarbe des Bauteils oder **Unverändert**. Die letzte Option lässt vorhandene Markierungen auch in den Zwischenräumen und am Rand stehen.
+4. **Code prüfen** versucht, die tatsächliche gerenderte Bemalung ohne Hilfslinien zu lesen. Nur wenn der gelesene Inhalt der Eingabe entspricht, meldet der Dialog Erfolg. Bei Problemen helfen mehr Breite, weniger Inhalt, höherer Kontrast oder ein freier Rand.
+5. Übernimm das Motiv, slice die Platte und prüfe eine sichtbare Deckschicht unter **Schichtlupe → QR-Code prüfen**. Die Schichtlupe verwendet die erzeugten Filamentbahnen. Ein Test am fertigen Druck bleibt sinnvoll.
+
 ## Markierungen korrigieren
 
 **Bereinigen** sucht zusammenhängende Inseln bis zur angegebenen Oberfläche. Die Farbe mit der längsten gemeinsamen Kante zu größeren Nachbarn gewinnt. Ein Nachbar muss über der eingestellten Grenzfläche liegen. Dadurch tauschen zwei kleine Flecken ihre Farben nicht versehentlich. Freistehende Teile bleiben erhalten. Unbemalte Bereiche sind standardmäßig geschützt und können bewusst einbezogen werden.
@@ -78,7 +90,16 @@ Feine Schrift, eng benachbarte Farben und kleine Bildpunkte können in den gesli
 
 ## Stützen und Nähte
 
-Im Register **Stützen** bedeutet Grün **Erzwingen**, Rot **Sperren**. Beim ersten Erzwingen wird bei ausgeschalteten Stützen der manuelle Stützmodus aktiviert. Mit **Überhang** erfasst du abwärts gerichtete Flächen ab einer Neigung zur Senkrechten. Kontrolliere die tatsächlichen Stützen und Kontaktflächen nach dem Slicen.
+Im Register **Stützen** bedeutet Grün **Erzwingen**, Rot **Sperren**. Beim ersten Erzwingen wird bei ausgeschalteten Stützen der manuelle Stützmodus aktiviert. Kontrolliere die tatsächlichen Stützen und Kontaktflächen nach dem Slicen.
+
+Mit **Überhang** wählst du abwärts gerichtete Flächen aus. Die Vorschau zeigt die Auswahl von unten. Mit **Unterseite** wechselst du zur senkrechten Ansicht.
+
+- Die Neigung wird von der Senkrechten aus gemessen. 90° erfasst nur waagerechte Unterseiten. Kleinere Werte nehmen geneigte Flächen hinzu.
+- **Über Z** schließt die Untergrenze aus, **Bis Z** schließt die Obergrenze ein. **Ab zweiter Schicht** setzt die Untergrenze auf die Höhe der ersten Schicht im aktiven Prozess. An den Grenzen werden schräg verlaufende Flächen für die Bemalung unterteilt.
+- Die Mindestfläche bezieht sich auf zusammenhängende Bereiche innerhalb der Höhenbegrenzung. Zwei Flächen, die erst unterhalb der Untergrenze zusammentreffen, zählen getrennt. Der Dialog nennt die ausgewählten und gefundenen Bereiche, die Oberfläche und die Summe der waagerechten Projektionen. Überlappungen können in der Draufsicht mehrfach zählen.
+- **Markierungen schützen** behält bereits bemalte Teilflächen des gewählten Registers bei. Durch Löschen kannst du diese Markierungen gezielt entfernen. In der Fußzeile siehst du die Fläche, die sich beim Übernehmen tatsächlich ändert.
+
+Eine geometrisch ausgewählte Unterseite kann beispielsweise eine Brücke sein. Prüfe deshalb nach dem Slicen, wie das Profil mit dem Überhang umgeht.
 
 Im Register **Naht** bedeutet Grün **Bevorzugen**, Rot **Sperren**. Die Engine wählt eine mögliche Nahtposition unter Berücksichtigung der Geometrie und des Prozessprofils. Eine Markierung ist ein Eingriff in die Platzierung, keine Garantie für einen bestimmten Punkt auf jeder Schicht.
 

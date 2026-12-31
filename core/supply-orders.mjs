@@ -2,7 +2,7 @@
 // produced them. Copies of the same G-code may be legitimate separate jobs.
 import {isActive} from './ledger.mjs'
 import {massFromLength} from './cost.mjs'
-import {lookupTransfer} from './transfers.mjs'
+import {effectiveEntries,receiptLookup} from './print-records.mjs'
 
 const number=v=>Number.isFinite(+v)&&+v>0?+v:0
 const round=n=>Math.round(n*1e6)/1e6
@@ -77,12 +77,12 @@ function fingerprint(job){
  return JSON.stringify([job.profile,job.process,job.seconds,job.lines.map(r=>[r.slot,r.key,round(r.grams)])])
 }
 
-export function supplyOrders(inv,{now=Date.now(),end=Infinity,undated=true,queue=[],previews=[],devices=[],included=new Set(),excluded=new Set()}={}){
+export function supplyOrders(inv,{now=Date.now(),end=Infinity,undated=true,queue=[],previews=[],devices=[],included=new Set(),excluded=new Set(),entries=effectiveEntries(inv)}={}){
  const jobs=[],active=inv.jobs.filter(isActive)
  const history=new Set(inv.jobs.map(j=>j.plan).filter(Boolean))
  const files=new Set(inv.jobs.filter(j=>j.file).map(j=>JSON.stringify([j.device,filename(j.file)])))
  const current=new Map(active.map(j=>[j.id,[]]))
- for(const e of inv.entries)if(!e.void&&e.job)current.get(e.job)?.push(e)
+ if(active.length)for(const e of entries)if(e.job&&e.method!=='use')current.get(e.job)?.push(e)
  const prints=new Map(),previewsUsed=new Set(),seen=new Set()
  const links=new Map(Object.values(inv.assignments).map(a=>[a.link,a]))
  let sent=0,later=0
@@ -130,18 +130,18 @@ export function supplyOrders(inv,{now=Date.now(),end=Infinity,undated=true,queue
    previewsUsed.add(signature)
   }else if(source==='receipt')job.duplicate=prints.has(signature)
   // Re-slicing or moving a copy to the queue invalidates old simulations.
-  job.choice=source==='preview'?key+'|'+signature+'|'+(prints.get(signature)||''):key
-  if(source!=='preview')prints.set(signature,(prints.get(signature)||'')+'|'+key)
+  job.choice=source==='preview'?JSON.stringify([key,date(item.when),signature,prints.get(signature)]):key
+  if(source!=='preview'){
+   if(!prints.has(signature))prints.set(signature,[])
+   prints.get(signature).push(key)
+  }
   job.selected=enabled&&(active||(included.has(job.choice)||selected&&!excluded.has(job.choice)))
   job.when=planned>now?planned:now
   job.grams=round(job.lines.reduce((a,r)=>a+r.left,0))
   jobs.push(job)
  }
- for(const j of active){
-  const p=lookupTransfer(inv,j)
-  const verified=p&&(!j.profile||!p.profile||p.profile===j.profile)&&(!j.file||filename(j.file)===filename(p.filename))
-  add('active',j,verified?p:null,{selected:true})
- }
+ const receiptFor=active.length&&receiptLookup(inv)
+ for(const j of active)add('active',j,receiptFor(j),{selected:true})
  for(const d of devices)if(d.status?.active&&d.status?.online&&!active.some(j=>j.device===d.id)){
   add('active',{id:'status|'+d.id,device:d.id,deviceName:d.name,
    file:d.status.file||d.name,state:d.status.state},null,{selected:true})

@@ -16,7 +16,7 @@ const number=(key,label,value,lo,hi,unit='mm')=>field(label,numberInput(key,valu
 const list=(key,values,selected)=>'<select name="'+key+'">'+Object.entries(values).map(([v,t])=>opt(v,t,selected)).join('')+'</select>'
 const selector=(key,values,selected)=>'<div class="label-choices">'+Object.entries(values).map(([v,[text,icon]])=>'<label><input type="radio" name="'+h(key)+'" value="'+h(v)+'" '+(selected===v?'checked':'')+'>'+ic(icon,16)+'<b>'+h(text)+'</b></label>').join('')+'</div>'
 const control=(key,title,icon)=>'<button type="button" class="ib" data-cmd="'+key+'" data-tip="'+h(title)+'" aria-label="'+h(title)+'">'+ic(icon,16)+'</button>'
-function vectorDesign(file){
+export function vectorDesign(file){
  const raw=new TextDecoder().decode(file.data)
  if(/<!DOCTYPE|<!ENTITY|<script|<foreignObject|<image|<use|(?:xlink:)?href\s*=|url\(|@import/i.test(raw.replace(/<!DOCTYPE\s+svg\s+PUBLIC[^>]*>/i,'')))throw Error('Für ein Motiv bitte eigenständige SVG-Pfade mit Füllung wählen.')
  const loader=new SVGLoader()

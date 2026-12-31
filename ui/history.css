@@ -1,3 +1,4 @@
+@import url("/ui/journal.css");
 .history-picker select{width:auto;max-width:230px;height:36px;background-color:var(--panel)}
 .history-picker select:first-child{max-width:200px}
 .history-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);margin-top:16px}

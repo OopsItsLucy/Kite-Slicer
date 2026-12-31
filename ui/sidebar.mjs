@@ -3,6 +3,7 @@ import {bed,linkedDevice,process,edit,changed,record,putSetup,defaultSetup,meta,
 import {modeLabels,header,dock,footer,plates} from './shell.mjs'
 import {options,groups,intents,intent,check,paired,effective,bounds,scalar,supportsScope,localName} from '../core/options.mjs'
 
+import {printerArt} from './printer-art.mjs'
 export const plateLabel={
  'Textured PEI Plate':'Strukturierte PEI-Platte','High Temp Plate':'Glatte Hochtemperaturplatte','Cool Plate':'Kühle Druckplatte','Engineering Plate':'Technische Druckplatte','Supertack Plate':'Haftstarke Platte','Textured Cool Plate':'Kühle Strukturplatte'
 }
@@ -12,14 +13,14 @@ export function displayPrinter(e=S.meta){
 }
 export function printerImage(e,cls=''){
  const index=e.cover||S.boot.catalog.find(x=>x.id===e.id)?.cover
- return '<span class="printer-pic '+cls+'">'+(index?'<img loading="lazy" decoding="async" src="/covers/'+index+'.png" alt="">':ic('printer',28))+'</span>'
+ return '<span class="printer-pic '+cls+'">'+(index?'<img loading="lazy" decoding="async" src="/covers/'+index+'.png" alt="">':printerArt(e)||ic('printer',28))+'</span>'
 }
 function headPrinter(){
  const e=bed(),d=linkedDevice(),custom=S.profiles.machines?.find(x=>x.id===S.setup.preset)
  const received=d?.status?.online
  const material=S.meta.materials.find(t=>t.name===S.tools[0].material)
  const plates=[...new Set([...(material?.beds||[]),S.setup.bed])]
- return '<section class="panel-top printer-panel"><div class="line"><h3>Drucker</h3><div class="row gap4">'+(d?'<button class="connection '+(received?'connected':'')+'"'+act('navigate','devices')+'><i class="led '+(received?'on':'')+'"></i>'+(received?'Online':'Offline')+'</button>':'')+ib('machineEdit','sliders-horizontal','Druckerprofil anpassen','','tiny')+'</div></div>'+
+ return '<section class="panel-top printer-panel"><div class="line"><h3>Drucker</h3><div class="row gap4">'+(d?'<button class="connection '+(received?'connected':'')+'"'+act('navigate','devices')+'><i class="led '+(received?'on':'')+'"></i>'+(received?'Online':'Offline')+'</button>':'')+ib('hardware','info','Profil und Probeschnitt','','tiny')+ib('machineEdit','sliders-horizontal','Druckerprofil anpassen','','tiny')+'</div></div>'+
  '<button class="printer-select"'+act('printers','','Drucker oder Düse wechseln')+'>'+printerImage(e)+'<span class="grow"><b class="clip">'+h(custom?.name||displayPrinter(e))+'</b><small>'+fmt(e.nozzle,2)+' mm Düse · '+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+'</small></span>'+ic('chevrons-up-down',16)+'</button>'+
  '<div class="bed-choice">'+ic('layers-2',15)+'<select aria-label="Druckplatte" data-f="bed">'+plates.map(x=>opt(x,plateLabel[x]||x,S.setup.bed)).join('')+'</select>'+ic('chevron-down',14)+'</div></section>'
 }

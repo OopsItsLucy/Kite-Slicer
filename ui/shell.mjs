@@ -31,7 +31,9 @@ const modeNames={attention:'Eingriff erforderlich',busy:'Beschäftigt',idle:'Ber
 export function deviceStatus(d){return d?.status?.online?d.status.attention?'Eingriff erforderlich':modeNames[d.status.state]||'Verbunden':d?.enabled===false?'Getrennt':'Offline'}
 export function footer(){
  const d=S.currentDevice,status=d?.status
- let left=d?'<button class="foot-printer"'+act('navigate','devices')+'><span class="led '+(status?.online?'on':'')+'"></span><span class="clip">'+h(d.name)+'</span><span>'+h(deviceStatus(d))+'</span>'+(status?.online&&status.active?'<b>'+fmt(status.percent,0)+' %</b>':'')+'</button>':'<button class="row gap6"'+act('addDevice')+'>'+ic('wifi',14)+'Drucker verbinden</button>'
+ const separate=d&&d.profile!==S.setup?.id&&['prepare','preview'].includes(S.view)
+ const deviceHint=separate?'Status von '+d.name+' · Für diese Platte ist ein anderes Druckerprofil gewählt.':'Drucker anzeigen'
+ let left=d?'<button class="foot-printer"'+act('navigate','devices',deviceHint)+'><span class="led '+(status?.online?'on':'')+'"></span><span class="clip">'+(separate?'Gerät · ':'')+h(d.name)+'</span><span>'+h(deviceStatus(d))+'</span>'+(status?.online&&status.active?'<b>'+fmt(status.percent,0)+' %</b>':'')+'</button>':'<button class="row gap6"'+act('addDevice')+'>'+ic('wifi',14)+'Drucker verbinden</button>'
  const live=status?.online?'<span class="row gap4" data-tip="Düsentemperatur">'+ic('thermometer',14)+(status.nozzle==null?'–':fmt(status.nozzle,0))+' °C</span><span class="row gap4" data-tip="Druckbett">'+ic('heater',14)+(status.bed==null?'–':fmt(status.bed,0))+' °C</span>'+(status.slot?'<span class="row gap4" data-tip="Aktives Filament">'+chip(status.slots.find(x=>x.key===status.slotKey)?.color,'','tiny')+'T'+(status.slot-1)+'</span>':''):''
  const e=bed()
  let right='<span class="row gap6">'+ic('box',14)+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm</span>'
@@ -119,11 +121,12 @@ export function repaint(kind){
 }
 function fileMenu(v,b){
  let recent=S.boot.recent.slice(0,5)
- menu(b,menuItem('new','Neues Projekt','file-plus-2','','Strg+N')+menuItem('open','Datei öffnen …','folder-open','','Strg+O')+menuItem('save','Projekt speichern …','save','','Strg+S')+menuItem('export3MF','3MF-Projekt speichern …','package','','',!S.models.length)+menuItem('export3MFOptions','3MF zum Teilen …','share-2','','',!S.models.length)+menuItem('exportSTL','Als STL speichern …','box','','',!S.models.length)+menuItem('export','G-Code speichern …','file-code-2','','Strg+E',!S.previews.has(S.plate.id)&&S.view!=='preview')+'<hr>'+menuItem('renameProject','Projekt umbenennen','pencil')+menuItem('snapshot','Bildschirmfoto …','image')+(recent.length?'<hr><small>Zuletzt geöffnet</small>'+recent.map(r=>menuItem('recent',r.name.length>34?r.name.slice(0,29)+'…':r.name,'file',r.id)).join(''):'')+'<hr>'+menuItem('about','Über Slicer','info'),285)
+ const noParts=!S.plates.some(p=>p.models.some(m=>m.printable&&m.role==='part'))
+ menu(b,menuItem('new','Neues Projekt','file-plus-2','','Strg+N')+menuItem('open','Datei öffnen …','folder-open','','Strg+O')+menuItem('save','Projekt speichern …','save','','Strg+S')+menuItem('export3MF','3MF-Projekt speichern …','package','','',noParts)+menuItem('export3MFOptions','3MF zum Teilen …','share-2','','',noParts)+menuItem('exportSTL','Als STL speichern …','box','','',!S.models.length)+menuItem('export','G-Code speichern …','file-code-2','','Strg+E',!S.previews.has(S.plate.id)&&S.view!=='preview')+'<hr>'+menuItem('renameProject','Projekt umbenennen','pencil')+menuItem('snapshot','Bildschirmfoto …','image')+(recent.length?'<hr><small>Zuletzt geöffnet</small>'+recent.map(r=>menuItem('recent',r.name.length>34?r.name.slice(0,29)+'…':r.name,'file',r.id)).join(''):'')+'<hr>'+menuItem('about','Über Slicer','info'),285)
 }
 function plateMenu(v,b){
  const own=S.plate.processProfile
- menu(b,menuItem('processScope',own?'Projektprofil verwenden':'Prozess für diese Platte','layers-2')+menuItem('plateNote','Notiz zur Platte','notebook-pen')+'<hr>'+menuItem('renamePlate','Umbenennen','pencil')+menuItem('duplicatePlate','Platte duplizieren','copy')+menuItem('arrangeAll','Auf Platten verteilen','panels-top-left')+'<hr>'+menuItem('clearPlate','Platte leeren','eraser')+menuItem('deletePlate','Platte entfernen','trash-2','','',S.plates.length===1))
+ menu(b,menuItem('processScope',own?'Projektprofil verwenden':'Prozess für diese Platte','layers-2')+menuItem('plateNote','Notiz zur Platte','notebook-pen')+'<hr>'+menuItem('renamePlate','Umbenennen','pencil')+menuItem('duplicatePlate','Platte duplizieren','copy')+menuItem('arrangeAll','Auf Platten verteilen','panels-top-left')+menuItem('nest','Platten optimieren …','layout-grid','','⇧ A')+'<hr>'+menuItem('clearPlate','Platte leeren','eraser')+menuItem('deletePlate','Platte entfernen','trash-2','','',S.plates.length===1))
 }
 function viewMenu(v,b){
  const row=(key,label,enabled)=>menuItem('toggleView',label,enabled?'square-check':'square',key)

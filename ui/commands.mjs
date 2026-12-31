@@ -11,7 +11,7 @@ const shortcuts=[
   ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
  ]],
  ['Vorbereiten',[
-  ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
+  ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['Shift+A','nest','Platten optimieren …','panels-top-left'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
  ]],
  ['Werkzeuge',[
   ['Escape','tool','Auswahlwerkzeug','mouse-pointer-2','select'],['M','tool','Verschieben','move','move'],['R','tool','Drehen','rotate-3d','rotate'],['S','tool','Skalieren','scaling','scale'],['F','tool','Auf Fläche legen','flip-vertical-2','lay'],['C','tool','Schneiden','scissors','cut'],['P','tool','Bemalen','paintbrush','paint'],['V','tool','Variable Schichthöhen','chart-spline','layers'],['D','tool','Messen','ruler','measure'],['T','tool','Oberfläche beschriften','type','stamp']
@@ -29,9 +29,11 @@ const records=shortcuts.flatMap(([section,items])=>items.map(([key,id,title,icon
 const any=new Set(['Projekt','Seiten','Allgemein'])
 const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit','joints'])
 function availability(r){
+ if(['exportJournal','exportComparison','exportTrend','journalReview'].includes(r.id)&&S.view!=='history')return false
+ if(['nest','export3MF','export3MFOptions'].includes(r.id)&&!S.plates.some(p=>p.models.some(m=>m.printable&&m.role==='part')))return false
  if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
  if(r.section==='Vorschau'&&S.view!=='preview')return false
- if(['slice','exportSTL','export3MF','export3MFOptions','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
+ if(['slice','exportSTL','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
  if(r.id==='export'&&!S.previews.has(S.plate.id)&&S.view!=='preview')return false
  if(r.id==='boolean'&&S.chosen.length<2)return false
  if(r.id==='group'&&S.chosen.length<2)return false
@@ -56,6 +58,12 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 }
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
+ newCommand('hardware','Druckerprofil und Probeschnitt','printer','Allgemein',undefined,'Temperatur Material Bauraum Düse Schichthöhen testen'),
+ newCommand('historyTab','Drucktagebuch öffnen','notebook-pen','Seiten','journal','Verlauf Ergebnisse Fehler bewerten Qualität'),
+ newCommand('historyTab','Drucke und Materialien auswerten','chart-column','Seiten','compare','Statistik Vergleich Zeitreihe Verbrauch'),
+ newCommand('exportJournal','Drucktagebuch als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
+ newCommand('exportComparison','Auswertung als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
+ newCommand('exportTrend','Zeitreihe als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
  newCommand('joints','Schnitt und Verbinder','scissors','Vorbereiten',undefined,'Schneiden Winkel Trennen Passstift Magnettaschen Zapfen Dübel Stütze'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
@@ -64,6 +72,7 @@ const extra=[
  newCommand('eventsLog','Druckerhinweise anzeigen','bell','Drucker'),
  newCommand('notifications','Benachrichtigungen und Ruhezeit','bell-ring','Drucker'),
  newCommand('openDesk','Druckmonitor auf dem Schreibtisch öffnen','monitor','Drucker'),
+ newCommand('photoRelief','Farbrelief aus Bild','image-plus','Vorbereiten',undefined,'Foto Lithophanie Licht Schichtfarben Motiv'),
  newCommand('plaque','Schilder, Gravur und Serien erstellen','tags','Vorbereiten'),
  newCommand('plaque','QR-Schild erstellen','qr-code','Vorbereiten','qr'),
  newCommand('stockTab','Materialplan und Bestandsprognose','chart-no-axes-combined','Seiten','supply','Lager Filament Bedarf Vorrat Nachkauf pro Farbe'),
@@ -94,10 +103,18 @@ const extra=[
 ]
 const synonyms={'support':'stütz','hotend':'düse','nozzle':'düse','speed':'geschwindigkeit','materialfluss':'fluss','filament':'material','overhang':'überhang','bridge':'brücke','infill':'füllung','layer':'schicht','ams':'filament','cfs':'filament','wand':'kontur','live':'kamera','history':'verlauf','turm':'spülturm','farbe':'filament','lager':'spulen','shortcuts':'tastenkürzel','qualität':'fein','stl':'datei'}
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ß/g,'ss').replace(/[_-]/g,' ')
+function journalCommands(){
+ if(S.view!=='history')return []
+ const ids=new Set($$('#page [data-a="journalReview"]').map(b=>b.dataset.v).filter(Boolean))
+ if(!ids.size)return []
+ const jobs=new Map(S.inventory.jobs.filter(j=>ids.has(j.id)).map(j=>[j.id,j]))
+ return [...ids].map(id=>jobs.get(id)).filter(Boolean).map(j=>newCommand('journalReview','Bewerten · '+(j.file||j.name||'Druck'),'star','Allgemein',j.id,'Drucktagebuch Qualität Ergebnis Notiz'))
+}
 function search(type=''){
  const values=options(S.meta.engine),q=process()
  const commands=[
   ...extra,...records.filter(r=>!['search','delete'].includes(r.id)&&r.key!=='Ctrl+Y'),
+  ...journalCommands(),
   ...S.models.map(m=>newCommand('chooseObject',m.name,'box','Objekte',m.id)),
   ...S.plates.map((p,i)=>newCommand('jumpPlate',p.name,'layers','Druckplatten',i)),
   ...values.all.filter(o=>o.section!=='multi'||S.meta.cap>1).map(o=>newCommand('revealSetting',o.label,'sliders-horizontal','Einstellung',o.key,o.key+' '+o.sub+' '+o.desc+' '+groups.find(g=>g.id===o.section)?.label))
