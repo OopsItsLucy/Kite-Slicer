@@ -4,6 +4,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {init}=require('../core/catalog.cjs')
+const {reviewQueued}=require('../core/output-review.cjs')
 const {slice}=require('../core/native.cjs')
 const {cube}=require('./matrix.cjs')
 const {STRIDE,attr,parseMotion}=require('../core/motion.mjs')
@@ -70,6 +71,8 @@ async function probe(catalog,id,n){
  })
  const job={id,tools,models,autoTower:true,matrix:defaultMatrix(colors),settings:{wall_loops:2,brim_type:'no_brim',skirt_loops:0,print_sequence:'by layer'}}
  const out=await slice(catalog,job,{geometry:true,background:true,timeout:60000})
+ const check=reviewQueued(out.code,e)
+ if(check.issue||check.slots!==n)throw Error('Warteschlange · '+(check.issue||check.slots+' statt '+n+' Plätze'))
  return summary(out,models)
 }
 async function main(){

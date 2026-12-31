@@ -13,6 +13,13 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
+## File-based printers and print quality
+
+- [USB and memory cards](docs/DATENTRAEGER.md) work with an offline printer, an optional independent local camera and manually linked spools. Check the combined material demand, copy several plates in order and verify each file against the prepared data.
+- [Offline print records](docs/OFFLINE.md) separate a verified file copy from the result of a physical print. Choose an existing history entry or record the outcome and material use after printing.
+- [Print troubleshooting](docs/DRUCKHILFE.md) turns observed defects into checks, including comparisons on the generated toolpaths. [Breakaway supports](docs/STUETZPUNKTE.md) compare local support points to automatic support and unsupported spans.
+- [Material changers](docs/FILAMENTWECHSLER.md) document supported paths and confirmation of optional equipment. Inspect the machine setup before using a new printer profile.
+
 ## Measurement and recurring jobs
 
 - The [model library](docs/BIBLIOTHEK.md) stores parts, plates and projects on this computer. Reuse an assembly without giving the model access to a printer.
@@ -32,8 +39,7 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 - [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
 - [Image reliefs](docs/FARBRELIEF.md) build actual printable height maps, with either height transitions or painted faces.
 - [Plate optimization](docs/NESTING.md) fits shapes into gaps and holes while keeping the footprint of a purge tower free. Check with an optional local slice.
-- [Anycubic profiles and validation](docs/ANYCUBIC.md) lists the covered Kobra series, machine boundaries and remaining limitations.
-
+- [Anycubic profiles and validation](docs/ANYCUBIC.md) cover the covered Kobra series, machine boundaries and remaining limitations.
 - [Inventory and forecasting](docs/LAGER.md) covers serialised rolls, scale measurements, reconciliation, local CSV exchange, replenishment goals, planned jobs and per-slot shortages. The journal preserves the material and swatch on new transactions.
 - The [painting workspace](docs/MALEN.md) includes surface sampling, mirrored strokes, connected regions, stripes, visible-surface projection, lettering and image stencils. Inspect the sliced result to see which painted details remain printable.
 
@@ -47,7 +53,7 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 
 The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
-The extended Windows check covered 512 tool cases across 346 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. These counts describe the tests for the 0.13 preview.
+The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The tool and baseline tests were run for 0.14. The extended Anycubic figures are from the preceding 0.13 run.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 

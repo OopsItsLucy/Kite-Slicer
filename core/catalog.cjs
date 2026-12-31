@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib')
 const root=path.dirname(__dirname)
 const {imageSpecs}=require('./thumbnail.mjs')
 const {normalizeHeads,headDefaults}=require('./heads.mjs')
+const {feedFeatures}=require('./feeds.mjs')
 const {filamentVariant,filamentValues}=require('./variant.mjs')
 const anycubic=require('./anycubic.cjs')
 const location=process.env.SLICER_DATA||path.join(root,'local')
@@ -128,7 +129,7 @@ function init({pack=packed,base=location}={}){
     if(key==='LONGER'&&nozzle===.2)proc=plist.find(n=>n.startsWith('0.12'))||proc
     const filament=flist[0],f=preset('filament',filament)
     const multiK1=m.printer_model==='Creality K1'&&saved?.filament_colors?.split(',')?.length===4&&saved.flush_volumes_matrix?.split('|')?.length===16
-    let system=nozzles.length>1?'Toolchanger':key==='BBL'?'AMS':/MMU/.test(name)?'MMU':key==='Creality'&&(/CFS|K1\b|K1[CSE]?\s|K2|Hi\s|SPARKX/i.test(name)&&m.change_filament_gcode||multiK1)?'CFS':/AD5X|Kobra 3|Kobra S1|Centauri Carbon 2|U1 0\./i.test(name)&&m.change_filament_gcode?'Multi':''
+    let system=nozzles.length>1?'Toolchanger':key==='BBL'?'AMS':/MMU/.test(name)?'MMU':key==='Creality'&&(/CFS|K1\b|K1[CSE]?\s|K2|Hi\s|SPARKX/i.test(name)&&m.change_filament_gcode||multiK1)?'CFS':/Kobra 3|Kobra S1|U1 0\./i.test(name)&&m.change_filament_gcode?'Multi':''
     let cap=nozzles.length>1?nozzles.length:system==='MMU'?5:system?4:1
     if(system==='AMS'&&/^Bambu Lab (?:X1|P1|H2S|P2S)/.test(name))cap=16
     if(system==='CFS'&&/^Creality (?:Hi |K2 (?:Plus |Pro |0\.))/.test(name))cap=16
@@ -149,6 +150,7 @@ function init({pack=packed,base=location}={}){
      }
     }
     Object.assign(e,headDefaults(e,m))
+    Object.assign(e,feedFeatures(e,m))
     e.offsets=asPoints(m.extruder_offset)
     if(unsupported)e.block=unsupported
     else if(m.extruder_offset&&asPoints(m.extruder_offset).length!==String(m.extruder_offset).split(',').length)e.block='Düsenversatz ist kein Koordinatenpaar.'
@@ -168,7 +170,7 @@ function init({pack=packed,base=location}={}){
  for(let {e} of profiles.values()){
   const {id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block}=e
   let status=tests[id]
-  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block,passed:typeof status==='boolean'?status:status?.pass})
+  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block,feeder:e.feeder,passed:typeof status==='boolean'?status:status?.pass})
  }
  catalog.sort((a,b)=>Number(b.personal)-Number(a.personal)||a.v.localeCompare(b.v)||a.machine.localeCompare(b.machine,undefined,{numeric:true}))
  const def=(catalog.find(x=>x.multi&&x.personal)||catalog.find(x=>x.multi)||catalog.find(x=>x.k1&&x.nozzle===.4&&!x.personal)||catalog[0])?.id

@@ -341,12 +341,16 @@ async function labRemove(id,b){
 export function registerMaterialLab(adapter){
  hooks=adapter
  use({materialLab,labSheet,labPlan,labRecord,labRate,labUse,labFile,labPlate,labCSV,labRemove,labRefine,labWorksheet,
-  labForSlot:async(kind,n)=>{
+  labForSlot:async(kind,n,target)=>{
    if(!Object.hasOwn(labKinds,kind)||!Number.isInteger(n)||!S.tools[n-1])throw Error('Versuchsreihe und Filamentplatz prüfen.')
+   if(target!=null&&(kind!=='purge'||!Number.isInteger(target)||target===n||!S.tools[target-1]))
+    throw Error('Für die Spülreihe einen anderen belegten Zielplatz auswählen.')
    await materialLab()
    hooks.open(n)
    refresh()
-   return labPlan(kind)
+   // Preselect only. The live form validates the exact pair and the user
+   // still initiates both the local study and any later adoption separately.
+   return labPlan(kind,null,target==null?null:{target,step:labKinds.purge.step})
   },
   labOffset:value=>{selection.offset=+value;refresh()}
  },{

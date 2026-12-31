@@ -8,7 +8,7 @@ const mac=/Mac/.test(navigator.platform)
 const mod=mac?'⌘':'Strg'
 const shortcuts=[
  ['Projekt',[
-  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+L','library','Bibliothek öffnen','library-big'],['Ctrl+Shift+L','librarySave','In Bibliothek aufnehmen','book-plus'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
+  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+L','library','Bibliothek öffnen','library-big'],['Ctrl+Shift+L','librarySave','In Bibliothek aufnehmen','book-plus'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+Shift+E','printMedia','Auf Datenträger kopieren','usb'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
  ]],
  ['Vorbereiten',[
   ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['Shift+A','nest','Platten optimieren …','panels-top-left'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
@@ -36,6 +36,7 @@ function availability(r){
  if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
  if(r.section==='Vorschau'&&S.view!=='preview')return false
  if(['slice','exportSTL','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
+ if(r.id==='printMedia'&&(S.view==='preview'?S.preview?.external:!S.previews.has(S.plate.id)))return false
  if(r.id==='export'&&!S.previews.has(S.plate.id)&&S.view!=='preview')return false
  if(r.id==='boolean'&&S.chosen.length<2)return false
  if(r.id==='group'&&S.chosen.length<2)return false
@@ -60,6 +61,10 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 }
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
+ newCommand('addStation','Drucker ohne Netzwerk einrichten','usb','Seiten',undefined,'Neuer Drucker hinzufügen USB Stick Speicherkarte Anycubic Kobra Datenträger'),
+ newCommand('addNetwork','Netzwerkdrucker hinzufügen','wifi','Seiten',undefined,'Verbindung IP Adresse Drucker Kamera Moonraker OctoPrint Creality PrusaLink LAN'),
+ newCommand('offline','Offline-Aufträge','usb','Seiten',undefined,'Datenträger Speicherkarte USB Stick kopieren Drucke Druckverlauf Verbrauch Beleg'),
+ newCommand('diagnosis','Druckhilfe öffnen','scan-search','Seiten',undefined,'Druckfehler beheben Stringing Haftung Elefantenfuß Naht Unterextrusion Warping Überhänge Farben Fehlersuche'),
  newCommand('materialLab','Materiallabor öffnen','flask-conical','Seiten',undefined,'Flussfaktor Brückenfluss Kalibrierung Farben Spülmenge Spulen'),
  newCommand('hardware','Druckerprofil und Probeschnitt','printer','Allgemein',undefined,'Temperatur Material Bauraum Düse Schichthöhen testen'),
  newCommand('historyTab','Drucktagebuch öffnen','notebook-pen','Seiten','journal','Verlauf Ergebnisse Fehler bewerten Qualität'),
@@ -68,6 +73,8 @@ const extra=[
  newCommand('exportComparison','Auswertung als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('exportTrend','Zeitreihe als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
+ newCommand('braces','Abreißstützen setzen','git-fork','Vorbereiten',undefined,'Überhang Stützpunkt Brücke Steg manuell'),
+ newCommand('braces','Abreißstützen testen','box','Vorbereiten','sample','Brücken Überhänge Probe Stütze'),
  newCommand('bores','Bohrungen ohne Stützen','drill','Vorbereiten',undefined,'Überhang Schraube Gewinde Senkung Dach Tropfen Kante Loch'),
  newCommand('bores','Bohrungsprobe öffnen','box','Vorbereiten','mixed','Überhänge waagerechte Bohrung Brücken Testkörper'),
  newCommand('bores','Probe mit waagerechter Bohrung','circle','Vorbereiten','roof','Überhang Brücke Tropfen Testkörper Dach'),

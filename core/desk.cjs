@@ -7,8 +7,8 @@ const {signals}=require('./signals.mjs')
 const style=v=>['dark','light','night'].includes(v)?v:'dark'
 const present=win=>win&&!win.isDestroyed()
 const numeric=value=>value!=null&&isFinite(+value)?+value:null
-const snapshot=({id,name,enabled,status:s={},cameraPath})=>({
- id,name,enabled,camera:!!cameraPath,online:!!s.online,active:!!(s.active&&s.online),state:s.state,
+const snapshot=({id,name,enabled,status:s={},cameraPath,type})=>({
+ id,name,enabled,storage:type==='storage',camera:!!cameraPath,online:!!s.online,active:!!(s.active&&s.online),state:s.state,
  attention:!!(s.attention||s.error>0),percent:numeric(s.percent),nozzle:numeric(s.nozzle),bed:numeric(s.bed),
  left:numeric(s.left),layer:numeric(s.layer),layers:numeric(s.layers),slot:numeric(s.slot)
 })

@@ -17,8 +17,10 @@ export function describeJob(j,inv,rate={}){
  const unknown=usage.pending
  const estimate=massFromLength(unknown)
  const total=usage.grams+estimate
+ const planned=usage.entries.filter(e=>e.method==='plan').reduce((s,e)=>s+(+e.grams||0),0)
+ const estimatedGrams=j.estimatedMM?total:Math.min(total,estimate+planned)
  const c=cost({seconds:j.seconds,grams:[estimate]},[],rate)
- return {job:j,usage,estimate,total,material:usage.cost+c.material,energy:c.energy,kWh:c.kWh,operating:usage.cost+c.material+c.energy+c.machine}
+ return {job:j,usage,estimate,estimatedGrams,total,material:usage.cost+c.material,energy:c.energy,kWh:c.kWh,operating:usage.cost+c.material+c.energy+c.machine}
 }
 export function series(items,from,to,measure='seconds'){
  if(!from&&items.length)from=Math.min(...items.map(j=>j.job.start))
@@ -49,6 +51,7 @@ export function aggregate(items){
  const totals={jobs:items.length,finished:successful.length,unfinished:completed.length-successful.length,other:items.filter(i=>i.job.state==='unknown').length,active:items.filter(i=>isActive(i.job)).length,ratio:completed.length?100*successful.length/completed.length:null}
  for(let key of ['total','estimate','material','energy','kWh','operating'])totals[key]=items.reduce((s,x)=>s+x[key],0)
  for(let key of ['mm','seconds'])totals[key]=items.reduce((s,x)=>s+(x.job[key]||0),0)
+ totals.estimatedGrams=items.reduce((s,x)=>s+(x.estimatedGrams??x.estimate??0),0)
  totals.unassigned=items.reduce((s,x)=>s+x.usage.pending,0)
  totals.charged=items.reduce((s,x)=>s+x.usage.grams,0)
  totals.wasted=items.filter(x=>['failed','cancelled','unfinished'].includes(x.job.state)).reduce((s,x)=>s+x.total,0)

@@ -183,7 +183,7 @@ function context(anchor,hit){
  const n=S.chosen.length,m=S.picked
  const item=(a,t,i,v='',kbd='',off=false)=>menuItem(a,t,i,v,kbd,off)
  const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
- item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('bores','Bohrungen ohne Stützen','drill','','',n!==1)+item('precision','Messen und ausrichten','ruler')+item('tool','Oberfläche beschriften','type','stamp','T')+
+ item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('bores','Bohrungen ohne Stützen','drill','','',n!==1)+item('braces','Abreißstützen setzen','git-fork')+item('precision','Messen und ausrichten','ruler')+item('tool','Oberfläche beschriften','type','stamp','T')+
  item('roleMenu','Teilart und Modifikatoren','blocks')+item('boolean','Körper kombinieren','combine','','',n<2)+item('inspectMesh','Netz prüfen und reparieren','scan')+
  item('objectSettings','Objekteinstellungen','sliders-horizontal')+item('tool','Variable Schichten','chart-spline','layers','V')+'<hr>'+
  (n>1?item('group','Gruppieren','group','','Strg+G'):'')+(groupedSelection()?item('ungroup','Gruppe auflösen','ungroup'):'')+

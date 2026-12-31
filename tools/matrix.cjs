@@ -5,6 +5,7 @@ const fs = require('node:fs'),
   { init } = require('../core/catalog.cjs'),
   { slice } = require('../core/native.cjs')
 const { parseMotion } = require('../core/motion.mjs')
+const { reviewQueued } = require('../core/output-review.cjs')
 function cube(e, opts = {}) {
   const v = [
     [0, 0, 0],
@@ -34,7 +35,7 @@ function cube(e, opts = {}) {
   }
 }
 async function main() {
-  const catalog = init(),
+  const catalog = init({base:path.join(__dirname,'..','test','stock-only')}),
     old = require('../compatibility.json')
   const opt = process.argv.slice(2),
     test = opt.find((x) => !x.startsWith('--')),
@@ -68,6 +69,8 @@ async function main() {
           { background: true, timeout: 40000 }
         )
         const { layers, stats } = parseMotion(ret.code, { geometry: false })
+        const check = reviewQueued(ret.code, item)
+        if (check.issue) throw Error('Warteschlange · ' + check.issue)
         const b = stats.wallBounds
         if (!b || !layers.length) throw Error('Keine Wände oder Schichten')
         // Machine coordinates are shifted by the physical nozzle offset. Independently

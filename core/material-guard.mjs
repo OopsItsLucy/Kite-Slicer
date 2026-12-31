@@ -2,6 +2,7 @@
 // engine to fill missing settings. This module has no printer connection.
 // Returning a human-readable issue lets the catalog, dialog and job validator
 // give the same answer on an older project as on a new one.
+import {feedIssue} from './feeds.mjs'
 export function materialIssue(e,m,bed,overrides={},count=1){
  if(!m)return 'Kein Materialprofil für diese Maschine gefunden.'
  const strict=e.v==='Anycubic'&&!!e.operation
@@ -12,6 +13,7 @@ export function materialIssue(e,m,bed,overrides={},count=1){
  const b=[overrides.plate??base[0],overrides.firstPlate??base[1]].map(Number)
  if(nozzle&&t.some(v=>v>nozzle))return 'Die Düse ist auf '+nozzle+' °C begrenzt. Das Material verlangt bis zu '+Math.max(...t)+' °C.'
  if(plate!=null&&b.some(v=>v>plate))return 'Das Druckbett ist auf '+plate+' °C begrenzt. Das Material verlangt bis zu '+Math.max(...b)+' °C.'
+ if(e.feeder)return feedIssue(e,m,bed,overrides,count)
  if(!strict)return ''
  if(t.some(v=>!Number.isFinite(v)||v<140))return 'Düsentemperatur für den Druck und die erste Schicht angeben.'
  if(+m.low>=140&&+m.high>=+m.low&&t.some(v=>v<m.low||v>m.high)){
@@ -40,6 +42,7 @@ export function checkAnycubicFeed(e,name,out,bedField,count){
 }
 import {tandemNotice} from './tandem.mjs'
 export function profileNote(e){
+ if(e.feeder?.note)return e.feeder.note
  if(e.tandem)return tandemNotice(e.tandem)
  const name=e.model||''
  if(e.v==='Anycubic'){

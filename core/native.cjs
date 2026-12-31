@@ -7,6 +7,7 @@ const {addImages}=require('./thumbnail.mjs')
 const {packet}=require('./print-packet.cjs')
 const {towerFits,towerSize,towerPosition,bedCheck}=require('./bed.mjs')
 const {checkOutput}=require('./machine.mjs')
+const {verifyFeed}=require('./feeds.mjs')
 const {verifyHeads}=require('./heads.mjs')
 const {parseMotion}=require('./motion.mjs')
 const win=process.platform==='win32'
@@ -56,6 +57,7 @@ function evaluate(code,ctx,job){
  let {e}=ctx
  verifyTemperatures(code,thermalSteps(job,ctx))
  verifyHeads(code,ctx)
+ verifyFeed(code,ctx,job)
  if(!code.includes('; printer_settings_id = '+e.machine)||!/^; *(LAYER_CHANGE|CHANGE_LAYER)/m.test(code)||!/^G[123] [^;\r\n]*\bE(?:\d|\.)/m.test(code))throw Error('Profilkennung, Schichten oder Extrusionswege fehlen.')
  if(e.multi&&!code.includes('; z_offset = '+e.offset))throw Error('Z-Offset konnte nicht bestätigt werden.')
  if(e.k1&&!/^START_PRINT\b/m.test(code))throw Error('K1-Startsequenz fehlt.')

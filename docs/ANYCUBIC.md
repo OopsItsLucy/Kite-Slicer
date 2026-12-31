@@ -12,7 +12,11 @@ Die Modellgrenzen betragen 220 × 220 × 250 mm. Das Profil begrenzt die Düse a
 
 Die [Produktdaten des Kobra 2 Pro](https://store.anycubic.com/products/kobra-2-pro), die [Übersicht der Kobra-2-Serie](https://store.anycubic.com/blogs/3d-printing-guides/anycubic-kobra-2-series-specs-and-features-comparison) und der [Supportbereich](https://wiki.anycubic.com/en/fdm-3d-printer/kobra-2-pro) beschreiben die Hardware.
 
-## Umfang der Version 0.13
+Für den Druck per USB kannst du unter **Einrichten** deinen Kobra 2 Pro als eigenen Drucker speichern. Eine IP-Adresse brauchst du dafür nicht. Verknüpfe eine Spule und prüfe nach dem Slicen den Bedarf unter **Datenträger**. Wähle möglichst direkt den Stick. Beachte die [Hinweise des Herstellers zur USB-Erkennung](https://wiki.anycubic.com/en/fdm-3d-printer/kobra-2-pro/unable-to-recognize-usb). Die App beschränkt das Format hier auf `.gcode` und warnt bei mehr als zwei Ordnerebenen. Den tatsächlichen Druck startest du am Gerät. Anschließend lässt er sich beim [Kopierbeleg](OFFLINE.md) im Verlauf erfassen.
+
+Eine [separate Kamera](DATENTRAEGER.md) kann unabhängig vom Drucker im eigenen Netzwerk laufen. Aus ihrem Bild lässt sich kein verlässlicher Filamentverbrauch ableiten.
+
+## Umfang der Version 0.14
 
 Der Windows-Prüflauf umfasst 33 Anycubic-Modelle und 56 Kombinationen mit Düsen. Die Auswahl der Düsen ist an vorhandene Profile gebunden. Drittanbieter-Umbauten brauchen eine eigene Prüfung.
 

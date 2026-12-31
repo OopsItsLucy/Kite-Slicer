@@ -134,7 +134,7 @@ export function hasTower(plate=S.plate){
 }
 function towerDimensions(plate){
  const current=process(plate)
- const activity=S.tools.length>1&&k1TowerProfile(S.meta)?
+ const activity=S.tools.length>1&&(k1TowerProfile(S.meta)||S.meta.feeder)?
   {...towerUse(plate.models,current,plate.events),matrix:S.setup.matrix,colors:S.tools.map(t=>t.color)}:{}
  return towerSize(S.meta,S.tools.length,current,activity)
 }

@@ -47,7 +47,7 @@ function workshop(){
  slot=clamp(slot||S.slot,1,S.tools.length)
  const categories=['Alle',...new Set(trials.map(t=>t.group))]
  const logs=history(),available=trials.filter(t=>filter==='Alle'||t.group===filter)
- const pills='<div class="lab-tabs segment">'+[['models','Prüfkörper','box'],['material','Materiallabor','flask-conical'],['journal','Messbuch','notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div>'
+ const pills='<div class="row gap8 dx-launch">'+btn('diagnosis','Druckhilfe','scan-search','small outline')+'<div class="lab-tabs segment">'+[['models','Prüfkörper','box'],['material','Materiallabor','flask-conical'],['journal','Messbuch','notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div></div>'
  if(tab==='material'){
   const {subtitle,body}=materialLabBody()
   $('#page').innerHTML='<div class="page-wrap workshop material-workshop"><div class="page-title"><div><h1>Werkstatt</h1><p>'+h(subtitle)+'</p></div>'+pills+'</div>'+body+'</div>'

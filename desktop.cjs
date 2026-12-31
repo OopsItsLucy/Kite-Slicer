@@ -6,6 +6,8 @@ const fs=require('node:fs'),path=require('node:path')
 const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
 const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
 const {machineKey,fitsDevice}=require('./core/machine.mjs')
+const {MediaCopy}=require('./core/media.cjs')
+const {equipment,reviewQueued}=require('./core/output-review.cjs')
 const {PlateStore}=require('./core/plates.cjs')
 const {ReelStore}=require('./core/reels.cjs')
 const {Library}=require('./core/library.cjs')
@@ -164,8 +166,13 @@ async function prepare(){
 async function confirmAction(question,detail,action){
  return (await dialog.showMessageBox(main,{type:'warning',title:'Drucker',buttons:['Zurück',action],defaultId:0,cancelId:0,message:question,detail,noLink:true})).response===1
 }
+async function checkEquipment(rows){
+ const detail=equipment(rows,bootData.catalog)
+ return !detail||confirmAction('Ist der passende Filamentwechsler eingerichtet?',detail,'Geprüft und weiter')
+}
 async function savePlates({name,items,kind}){
  slices.plan(items,kind)
+ if(!await checkEquipment(items.map(x=>slices.get(x.token))))return null
  const r=await dialog.showSaveDialog(main,{title:'Druckplatten und Übersicht speichern',defaultPath:safeName(name)+'.zip',filters:[{name:'Druckdateien',extensions:['zip']}],properties:['showOverwriteConfirmation','createDirectory']})
  if(r.canceled||!r.filePath)return null
  if(extension(r.filePath)!=='zip')throw Error('Dateiendung .zip erforderlich.')
@@ -173,6 +180,18 @@ async function savePlates({name,items,kind}){
  return {name:path.basename(r.filePath),size}
 }
 function registerIPC(){
+ const media=new MediaCopy({
+  store:slices,
+  confirm:checkEquipment,
+  progress:data=>post('media',data),
+  choose:async(kind,filename)=>{
+   const opts=kind==='folder'?{title:'Zielordner auf dem Datenträger wählen',buttonLabel:'Ordner wählen',properties:['openDirectory']}:
+    {title:'Druckdatei zum Vergleichen wählen',buttonLabel:'Datei prüfen',properties:['openFile'],filters:[{name:'Druckdatei · '+filename,extensions:[filename.toLowerCase().endsWith('.3mf')?'3mf':'gcode']}]}
+   const r=await dialog.showOpenDialog(main,opts)
+   return r.canceled?null:r.filePaths[0]
+  }
+ })
+ expose('media',input=>media.request(input))
  expose('deskOpen',opts=>desk.open(opts))
  expose('deskFrame',frame=>desk.setFrame(frame))
  expose('deskNotice',opts=>desk.showNotice(opts))
@@ -180,13 +199,13 @@ function registerIPC(){
  expose('reelList',()=>reels.list())
  expose('reelStart',({device,image,title,mode,interval,details})=>{
   const d=hub.get(device)
-  if(!d.enabled||!d.cameraPath||!hub.link(device).isFresh()||!hub.cameraFresh(device))throw Error('Kamera oder Drucker ist nicht mehr erreichbar.')
+  if(!d.enabled||!d.cameraPath||!hub.readyForRecording(device))throw Error('Kamera oder Drucker ist nicht mehr erreichbar.')
   const r=reels.start({device,name:d.name,title,mode,interval},image,details)
   main.webContents.setBackgroundThrottling(false)
   return r
  })
  expose('reelAdd',({id,image,details})=>{
-  if(!reels.live||!hub.link(reels.live.device).isFresh()||!hub.cameraFresh(reels.live.device))throw Error('Kamera oder Drucker hat keine aktuellen Daten gesendet.')
+  if(!reels.live||!hub.readyForRecording(reels.live.device))throw Error('Kamera oder Drucker hat keine aktuellen Daten gesendet.')
   return reels.add(id,image,details)
  })
  expose('reelStop',({id,reason})=>{
@@ -219,7 +238,8 @@ function registerIPC(){
  expose('archivePlates',savePlates)
  expose('study',job=>engine.call('study',job))
  expose('estimate',job=>engine.call('estimate',job))
- expose('packet',({name,token})=>{
+ expose('packet',async({name,token})=>{
+  if(!await checkEquipment([slices.get(token)]))return null
   if(!slices.get(token).packet)throw Error('Kein Druckpaket vorhanden. Platte neu berechnen.')
   return save(name+'.gcode','packet',()=>slices.read(token,'packet'))
  })
@@ -237,7 +257,7 @@ function registerIPC(){
   return sendRecent()
  })
  expose('saveFile',({name,format,data})=>save(name,format,data))
- expose('saveCode',({name,token})=>save(name,'gcode',()=>slices.read(token)))
+ expose('saveCode',async({name,token})=>await checkEquipment([slices.get(token)])?save(name,'gcode',()=>slices.read(token)):null)
  expose('snapshot',async name=>save(name,'png',async()=>(await main.webContents.capturePage()).toPNG()))
  expose('saveState',a=>store.save(a))
  expose('checkpoint',data=>store.checkpoint(data))
@@ -249,8 +269,9 @@ function registerIPC(){
  expose('dequeue',id=>store.forget(id))
  expose('openQueue',async id=>{
   const code=store.readCode(id),meta=store.queueMeta(id,code)
-  if(!meta||!bootData.catalog.some(x=>x.id===meta.id&&!x.block))return {code}
-  const row=await slices.stage({code,...meta})
+  const checked=reviewQueued(code,meta&&bootData.catalog.find(x=>x.id===meta.id))
+  if(checked.issue)return {code,issue:checked.issue}
+  const row=await slices.stage({code,...meta,...checked})
   if(queueToken)slices.release([queueToken])
   queueToken=row.token
   return row
@@ -259,6 +280,7 @@ function registerIPC(){
  expose('setDevice',d=>{
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
   if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')
+  if(d.type==='storage'&&Number(d.places)>e.cap)throw Error('Dieses Profil unterstützt höchstens '+e.cap+' Filamentplätze.')
   const hardware=machineKey(e,d.hardware?JSON.parse(d.hardware):{})
   return hub.save({...d,hardware})
  })
@@ -284,13 +306,15 @@ function registerIPC(){
   const setup=JSON.parse(item.hardware||'{}')
   const size=setup.size
   const label=size?[size.width,size.depth,size.height].join(' × ')+' mm · '+(size.origin==='center'?'Ursprung in der Mitte':'Ursprung vorn links'):''
-  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'','Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
+  const confirmFeed=equipment([item],bootData.catalog)
+  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'',...(confirmFeed?[confirmFeed,'']:[]),'Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
   if(!await confirmAction('Druckdatei an dieses Gerät übertragen?',detail,'Datei übertragen'))return null
   const code=await slices.read(token)
   if(link!==hub.link(id)||!link.isFresh())throw Error('Verbindung vor der Übertragung prüfen.')
   return upload(d,hub.key(d),filename,code)
  })
  expose('close',({discard=false}={})=>{
+  if(media.busy)throw Error('Datenträger wird noch geprüft. Bitte die Prüfung abschließen oder abbrechen.')
   if(discard)store.checkpoint(null)
   allowClose=true
   setImmediate(()=>{if(main&&!main.isDestroyed())main.close()})

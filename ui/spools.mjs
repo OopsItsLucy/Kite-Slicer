@@ -61,8 +61,8 @@ function slotStrip(){
  const d=S.currentDevice
  if(!d)return ''
  const slots=realSlots(d),active=d.status?.online
- if((!active||slots.length===1&&slots[0].direct)&&!slots.some(a=>binding(S.inventory,d.id,a.key)))return ''
- return '<div class="slot-strip page-card"><div class="detected-head"><small class="row gap6"><i class="led '+(active?'on':'')+'"></i>'+h(active?'Verbunden':'Offline')+'</small><b class="clip">'+h(d.status?.cfs?'CFS · '+(d.status?.model||'Drucker'):d.name)+'</b></div><div class="slot-chips">'+slots.map(x=>{
+ if(d.type!=='storage'&&(!active||slots.length===1&&slots[0].direct)&&!slots.some(a=>binding(S.inventory,d.id,a.key)))return ''
+ return '<div class="slot-strip page-card"><div class="detected-head"><small class="row gap6"><i class="led '+(active?'on':'')+'"></i>'+h(d.type==='storage'?'Datenträger':active?'Verbunden':'Offline')+'</small><b class="clip">'+h(d.status?.cfs?'CFS · '+(d.status?.model||'Drucker'):d.name)+'</b></div><div class="slot-chips">'+slots.map(x=>{
   const assigned=binding(S.inventory,d.id,x.key)
   const online=d.status?.online
   const live=online&&x.selected&&d.status?.active
@@ -196,7 +196,7 @@ function editor(id=null,seed={},slot=null){
   '<div class="grid3 mt">'+dateField('Gekauft','bought')+dateField('Geöffnet','opened')+dateField('Getrocknet','dried')+'</div>'+
   '<div class="grid2 mt">'+field('Eigener Code',text('code',100,'placeholder="Optional, eindeutig"'))+field('Materialprofil','<select name="profile"></select>')+'</div>'+
   '<div class="mt">'+field('Notizen','<textarea rows="2" maxlength="1200" name="notes">'+h(s.notes)+'</textarea>')+'</div></details>'+
-  (slot?'<div class="mt20">'+toggle('auto',true,'Mit '+channelLabel(slot.x)+' verknüpfen und live abbuchen')+'<div class="mt">'+hint('Beim ersten Messen wird ein Startwert gesetzt. Bisheriger Verbrauch wird nicht nachträglich abgezogen.')+'</div></div>':'')
+  (slot?'<div class="mt20">'+toggle('auto',true,'Mit '+channelLabel(slot.x)+' verknüpfen'+(['creality','moonraker'].includes(slot.d.type)?' und live abbuchen':''))+'<div class="mt">'+hint(!['creality','moonraker'].includes(slot.d.type)?'Den Verbrauch erfasst du selbst nach dem Druck.':'Beim ersten Messen wird ein Startwert gesetzt. Bisheriger Verbrauch wird nicht nachträglich abgezogen.')+'</div></div>':'')
  const d=modal({title:old?'Spule bearbeiten':'Spule erfassen',icon:'spool',width:650,body,foot:confirmFoot('Speichern'),submit:f=>{
   const data=Object.fromEntries(f)
   if(data.code)data.code=data.code.trim()
@@ -211,7 +211,7 @@ function editor(id=null,seed={},slot=null){
   let created
   if(!old&&!slot)created=addSpools(S.inventory,spoolSeries(data,data.copies,data.first))
   const saved=created?.[0]||putSpool(S.inventory,data,id)
-  if(slot&&f.has('auto'))assign(S.inventory,slot.d.id,slot.x,saved.id,true)
+  if(slot&&f.has('auto'))assign(S.inventory,slot.d.id,slot.x,saved.id,['creality','moonraker'].includes(slot.d.type))
   if(!old)clearFilters()
   commit();toast(old?'Spule aktualisiert.':created?.length>1?created.length+' Spulen erfasst.':'Spule erfasst.')
   if(created?.length>1&&f.has('seriesLabels'))spoolLabels(created)

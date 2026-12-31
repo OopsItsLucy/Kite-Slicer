@@ -12,6 +12,8 @@ Unter **Einfach** findest du vorbereitete Druckziele. **Fortgeschritten** zeigt 
 
 Weise deiner Verbindung unter **Drucker** genau die verwendete Variante zu. Bei geänderten Maschineneinstellungen fordert die App einen neuen Abgleich. Gespeicherte Druckdateien behalten die ursprünglichen Einstellungen.
 
+Für eine Maschine ohne Netzwerk öffne **Drucker → Drucker hinzufügen** und wähle **USB oder Speicherkarte**. Vergib einen Namen, prüfe die Vorlage und wähle die vorhandenen Filamentplätze. Du kannst mehrere Geräte mit derselben Vorlage speichern. Unter **Spulen am Drucker** gibst du die Belegung von Hand an. **Ins Projekt übernehmen** bietet passende Materialprofile an.
+
 ## 2. Einen ersten Druck vorbereiten
 
 Probier zunächst das enthaltene Beispielmodell. Ziehe eine eigene Datei in den Arbeitsbereich, um das Beispiel zu ersetzen. Auf einer freien Stelle dreht die linke Maustaste die Kamera. Mit der rechten verschiebst du die Ansicht, mit dem Mausrad zoomst du. Zusammengehörige Teile lassen sich gruppieren. Ein ausgeblendetes Objekt kann weiterhin zum Druck freigegeben sein.
@@ -23,6 +25,8 @@ Wähle die tatsächlich eingelegte Platte und ein zur Spule passendes Profil. Di
 Richte das Objekt zunächst auf einer tragfähigen Fläche aus. Die Analyse markiert kritische Neigungen. Über den Variantenvergleich kannst du eine feinere, lokal angepasste Schichthöhe ausprobieren. In der Vorschau zeigt **Auflage** die geschätzte Überdeckung mit früheren Bahnen. Wähle eine auffällige Stelle aus, um zur zugehörigen Schicht zu springen.
 
 Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt auf einer vorherigen Schicht. Der Vergleich berücksichtigt die berechneten Bahnen. Abkühlung, Materialfeuchte, tatsächliche Haftung und Schwingungen lassen sich daraus nicht zuverlässig vorhersagen. Miss die erreichbaren Grenzen mit Winkel- und Brückenproben. Bei kritischen Stellen stehen auch Drehen, Teilen und gezielt gemalte Stützen zur Verfügung.
+
+Vergleiche bei einer breiten Brücke in der Suche **Abreißstützen testen**. Lass die App an einem Beispiel die freie Strecke, eine schmale Stütze und die Automatik slicen. Die [Abreißstützen](STUETZPUNKTE.md) sind Teil des Drucks. Trenne sie nach dem Abkühlen ab. Nutze für offene horizontale Bohrungen auch [die Variante mit Dach](BOHRUNGEN.md).
 
 ## 4. Mehrfarbig drucken und Material sparen
 
@@ -52,6 +56,8 @@ Ergänze weitere Platten mit dem Plus. Gib ihnen aussagekräftige Namen und bei 
 - **ZIP** bündelt die ausgewählten Druckdateien und den Zeitplan. **Vormerken** legt eine Kopie für später in die lokale Auftragsliste.
 
 Die Geräteansicht zeigt die Funktionen, die der gewählte LAN-Anschluss bereitstellt. Eine Übertragung muss am Rechner bestätigt werden. Der Druck startet anschließend manuell am Gerät. Schicke keine Datei an einen Drucker mit abweichender Düse, anderem Bauraum oder anderer Firmware.
+
+Mit **Strg+Umschalt+E** oder auf dem Mac **⌘+⇧+E** gelangst du zu [Datenträger](DATENTRAEGER.md). Nach der Prüfung findest du den Beleg unter [Offline-Aufträge](OFFLINE.md). Erfasse das Ergebnis erst nach dem tatsächlichen Druck. Wähle bei einem Fehldruck den gemessenen Verbrauch, falls bekannt. Die [Druckhilfe](DRUCKHILFE.md) findest du in der Werkstatt oder über die Suche.
 
 ## 7. Druckmonitor und Hinweise
 

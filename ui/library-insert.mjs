@@ -98,6 +98,7 @@ function apply(item,prepared,plan){
   }
   if(newTarget){
    const p={...newPlate(plateName),processProfile:prepared.processProfile,events:prepared.events}
+   if(prepared.braces&&!plan.target.angle)p.braces=clone(prepared.braces)
    if(replaceSample){S.plates=[p];S.current=0;S.name=item.title}
    else{S.plates.push(p);S.current=S.plates.length-1}
   }
@@ -173,7 +174,7 @@ export async function insertFromLibrary(item,v,plateIndex){
     const input=placementInput({bed:e,meta,existing:newTarget?[]:grouped(S.plate.models),incoming:grouped(values.models),
      settings,events:dest.events,tower:dest.tower,targets:mapping.targets,matrix:mapping.matrix,gap:field('lib-gap').valueAsNumber,rotate:field('lib-rotate').checked})
     const plateName=(item.kind==='project'?plate.name:item.title).slice(0,140)
-    return {...values,mapping,newTarget,replaceSample,plateName,input}
+    return {...values,mapping,newTarget,replaceSample,plateName,input,...(plate.braces&&ratio===1?{braces:plate.braces}:{})}
    }
    function refresh(){
     stop();go.disabled=true

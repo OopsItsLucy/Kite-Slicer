@@ -7,9 +7,10 @@ const stopped=new Set(),feeds=new Map()
 const device=id=>S.devices.find(x=>x.id===id)
 const selected=()=>S.view==='devices'?S.currentDevice:null
 let pinned='',outside='',panel,parking,record=null,tickTimer,mirrorTimer,mirroring=false
-const labelOf=d=>d?.status?.active?'Druck läuft':d?.status?.online?'Verbunden':'Offline'
+const labelOf=d=>d?.type==='storage'?'Separate Kamera':d?.status?.active?'Druck läuft':d?.status?.online?'Verbunden':'Offline'
 const running=d=>d&&d.id===record?.device
-const available=d=>d&&d.status?.online&&d.enabled&&d.cameraPath&&!stopped.has(d.id)
+const cameraReady=d=>d?.type==='storage'||d?.status?.online
+const available=d=>d&&cameraReady(d)&&d.enabled&&d.cameraPath&&!stopped.has(d.id)
 const roundSize=x=>Math.max(2,Math.floor(x/2)*2)
 const metric=s=>({layer:s.layer||null,percent:s.percent??null})
 const outputSize=(img,size=1280)=>{
@@ -56,7 +57,7 @@ function makeFeed(d,key,active){
  const frame=feed.frame
  frame.className='camera-frame'
  feeds.set(id,feed)
- const placeholder=stopped.has(id)?'Kamera angehalten':!d.status?.online?'Drucker offline':'Keine Kamera eingerichtet'
+ const placeholder=stopped.has(id)?'Kamera angehalten':!cameraReady(d)?'Drucker offline':d.cameraPath?'Kamera deaktiviert':'Keine Kamera eingerichtet'
  frame.innerHTML='<div class="cam-placeholder">'+ic(active?'loader-circle':'video-off',34,active?'spin':'')+'<span>'+h(active?'Kamera wird verbunden …':placeholder)+'</span></div>'
  if(!active)return feed
  const img=feed.img=new Image()
@@ -180,7 +181,7 @@ export function syncCameras(){
   const visible=d===current&&$('#cam-slot'),floating=d===mini&&panel&&!panel.hidden
   const dest=visible||floating&&$('.watch-holder',panel)||parking
   const active=!!available(d)
-  const key=[d.name,d.ip,d.cameraPort,d.cameraPath,d.cameraMode,d.cameraRate,d.status?.online,stopped.has(id),active].join('|')
+  const key=[d.name,d.ip,d.cameraIp,d.cameraPort,d.cameraPath,d.cameraMode,d.cameraRate,d.status?.online,stopped.has(id),active].join('|')
   let feed=feeds.get(id)
   if(feed?.key!==key){if(feed)clearFeed(feed);feed=makeFeed(d,key,active)}
   const frame=feed.frame
@@ -204,7 +205,7 @@ function pin(id){
  call('refreshDevice')
 }
 export function watchTools(d){
- const off=stopped.has(d.id),unavailable=!d.cameraPath||!d.status?.online
+ const off=stopped.has(d.id),unavailable=!d.enabled||!d.cameraPath||!cameraReady(d)
  const light=d.type==='creality'?btn('deviceAction',d.status?.light?'Licht an':'Licht aus',d.status?.light?'lightbulb':'lightbulb-off','ghost small '+(d.status?.light?'lit':''),d.id+'|'+(d.status?.light?'lightOff':'lightOn'),'Beleuchtung umschalten',!d.status?.online):''
  const local=running(d)
  const recording=local?btn('recordStatus',fmt(record.count,0)+' Bilder','circle-stop','ghost small is-rec',d.id):btn('timeLapse','Zeitraffer','timer','ghost small',d.id,'Lokalen Zeitraffer starten',unavailable||off||!!record)
@@ -241,7 +242,7 @@ function tick(){
  const now=Date.now(),f=feeds.get(r.device)
  if(!d||!d.enabled||!d.cameraPath||stopped.has(r.device))return void stop('switched')
  if(now>=r.ends||r.count>=1800)return void stop('limit')
- if(!s?.online||!f?.img?.naturalWidth||f.img.hidden){
+ if(!cameraReady(d)||!f?.img?.naturalWidth||f.img.hidden){
   r.offline??=now
   if(now-r.offline>=30000)stop('offline')
   return

@@ -3,11 +3,15 @@
 @import url("/ui/forms.css");
 @import url("/ui/edit.css");
 @import url("/ui/preview.css");
+@import url("/ui/media.css");
+@import url("/ui/offline.css");
 @import url("/ui/pages.css");
+@import url("/ui/station.css");
 @import url("/ui/stock.css");
 @import url("/ui/history.css");
 @import url("/ui/workshop.css");
 @import url("/ui/lab.css");
+@import url("/ui/diagnosis.css");
 @import url("/ui/guide.css");
 @import url("/ui/bearing.css");
 @import url("/ui/interchange.css");
@@ -23,6 +27,7 @@
 @import url("/ui/imprint.css");
 @import url("/ui/joint.css");
 @import url("/ui/bores.css");
+@import url("/ui/braces.css");
 @import url("/ui/precision.css");
 @import url("/ui/nest.css");
 @import url("/ui/relief.css");

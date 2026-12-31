@@ -20,6 +20,19 @@ function port(v,defaultPort){
 }
 function deviceConfig(item,prior={}){
  const type=item.type,ip=clean(item.ip,45)
+ if(type==='storage'){
+  const name=clean(item.name,60)
+  if(!name)throw Error('Einen Namen für diesen Drucker eingeben.')
+  const places=Number(item.places??1)
+  if(!Number.isInteger(places)||places<1||places>32)throw Error('Anzahl der Filamentplätze prüfen.')
+  const cameraPath=clean(item.cameraPath,260)
+  const cameraIp=cameraPath?clean(item.cameraIp,45):''
+  if(cameraPath&&!local(cameraIp))throw Error('Die private IPv4-Adresse der separaten Kamera eingeben.')
+  if(cameraPath&&(!/^\/(?!\/)/.test(cameraPath)||/[\s\\#]|(?:^|\/)\.\./.test(cameraPath)))throw Error('Lokalen Kamerapfad mit einem Schrägstrich angeben.')
+  return {id:prior.id||randomUUID(),type,name,places,ip:'',profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),
+   cameraIp,cameraPath,cameraPort:cameraPath?port(item.cameraPort,80):80,cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,
+   cameraMode:item.cameraMode==='snap'?'snap':'stream',enabled:!!cameraPath&&item.enabled!==false}
+ }
  if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
  if(!['creality','moonraker','octoprint','prusalink'].includes(type))throw Error('Unbekannter Gerätetyp.')
  const auth=type==='prusalink'?item.auth==='key'?'key':'digest':''
@@ -264,7 +277,7 @@ class DeviceHub{
  }
  persist(){writeJSON(this.file,this.data,100000,false)}
  start(d){
-  if(!d.enabled)return
+  if(!d.enabled||d.type==='storage')return
   const send=status=>this.notify({id:d.id,status})
   const link=d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
   this.links.set(d.id,link)
@@ -289,8 +302,9 @@ class DeviceHub{
   if(!value.id&&this.data.length>=24)throw Error('Höchstens 24 lokale Verbindungen.')
   const prior=value.id?this.get(value.id):undefined
   const d=deviceConfig(value,prior)
-  if(this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
-  if(value.clearKey||d.type==='creality')delete d.secret
+  if(d.type==='storage'&&this.data.some(x=>x.id!==d.id&&x.type==='storage'&&x.name.toLowerCase()===d.name.toLowerCase()))throw Error('Dieser Name ist bereits vergeben. Wähle einen eindeutigen Druckernamen.')
+  if(d.type!=='storage'&&this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
+  if(value.clearKey||d.type==='creality'||d.type==='storage')delete d.secret
   else if(value.apiKey){
    if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
    if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('Zugangsdaten prüfen.')
@@ -313,6 +327,10 @@ class DeviceHub{
   const key=()=>this.key(config)
   return deviceFiles(link,args,endpoint=>request(config,endpoint,{},key(),15000),key)
  }
+ readyForRecording(id){
+  const d=this.get(id)
+  return this.cameraFresh(id)&&(d.type==='storage'||this.links.get(id)?.isFresh()===true)
+ }
  cameraFresh(id){
   const d=this.get(id)
   const age=Date.now()-(this.cameraSeen.get(d)||0)
@@ -321,7 +339,9 @@ class DeviceHub{
  async camera(id,signal){
   const d=this.get(id)
   if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
-  const source='http://'+d.ip+':'+d.cameraPort+d.cameraPath
+  const host=d.type==='storage'?d.cameraIp:d.ip
+  if(!local(host))throw Error('Kameraadresse im Heimnetz prüfen.')
+  const source='http://'+host+':'+d.cameraPort+d.cameraPath
   const ctrl=new AbortController()
   const timer=setTimeout(()=>ctrl.abort(),9000)
   try{

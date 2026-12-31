@@ -13,7 +13,7 @@ function choices(){
  const all=[]
  if (eligible(models)) {
   const name=S.picked?.name||models[0].name
-  all.push({kind:'selection',name,plates:[{name,models,events:[],tower:null,processProfile:S.plate.processProfile}],current:0})
+  all.push({kind:'selection',name,plates:[{name,models,events:[],tower:null,processProfile:S.plate.processProfile,...(models.length===S.plate.models.length&&S.plate.braces?{braces:S.plate.braces}:{})}],current:0})
  }
  if (eligible(S.models)) all.push({kind:'plate',name:S.plate.name,plates:[S.plate],current:0})
  if (canCapture()) all.push({kind:'project',name:S.name,plates:S.plates,current:S.current})

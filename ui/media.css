@@ -1,0 +1,33 @@
+.media-dialog .media-setup,.media-dialog .media-result,.media-dialog .media-running{display:flex;flex-direction:column;gap:14px}
+.media-dialog [hidden]{display:none!important}
+.media-destination,.media-feedback{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:11px;padding:14px;background:var(--panel)}
+.media-disk{background:var(--soft);border-radius:12px;display:grid;place-items:center;color:var(--accent);height:46px;width:46px;flex-shrink:0}
+.media-destination .grow,.media-name,.media-filename{min-width:0}
+.media-destination b,.media-row b{display:block}
+.media-destination small,.media-row small{display:flex;gap:4px;align-items:center;color:var(--muted);margin-top:5px}
+.media-fields{display:grid;gap:14px;grid-template-columns:1.28fr 1fr}
+.media-list{border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:clamp(112px,27vh,270px);background:var(--panel)}
+.media-row{display:grid;grid-template-columns:30px minmax(100px,1fr) auto minmax(160px, .95fr);align-items:center;column-gap:9px;padding:12px}
+.media-list .media-row+.media-row{border-top:1px solid var(--line)}
+.media-num{color:var(--muted);font-variant-numeric:tabular-nums}
+.media-colors{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-width:70px}
+.media-filename{text-align:right;font-size:.95em;font-variant-numeric:tabular-nums}
+.media-filename small{justify-content:flex-end}
+.media-filename .icon{color:var(--accent)}
+.media-sum{font-size:.94em;margin-top:-3px}
+.media-message:empty{display:none}
+.media-fine p,.media-running p,.media-feedback p{margin:0;color:var(--muted);font-size:.96em;line-height:1.55}
+.media-feedback p,.media-fine p+p{margin-top:5px}
+.media-feedback{color:var(--accent);background:var(--soft)}
+.media-feedback.incomplete{color:var(--warm);background:var(--panel)}
+.media-progress progress{width:100%;margin:16px 0 8px;accent-color:var(--accent);height:8px}
+.media-hashes{font-size:.93em;color:var(--muted);line-height:1.6}
+.media-hashes summary{cursor:pointer}
+.media-hashes div{margin-top:9px}
+.media-hashes code{display:block;font-size:.94em;word-break:break-all;user-select:text}
+.media-dialog .dialog-foot{flex-wrap:wrap}
+@media (max-width:740px){
+ .media-colors{display:none}
+ .media-row{grid-template-columns:24px minmax(88px,1fr) minmax(120px,1.15fr)}
+ .media-fields{grid-template-columns:1fr}
+}

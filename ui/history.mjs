@@ -9,6 +9,7 @@ import {fetchHistory} from './devices.mjs'
 import {reviewOf,usageIndex} from '../core/journal.mjs'
 import {distinctJobs} from '../core/print-records.mjs'
 import {historyTabs,registerJournal,drawJournal,resetJournal} from './journal.mjs'
+import {offlineForJob,offlineCount} from './offline.mjs'
 import {journalSummary} from './journal-review.mjs'
 
 const filters={tab:'jobs',range:'30',device:'',status:'',measure:'seconds',query:'',sort:'desc',page:0,per:40,from:null,to:null}
@@ -17,7 +18,7 @@ const tone={finished:'good',printing:'good',failed:'bad',paused:'warn',cancelled
 const label=s=>tag(jobStates[s]||'Unbekannt',tone[s]||'')
 const deviceNames=()=>new Map([...distinctJobs(S.inventory).filter(x=>x.device).map(x=>[x.device,x.deviceName||'Gehört zu früherem Gerät']),...S.devices.map(d=>[d.id,d.name]),['manual','Manuelle Einträge']])
 const nameFor=x=>S.devices.find(d=>d.id===x.device)?.name||x.deviceName||(x.device==='manual'?'Manueller Eintrag':'Gerät ohne Namen')
-const estimate=x=>x.estimate>.01||x.job.estimatedMM?'≈ ':''
+const estimate=x=>x.estimatedGrams>0?'≈ ':''
 const meters=mm=>fmt(mm/1000,2)+' m'
 function span(){return filters.range==='custom'?[filters.from,filters.to]:interval(+filters.range)}
 function dataset(){
@@ -98,7 +99,7 @@ function update(){
  if(!$('#history-table'))return
  const list=dataset(),a=aggregate(list)
  a.timed=list.filter(x=>x.job.seconds>0).length
- a.estimated=a.estimate>.01||list.some(x=>x.job.estimatedMM)
+ a.estimated=a.estimatedGrams>0
  $('#history-overview').innerHTML=summary(a)+'<div class="history-charts">'+bars(list)+sideChart(a)+'</div>'
  $('#job-count').textContent=' · '+list.length
  const pages=Math.max(1,Math.ceil(list.length/filters.per))
@@ -111,7 +112,7 @@ function update(){
 function history(){
  if(S.view!=='history')return
  normalize(S.inventory)
- const controls=dateOptions()+ib('refreshHistory','refresh-cw','Druckerhistorie aktualisieren','','outline')+ib('historyMenu','ellipsis','Weitere Optionen','','outline')+btn('addJob','Druck erfassen','plus','primary')
+ const controls=dateOptions()+ib('offline','usb','Offline-Aufträge und Kopierbelege','','outline')+ib('refreshHistory','refresh-cw','Druckerhistorie aktualisieren','','outline')+ib('historyMenu','ellipsis','Weitere Optionen','','outline')+btn('addJob','Druck erfassen','plus','primary')
  const body='<div class="page-title"><div><h1>Druckverlauf</h1></div><div class="row history-picker">'+controls+'</div></div>'+
   (S.config.logJobs===false?hint('Automatische Aufzeichnung ist in den Einstellungen deaktiviert.','pause','warn'):'')+
   historyTabs(filters.tab)+(filters.tab==='jobs'?'<div id="history-overview"></div><div class="page-card history-list">'+tableHeader()+'<div id="history-table"></div></div>':'<div id="journal-root"></div>')
@@ -136,11 +137,12 @@ function jobDetail(id){
  const x=describeJob(j,{entries:usageIndex(S.inventory).get(j.id)||[]},S.config.rates)
  const u=x.usage
  const pending=u.pending>.499
+ const copy=offlineForJob(id)
  const facts=[['Druckdauer',time(j.seconds,true)],['Material',x.total?estimate(x)+grams(x.total):'–'],['Länge',j.mm?meters(j.mm):'–'],['Materialkosten',x.total?money(x.material):'–'],['Strom',j.seconds?money(x.energy):'–'],['Betrieb',j.seconds||x.total?money(x.operating):'–']]
  const state=isActive(j)&&S.devices.some(d=>d.id===j.device&&d.status?.online&&d.status?.active&&String(d.status.jobId)===j.ref)
- const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':isActive(j)?'Druckergebnis noch offen. Prüfe den Status und speichere das Ergebnis vor der Zuordnung.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der gemeldete Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
+ const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':isActive(j)?'Druckergebnis noch offen. Prüfe den Status und speichere das Ergebnis vor der Zuordnung.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.offline&&x.estimatedGrams>0?grams(x.estimatedGrams)+' stammen aus der Schätzung der Druckdatei. Prüfe die einzelnen Spulenbuchungen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der erfasste Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
  const body='<div class="line"><p>'+date(j.start,true)+'</p>'+label(j.state)+'</div><div class="grid3 mt20">'+facts.map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
-  '<section class="journal-summary mt20" data-journal-job="'+h(id)+'">'+journalSummary(j)+'</section>'+comparisonBlock(j)+
+  '<section class="journal-summary mt20" data-journal-job="'+h(id)+'">'+journalSummary(j)+'</section><div class="row gap8 mt">'+(copy?btn('offline','Zum Kopierbeleg','receipt-text','small outline',copy):'')+btn('diagnosis','Druckfehler eingrenzen','scan-search','small outline','job@'+id)+'</div>'+comparisonBlock(j)+
   '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):!isActive(j)&&(pending||!j.mm)?btn('assignUsage','Zuordnen','link-2','small',id):'')+'</div>'+
   u.entries.map(booking).join('')+'<div class="mt">'+hint(description,'info',pending?'warn':'')+'</div>'+
   (u.uncovered>.005?'<div class="mt">'+hint(grams(u.uncovered)+' mehr verbraucht als im Bestand verfügbar.','triangle-alert','warn')+'</div>':'')+
@@ -284,16 +286,17 @@ async function exportHistory(){
  const header=['Beginn','Drucker','Datei','Bezeichnung','Status','Dauer_s','Laenge_mm','Verbrauch_g','Davon_geschaetzt_g','Gebucht_g','Betrieb_EUR','Strom_kWh','Notiz']
  const body=rows.map(x=>{
   const j=x.job
-  return [new Date(j.start).toISOString(),nameFor(j),j.file,j.alias,jobStates[j.state],j.seconds||null,j.mm?+j.mm.toFixed(3):null,x.total?+x.total.toFixed(4):null,+(j.estimatedMM?x.total:x.estimate).toFixed(4),x.usage.grams,+x.operating.toFixed(4),+x.kWh.toFixed(5),j.note]
+  return [new Date(j.start).toISOString(),nameFor(j),j.file,j.alias,jobStates[j.state],j.seconds||null,j.mm?+j.mm.toFixed(3):null,x.total?+x.total.toFixed(4):null,+x.estimatedGrams.toFixed(4),x.usage.grams,+x.operating.toFixed(4),+x.kWh.toFixed(5),j.note]
  })
  if(await api.saveFile({name:'Druckverlauf-'+localISO(Date.now()),format:'csv',data:csv([header,...body])}))toast('Verlauf gespeichert.')
 }
 function statsHelp(){
- modal({title:'So liest du die Auswertung',icon:'info',body:'<div class="column">'+hint('Erfolg bezieht sich auf beendete Drucke mit bekanntem Ergebnis. Laufende und ungeklärte Aufträge werden separat ausgewiesen.')+hint('Meldet das Gerät nur die Filamentlänge, wird der nicht zugeordnete Anteil mit 1,75 mm Durchmesser und 1,24 g/cm³ geschätzt. Zuordnungen verwenden die Werte der Spule zum Buchungszeitpunkt.')+hint('Betriebskosten umfassen Material, Strom und Maschinenzeit. Für ungebuchtes Material gelten der Standardpreis und die aktuellen Kostensätze. Verbrauch kann auch Spülmaterial enthalten.')+hint('Der K1 kann frühere Aufträge ohne Aufteilung nach Farbe liefern. Die App zieht diese Mengen nur durch deine Zuordnung ab. Ein Druckerwechsel oder eine Unterbrechung kann offene Mengen hinterlassen.')+'</div>',foot:btn('costDialog','Kostensätze','calculator','','manual')+btn('dismiss','Fertig','','primary')})
+ modal({title:'So liest du die Auswertung',icon:'info',body:'<div class="column">'+hint('Erfolg bezieht sich auf beendete Drucke mit bekanntem Ergebnis. Laufende und ungeklärte Aufträge werden separat ausgewiesen.')+hint('Meldet das Gerät nur die Filamentlänge, wird der nicht zugeordnete Anteil mit 1,75 mm Durchmesser und 1,24 g/cm³ geschätzt. Zuordnungen verwenden die Werte der Spule zum Buchungszeitpunkt.')+hint('Betriebskosten umfassen Material, Strom und Maschinenzeit. Für ungebuchtes Material gelten der Standardpreis und die aktuellen Kostensätze. Verbrauch kann auch Spülmaterial enthalten.')+hint('Ein ≈ vor der Menge kennzeichnet Schätzwerte. Bei Offline-Drucken können einzelne Spulen gewogen und andere mit einem ausdrücklich bestätigten Planwert gebucht sein. Die CSV zählt im Feld Davon_geschaetzt_g nur den geschätzten Anteil.')+hint('Der K1 kann frühere Aufträge ohne Aufteilung nach Farbe liefern. Die App zieht diese Mengen nur durch deine Zuordnung ab. Ein Druckerwechsel oder eine Unterbrechung kann offene Mengen hinterlassen.')+'</div>',foot:btn('costDialog','Kostensätze','calculator','','manual')+btn('dismiss','Fertig','','primary')})
 }
 function histMenu(v,b){
  const exportAction={jobs:'exportHistory',journal:'exportJournal',compare:'exportComparison'}[filters.tab]
- menu(b,menuItem('receipts','Übertragungen vergleichen','send')+menuItem(exportAction,'Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem(filters.tab==='jobs'?'statsHelp':'journalHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
+ const open=offlineCount()
+ menu(b,menuItem('offline','Offline-Aufträge'+(open?' · '+open:''),'usb')+menuItem('receipts','Übertragungen vergleichen','send')+menuItem(exportAction,'Auswahl als CSV','download')+menuItem('costDialog','Kostensätze ändern','calculator','manual')+menuItem('dateRange','Zeitraum festlegen','calendar')+menuItem(filters.tab==='jobs'?'statsHelp':'journalHelp','Hinweise zu den Werten','info')+menuItem('resetHistoryView','Filter zurücksetzen','rotate-ccw'))
 }
 export function registerHistory(){
  registerJournal({period:span,device:()=>filters.device,tab:()=>filters.tab,show:historyTab,refresh:update})

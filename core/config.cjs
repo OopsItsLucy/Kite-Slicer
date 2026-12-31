@@ -3,6 +3,7 @@ const {first,val,bedTypes}=require('./catalog.cjs')
 const {filamentVariant}=require('./variant.mjs')
 const {headSettings}=require('./heads.mjs')
 const {customBed,towerPosition,towerSize}=require('./bed.mjs')
+const {checkFeed}=require('./feeds.mjs')
 const {towerUse,k1TowerProfile}=require('./tower-clearance.mjs')
 const {normalizeMachine,applyLimits,script,checkTemperature,materialOptions}=require('./machine.mjs')
 const {validate}=require('./options.mjs')
@@ -90,6 +91,7 @@ function config(catalog,job){
  let a={}
  for(let obj of [machine,q])for(let [k,v] of Object.entries(obj))if(!ignore.has(k)&&!/password|token|_mac$|host_|^url$/.test(k))a[k]=v
  const filaments=tools.map((t,i)=>filamentConfig(data,t,i,bed))
+ checkFeed(shape,tools,filaments,bedTypes[bed])
  for(const [index,f] of filaments.entries()){
   checkAnycubicFeed(shape,tools[index].material,f.out,bedTypes[bed],n)
   if(item.feed)f.out.filament_diameter=String(item.feed)
@@ -130,7 +132,7 @@ function config(catalog,job){
  if(n>1){
   const vector=(e.multi&&n===4?saved.flush_volumes_vector.split('|'):Array(n*2).fill('140'))
   const automatic=()=>{
-   if(!k1TowerProfile(shape))return towerPosition(shape,n,towerSize(shape,n,a))
+   if(!k1TowerProfile(shape)&&!shape.feeder)return towerPosition(shape,n,towerSize(shape,n,a))
    const values={...a,...job.settings}
    const activity={...towerUse(job.models,values,job.events),matrix,colors}
    return towerPosition(shape,n,towerSize(shape,n,values,activity))

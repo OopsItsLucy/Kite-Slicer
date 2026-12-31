@@ -91,7 +91,7 @@ export function printPlan(state={}){
   '<div class="plan-item plan-head"><label class="row gap12"><input type="checkbox" id="plan-all">Druckplatte</label><span>Filament</span><span>Dauer</span><span>Menge</span><span>Kosten</span><span>Zeitplan</span><span></span></div><div id="plan-rows"></div></div>'+
   '<div class="line mt"><small id="plan-note"></small><span class="grow"></span><select name="kind" aria-label="Inhalt des ZIP-Archivs"></select></div>'
  const action=(id,label,icon,cls='')=>'<button type="button" class="btn '+cls+'" id="plan-'+id+'">'+ic(icon,16)+h(label)+'</button>'
- const foot=action('csv','CSV','download','ghost')+action('queue','Vormerken','list-plus','ghost')+'<span class="grow"></span>'+btn('dismiss','Fertig')+action('zip','ZIP speichern','archive','primary')+action('calc','Fehlende slicen','layers-3','primary')
+ const foot=action('csv','CSV','download','ghost')+action('queue','Vormerken','list-plus','ghost')+action('media','Datenträger','usb','ghost')+'<span class="grow"></span>'+btn('dismiss','Fertig')+action('zip','ZIP speichern','archive','primary')+action('calc','Fehlende slicen','layers-3','primary')
  const d=modal({title:'Druckplan',subtitle:S.name+' · '+entries.length+' belegte '+(entries.length===1?'Platte':'Platten')+' · Schätzung für einen Drucker',icon:'list-checks',width:952,cls:'plan-dialog',body,foot})
  const el=k=>$('#plan-'+k,d),form=$('form',d),field=k=>form.elements.namedItem(k)
  const max=Math.max(1,...entries.map(r=>r.stats?.seconds||0))
@@ -130,7 +130,7 @@ export function printPlan(state={}){
   el('all').checked=entries.length===selected.size
   el('all').indeterminate=selected.size>0&&selected.size<entries.length
   const incomplete=!plan||!!missing.length||!ready.length
-  el('csv').disabled=el('queue').disabled=el('zip').disabled=incomplete
+  el('csv').disabled=el('queue').disabled=el('media').disabled=el('zip').disabled=incomplete
   el('calc').hidden=!missing.length;el('zip').hidden=!!missing.length
   el('note').textContent=missing.length?ready.length+' von '+checked.length+' berechnet. Die Summe enthält nur berechnete Platten.':'Alle Startzeiten sind Richtwerte. Jeder Druck wird manuell gestartet.'
   let kind=field('kind'),value=kind.value
@@ -165,6 +165,7 @@ export function printPlan(state={}){
   if(missing.every(t=>S.previews.has(t.id)))printPlan(back)
  })
  el('queue').onclick=()=>invoke(()=>{remember();return queue(plan,d)})
+ el('media').onclick=()=>invoke(()=>{remember();return call('printMedia',plan.rows)})
  el('csv').onclick=()=>invoke(async()=>{
   remember()
   if(await api.saveFile({name:S.name+' – Druckplan',format:'csv',data:csv(columns(plan))}))toast('Druckplan gespeichert.')

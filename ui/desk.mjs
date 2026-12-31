@@ -33,7 +33,7 @@ function draw(v){
  refresh(pick,v.devices.map(d=>opt(d.id,d.name)).join(''))
  pick.disabled=v.devices.length<2;pick.value=v.id
  const state=$('#state')
- state.textContent=!d.online?'Offline':d.attention?'Bitte prüfen':labels[d.state]||'Verbunden'
+ state.textContent=d.storage?'Datenträger':!d.online?'Offline':d.attention?'Bitte prüfen':labels[d.state]||'Verbunden'
  state.className='clip '+(d.online?d.attention||['paused','failed','cancelled'].includes(d.state)?'warn':'accent':'muted')
  const percent=d.online&&(d.active||d.state==='finished')&&d.percent!=null?clamp(d.percent,0,100):null
  $('#progress strong').textContent=percent!=null?fmt(percent,1)+' %':'–'
@@ -44,10 +44,10 @@ function draw(v){
  (d.online&&d.layer>0?field('layers-3',fmt(d.layer,0)+(d.layers?' / '+fmt(d.layers,0):'')):'')+(d.online&&d.slot!=null?field('spool',d.slot?'T'+(d.slot-1):'Ext.'):''))
  refresh($('#monitor-tools'),(d.camera&&d.enabled?button('camera',v.camera?'video-off':'video',v.camera?'Kamera ausblenden':'Kamera einblenden',v.camera?'accent':''):'')+
   button('top',v.top?'pin-off':'pin',v.top?'Im Vordergrund lösen':'Im Vordergrund halten',v.top?'accent':'')+open()+close())
- if(selected!==v.camera||!d.online)clear()
+ if(selected!==v.camera||!d.online&&!d.storage)clear()
  selected=v.camera
  $('#cam').hidden=!v.camera
- $('#cam span').textContent=d.online?'Warte auf Kamerabild …':'Drucker offline'
+ $('#cam span').textContent=d.online||d.storage?'Warte auf Kamerabild …':'Drucker offline'
  $('#note').hidden=!v.notice
  if(v.notice)refresh($('#note'),notice(v.notice))
 }

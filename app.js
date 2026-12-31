@@ -14,13 +14,17 @@ import {registerNest} from './ui/nest.mjs'
 import {registerHeights} from './ui/heights.mjs'
 import {registerPaint} from './ui/paint.mjs'
 import {registerBores} from './ui/bores.mjs'
+import {registerBraces} from './ui/braces.mjs'
 import {registerPrecision} from './ui/precision.mjs'
+import {registerOffline} from './ui/offline.mjs'
+import {registerMedia} from './ui/media.mjs'
 import {registerPreview} from './ui/preview.mjs'
 import {registerCalculator} from './ui/calculator.mjs'
 import {registerDevices} from './ui/devices.mjs'
 import {registerSpools} from './ui/spools.mjs'
 import {registerHistory} from './ui/history.mjs'
 import {registerWorkshop} from './ui/workshop.mjs'
+import {registerDiagnosis} from './ui/diagnosis.mjs'
 import {registerCommands} from './ui/commands.mjs'
 import {registerGuide} from './ui/guide.mjs'
 import {registerStudy} from './ui/study.mjs'
@@ -29,7 +33,7 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerPrecision();registerPreview();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop()
+ registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerBraces();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data

@@ -1,4 +1,5 @@
 import {zipSync,unzipSync,strToU8,strFromU8} from '../lib/fflate.js'
+import {restoreBraces} from './braces-record.mjs'
 import {recipe} from './recipe.mjs'
 import {readMask} from './annotations.mjs'
 
@@ -51,7 +52,8 @@ export function readToolEvents(data){
 function extras(plate){
  const v=plate.processProfile
  const processProfile=v&&typeof v.process==='string'?{process:str(v.process,300),settings:safeFields(v.settings),intent:str(v.intent,32),processUid:str(v.processUid)}:null
- return {processProfile,note:str(plate.note,2400),calibration:str(plate.calibration,36)}
+ const braces=restoreBraces(plate.braces)
+ return {...(braces?{braces}:{}),processProfile,note:str(plate.note,2400),calibration:str(plate.calibration,36)}
 }
 export function readPaint(p,count){
  const paint={color:{},support:{},seam:{}}

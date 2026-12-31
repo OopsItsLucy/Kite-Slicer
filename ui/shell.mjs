@@ -28,12 +28,12 @@ export function header(){
  document.title=(S.dirty?'• ':'')+S.name+' – Slicer'
 }
 const modeNames={attention:'Eingriff erforderlich',busy:'Beschäftigt',idle:'Bereit',printing:'Druckt',finished:'Fertig',failed:'Fehler',cancelled:'Abgebrochen',paused:'Pausiert',unknown:'Verbunden'}
-export function deviceStatus(d){return d?.status?.online?d.status.attention?'Eingriff erforderlich':modeNames[d.status.state]||'Verbunden':d?.enabled===false?'Getrennt':'Offline'}
+export function deviceStatus(d){return d?.type==='storage'?'Datenträger':d?.status?.online?d.status.attention?'Eingriff erforderlich':modeNames[d.status.state]||'Verbunden':d?.enabled===false?'Getrennt':'Offline'}
 export function footer(){
  const d=S.currentDevice,status=d?.status
  const separate=d&&d.profile!==S.setup?.id&&['prepare','preview'].includes(S.view)
  const deviceHint=separate?'Status von '+d.name+' · Für diese Platte ist ein anderes Druckerprofil gewählt.':'Drucker anzeigen'
- let left=d?'<button class="foot-printer"'+act('navigate','devices',deviceHint)+'><span class="led '+(status?.online?'on':'')+'"></span><span class="clip">'+(separate?'Gerät · ':'')+h(d.name)+'</span><span>'+h(deviceStatus(d))+'</span>'+(status?.online&&status.active?'<b>'+fmt(status.percent,0)+' %</b>':'')+'</button>':'<button class="row gap6"'+act('addDevice')+'>'+ic('wifi',14)+'Drucker verbinden</button>'
+ let left=d?'<button class="foot-printer"'+act('navigate','devices',deviceHint)+'><span class="led '+(status?.online?'on':'')+'"></span><span class="clip">'+(separate?'Gerät · ':'')+h(d.name)+'</span><span>'+h(deviceStatus(d))+'</span>'+(status?.online&&status.active?'<b>'+fmt(status.percent,0)+' %</b>':'')+'</button>':'<button class="row gap6"'+act('addDevice')+'>'+ic('printer',14)+'Drucker hinzufügen</button>'
  const live=status?.online?'<span class="row gap4" data-tip="Düsentemperatur">'+ic('thermometer',14)+(status.nozzle==null?'–':fmt(status.nozzle,0))+' °C</span><span class="row gap4" data-tip="Druckbett">'+ic('heater',14)+(status.bed==null?'–':fmt(status.bed,0))+' °C</span>'+(status.slot?'<span class="row gap4" data-tip="Aktives Filament">'+chip(status.slots.find(x=>x.key===status.slotKey)?.color,'','tiny')+'T'+(status.slot-1)+'</span>':''):''
  const e=bed()
  let right='<span class="row gap6">'+ic('box',14)+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm</span>'
@@ -58,7 +58,7 @@ export function plates(){
  }).join('')
  let busy=S.working
  let actions=is?'<div class="split-button">'+btn('export','G-Code speichern','download','big primary')+ib('exportMenu','chevron-up','Weitere Ausgaben')+'</div>':'<div class="split-button">'+btn('slice','Platte slicen','layers-3','big primary','','Druckdatei berechnen · Strg+R',!S.models.some(x=>x.printable)||!!S.meta.block)+ib('sliceMenu','chevron-up','Weitere Optionen')+'</div>'
- if(is&&!external&&S.preview?.token)actions=ib('enqueue','list-plus','Für später vormerken','','outline')+(S.devices.some(x=>x.profile===S.meta.id)?btn('transfer','Übertragen','send','big'):'')+actions
+ if(is&&!external&&S.preview?.token)actions=ib('enqueue','list-plus','Für später vormerken','','outline')+(S.devices.some(x=>x.profile===S.meta.id&&x.type!=='storage')?btn('transfer','Übertragen','send','big'):btn('printMedia','Datenträger','usb','big'))+actions
  if(busy)actions='<div class="row busy-action">'+ic('loader-circle',20,'spin')+'<span class="clip" id="progress-label">'+h(S.progress||'Berechne …')+'</span>'+btn('abortWork','Abbrechen','x','small')+'</div>'
  const add=(is?'':ib('addPlate','plus','Druckplatte hinzufügen')+ib('plateMenu','ellipsis','Platte umbenennen, duplizieren oder entfernen'))+(S.plates.length>1&&!busy?ib('archive','list-checks','Druckplan, Aufträge und ZIP'):'')
  $('#plates').innerHTML='<div class="plate-scroll">'+(external?'<div class="row">'+ic('file-code-2',17)+h(S.preview.name)+'</div>':tabs)+'</div>'+(!external?'<div class="row gap0">'+add+'</div>':'')+'<div class="grow"></div><div class="row plate-actions">'+actions+'</div>'
@@ -155,7 +155,7 @@ export function registerShell(){
   addPlate:()=>edit('Druckplatte ergänzen',()=>{nextPlate();S.current=S.plates.length-1;S.showcase=false;S.tool='select';select([],false)},'plates'),
   duplicatePlate:()=>edit('Druckplatte duplizieren',()=>{
    const p=S.plate,b=nextPlate(p.name+' · Kopie')
-   b.processProfile=clone(p.processProfile);b.note=p.note;b.calibration=p.calibration
+   b.processProfile=clone(p.processProfile);b.note=p.note;b.calibration=p.calibration;if(p.braces)b.braces=clone(p.braces)
    b.models=copyModels(p.models,true);b.events=clone(p.events);b.tower=clone(p.tower);S.current=S.plates.length-1;S.tool='select';select([],false);S.showcase=false
   },'plates'),
   deletePlate:async()=>{
@@ -163,7 +163,7 @@ export function registerShell(){
    edit('Druckplatte entfernen',()=>{S.plates.splice(S.current,1);S.current=Math.max(0,S.current-1);select([],false);S.tool='select'},'all')
   },
   clearPlate:async()=>{if(S.models.length&&await ask('Platte leeren?','Modelle und Schichtaktionen von dieser Platte entfernen.','Leeren',true))call('removeSample')},
-  removeSample:()=>edit('Platte leeren',()=>{S.plate.models=[];S.plate.events=[];S.showcase=false;S.tool='select';select([],false)}),
+  removeSample:()=>edit('Platte leeren',()=>{S.plate.models=[];S.plate.events=[];delete S.plate.braces;S.showcase=false;S.tool='select';select([],false)}),
   arrange:()=>edit('Automatisch anordnen',()=>{
    const left=arrange(S.plate,{gap:S.config.spacing??6,rotate:S.config.allowTurn!==false})
    if(left.length)throw Error('Nicht alles passt auf die Platte. Nutze „Auf Platten verteilen“.')

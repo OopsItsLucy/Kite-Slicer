@@ -552,7 +552,8 @@ async function exportCode(){
  const p=S.preview||S.previews.get(S.plate.id)
  if(!p)throw Error('Zuerst die Platte slicen.')
  const name=p.name||S.name
- const result=p.token&&!p.external?await api.saveCode({name,token:p.token}):await api.saveFile({name,format:'gcode',data:p.code})
+ if(p.review&&!await ask('Nur als Archivkopie speichern?',p.review,'Archivkopie speichern'))return
+ const result=p.queued||p.token&&!p.external?await api.saveCode({name,token:p.queued||p.token}):await api.saveFile({name,format:'gcode',data:p.code})
  if(result)toast('Druckdatei gespeichert · '+result.name)
 }
 const archive=()=>printPlan()
@@ -592,7 +593,7 @@ function transferAlerts(d,p){
 function transfer(){
  const p=S.preview
  if(!p?.token||p.external)throw Error('Nur eine aktuell berechnete Datei kann übertragen werden.')
- const list=S.devices.filter(d=>fitsDevice(d,p.id,p.hardware))
+ const list=S.devices.filter(d=>d.type!=='storage'&&fitsDevice(d,p.id,p.hardware))
  if(!list.length)throw Error('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.')
  const body=field('Zielgerät','<select name="target">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,S.currentDevice?.id)).join('')+'</select>')+
  '<div class="mt">'+field('Dateiname','<input name="name" maxlength="82" required value="'+h(p.name.slice(0,82))+'">')+'</div><div class="mt">'+hint('Prüfe Düse, Druckplatte und Filamentbelegung am Gerät. Der Auftrag wird auf das Gerät kopiert und muss dort gestartet werden.')+'</div><div class="column mt" id="transfer-info"></div><div id="receipt-options"></div>'
@@ -608,11 +609,11 @@ function transfer(){
 }
 function sliceMenu(v,b){
  const available=S.previews.has(S.plate.id)
- menu(b,menuItem('slice','Aktuelle Platte slicen','layers-3')+menuItem('slice','Alle belegten Platten slicen','layers','all','',!validPlates().length)+menuItem('preview','Letzte Vorschau öffnen','play','','',!available)+'<hr>'+menuItem('compare','Profile vergleichen','columns-2')+menuItem('optimizeMaterial','Material sparen','repeat-2')+menuItem('preflight','Platte prüfen','scan')+menuItem('guideOverhang','Überhänge prüfen','triangle-right')+menuItem('layerActions','Schichtaktionen','list-plus')+'<hr>'+menuItem('archive','Berechnete Platten als ZIP','archive','','',!S.previews.size),282)
+ menu(b,menuItem('slice','Aktuelle Platte slicen','layers-3')+menuItem('slice','Alle belegten Platten slicen','layers','all','',!validPlates().length)+menuItem('preview','Letzte Vorschau öffnen','play','','',!available)+'<hr>'+menuItem('compare','Profile vergleichen','columns-2')+menuItem('optimizeMaterial','Material sparen','repeat-2')+menuItem('preflight','Platte prüfen','scan')+menuItem('diagnosis','Druckhilfe','scan-search')+menuItem('guideOverhang','Überhänge prüfen','triangle-right')+menuItem('layerActions','Schichtaktionen','list-plus')+'<hr>'+menuItem('archive','Berechnete Platten als ZIP','archive','','',!S.previews.size),282)
 }
 function exportMenu(v,b){
  const external=S.preview.external
- menu(b,menuItem('export','G-Code speichern','download')+(S.preview.hasPacket?menuItem('exportPacket','Druckpaket (.gcode.3mf)','package-check'):'')+(!external?menuItem('archive','Berechnete Platten als ZIP','archive')+menuItem('enqueue','Für später vormerken','list-plus')+menuItem('export3MF','Modell als 3MF speichern','package'):'')+'<hr>'+menuItem('printDetail','Auswertung','chart-column')+menuItem('report','Druckbericht speichern','file-text')+menuItem('snapshot','Bildschirmfoto','image'),262)
+ menu(b,menuItem('export','G-Code speichern','download')+(!external?menuItem('printMedia','Auf Datenträger kopieren','usb'):'')+(S.preview.hasPacket?menuItem('exportPacket','Druckpaket (.gcode.3mf)','package-check'):'')+(!external?menuItem('archive','Berechnete Platten als ZIP','archive')+menuItem('enqueue','Für später vormerken','list-plus')+menuItem('export3MF','Modell als 3MF speichern','package'):'')+'<hr>'+menuItem('printDetail','Auswertung','chart-column')+menuItem('diagnosis','Druckhilfe','scan-search')+menuItem('report','Druckbericht speichern','file-text')+menuItem('snapshot','Bildschirmfoto','image'),262)
 }
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
