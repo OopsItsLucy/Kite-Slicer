@@ -7,6 +7,7 @@ export const roles=[
  ['Sonstige','#A7B2C7'],['Rückzug','#D62D8E'],['Spülen','#DA75C9'],['Benutzerdefiniert','#9A9592'],
  ['Innenbrücke','#7590dd'],['Schwebende Schale','#c3a9d8']
 ]
+import {tandemMode,tandemStats} from './tandem.mjs'
 export const STRIDE=14
 export const attr={x:0,y:1,z:2,X:3,Y:4,Z:5,role:6,tool:7,speed:8,flow:9,width:10,height:11,fan:12,temp:13}
 export function identify(value){
@@ -81,7 +82,7 @@ export function summarize(code){
  const printer=code.match(/^;\s*printer_settings_id\s*=\s*(.+)/im)?.[1]
  const layerCount=Number(code.match(/^;\s*(?:total layer number|LAYER_COUNT)\s*:\s*(\d+)/im)?.[1]||0)
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
- return {grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes}
+ return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes},tandemMode(printer,code))
 }
 export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip}={}){
  const summary=summarize(code)
@@ -229,6 +230,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   summary.grams=Array.from(extruded,(x,i)=>round((x||0)*Math.PI*((summary.diameter[i]||1.75)/2)**2*(summary.density[i]||1.24)/1000))
   summary.total=round(sum(summary.grams));summary.estimate=true
  }
+ if(summary.tandem&&materialMM[0]&&materialMM.length===1)materialMM.push(materialMM[0].slice())
  if(geometry&&chunk){
   const count=(segments-1)%chunkSize+1
   chunks[chunks.length-1]=chunk.slice(0,count*STRIDE)

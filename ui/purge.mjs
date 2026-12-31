@@ -1,3 +1,4 @@
+import {materialAt} from '../core/variant.mjs'
 import {S,h,ic,chip,color,$,$$,fmt,grams,money,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,toast,call,err,numberInput} from './base.mjs'
 import {process,activeProcess,edit} from './document.mjs'
 import {defaultMatrix,purgeEstimate} from '../core/channels.mjs'
@@ -10,8 +11,8 @@ export function matrixDialog(){
  const initial=S.setup.matrix||defaultMatrix(colors)
  const defaults=defaultMatrix(colors)
  const factor=parseFloat(process().flush_multiplier)||1
- const tools=S.tools.map(t=>{
-  const material=S.meta.materials.find(m=>m.name===t.material)
+ const tools=S.tools.map((t,i)=>{
+  const material=materialAt(S.meta,t.material,i+1)
   const sp=S.inventory.spools.find(sp=>sp.id===t.spool)
   return {density:t.overrides?.density??sp?.density??material?.density,price:t.overrides?.price??sp?.price??material?.price}
  })

@@ -1,7 +1,9 @@
+import {tandemTools} from './tandem.mjs'
 export const rates={electricity:.35,watts:110,machine:0,labor:0,minutes:0,reserve:0,markup:0,other:0,price:22}
 const number=(n,otherwise=0)=>n!==''&&n!=null&&Number.isFinite(+n)&&n>=0?+n:otherwise
 export function cost(stats,tools=[],ratesIn={},spools=[]){
  const r=Object.fromEntries(Object.entries(rates).map(([k,v])=>[k,number(ratesIn[k],v)]))
+ tools=tandemTools(tools,stats.tandem,spools)
  const hours=number(stats.seconds)/3600
  const usage=stats.grams?.length?Array.from(stats.grams):[stats.total]
  const totals={}

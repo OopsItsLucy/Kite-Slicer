@@ -8,7 +8,7 @@ const mac=/Mac/.test(navigator.platform)
 const mod=mac?'⌘':'Strg'
 const shortcuts=[
  ['Projekt',[
-  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
+  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+L','library','Bibliothek öffnen','library-big'],['Ctrl+Shift+L','librarySave','In Bibliothek aufnehmen','book-plus'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
  ]],
  ['Vorbereiten',[
   ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['Shift+A','nest','Platten optimieren …','panels-top-left'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
@@ -27,10 +27,12 @@ const labels={Ctrl:mod,Shift:mac?'⇧':'Umschalt',Alt:mac?'⌥':'Alt',Space:'Lee
 const binding=(key,split=false)=>key.split('+').map(k=>split?'<kbd>'+h(labels[k]||k)+'</kbd>':labels[k]||k).join(split||mac?'':'+')
 const records=shortcuts.flatMap(([section,items])=>items.map(([key,id,title,icon,value])=>({section,key,id,title,icon,value})))
 const any=new Set(['Projekt','Seiten','Allgemein'])
-const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit','joints'])
+const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit','joints','precision'])
 function availability(r){
  if(['exportJournal','exportComparison','exportTrend','journalReview'].includes(r.id)&&S.view!=='history')return false
  if(['nest','export3MF','export3MFOptions'].includes(r.id)&&!S.plates.some(p=>p.models.some(m=>m.printable&&m.role==='part')))return false
+ if(r.id==='bores'&&!r.value&&S.chosen.length!==1&&S.models.length!==1)return false
+ if(r.id==='librarySave'&&!S.plates.some(p=>p.models.length))return false
  if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
  if(r.section==='Vorschau'&&S.view!=='preview')return false
  if(['slice','exportSTL','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
@@ -58,6 +60,7 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 }
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
+ newCommand('materialLab','Materiallabor öffnen','flask-conical','Seiten',undefined,'Flussfaktor Brückenfluss Kalibrierung Farben Spülmenge Spulen'),
  newCommand('hardware','Druckerprofil und Probeschnitt','printer','Allgemein',undefined,'Temperatur Material Bauraum Düse Schichthöhen testen'),
  newCommand('historyTab','Drucktagebuch öffnen','notebook-pen','Seiten','journal','Verlauf Ergebnisse Fehler bewerten Qualität'),
  newCommand('historyTab','Drucke und Materialien auswerten','chart-column','Seiten','compare','Statistik Vergleich Zeitreihe Verbrauch'),
@@ -65,6 +68,14 @@ const extra=[
  newCommand('exportComparison','Auswertung als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('exportTrend','Zeitreihe als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
+ newCommand('bores','Bohrungen ohne Stützen','drill','Vorbereiten',undefined,'Überhang Schraube Gewinde Senkung Dach Tropfen Kante Loch'),
+ newCommand('bores','Bohrungsprobe öffnen','box','Vorbereiten','mixed','Überhänge waagerechte Bohrung Brücken Testkörper'),
+ newCommand('bores','Probe mit waagerechter Bohrung','circle','Vorbereiten','roof','Überhang Brücke Tropfen Testkörper Dach'),
+ newCommand('bores','Probe mit Schraubensenkung','circle-dot','Vorbereiten','step','Brücken Stufen Senkung Testkörper'),
+ newCommand('precision','Präzise messen','ruler','Vorbereiten','measure','Abstand Bohrungen Radius Durchmesser'),
+ newCommand('precision','Winkel messen','triangle-right','Vorbereiten','angle','Achse Fläche Punkte'),
+ newCommand('precision','Wanddicke messen','ruler','Vorbereiten','wall','Stärke Dicke'),
+ newCommand('precision','Teile ausrichten','move-3d','Vorbereiten','align','Montage Bohrung Achse Abstand'),
  newCommand('joints','Schnitt und Verbinder','scissors','Vorbereiten',undefined,'Schneiden Winkel Trennen Passstift Magnettaschen Zapfen Dübel Stütze'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
  newCommand('imprint','Schichtlupe','microscope','Vorschau',undefined,'Abstand messen QR-Code lesen Bahnen Unterseite Bild PNG'),
@@ -101,7 +112,7 @@ const extra=[
  ...[['cube','Quader','box'],['sphere','Kugel','circle'],['cylinder','Zylinder','cylinder'],['torus','Ring','torus'],['text','Text','type'],['ripple','Spiralbecher','cylinder'],['gear','Zahnrad','cog'],['tray','Ablageschale','square']].map(([v,t,i])=>newCommand('shape',t+' einfügen',i,'Formen',v)),
  ...trials.map(t=>newCommand('trial',t.title+' testen','wrench','Allgemein',t.id,'Werkstatt Kalibrierung '+t.info))
 ]
-const synonyms={'support':'stütz','hotend':'düse','nozzle':'düse','speed':'geschwindigkeit','materialfluss':'fluss','filament':'material','overhang':'überhang','bridge':'brücke','infill':'füllung','layer':'schicht','ams':'filament','cfs':'filament','wand':'kontur','live':'kamera','history':'verlauf','turm':'spülturm','farbe':'filament','lager':'spulen','shortcuts':'tastenkürzel','qualität':'fein','stl':'datei'}
+const synonyms={'library':'bibliothek','sammlung':'bibliothek','support':'stütz','hotend':'düse','nozzle':'düse','speed':'geschwindigkeit','materialfluss':'fluss','filament':'material','overhang':'überhang','bridge':'brücke','infill':'füllung','layer':'schicht','ams':'filament','cfs':'filament','wand':'kontur','live':'kamera','history':'verlauf','turm':'spülturm','farbe':'filament','lager':'spulen','shortcuts':'tastenkürzel','qualität':'fein','stl':'datei'}
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ß/g,'ss').replace(/[_-]/g,' ')
 function journalCommands(){
  if(S.view!=='history')return []

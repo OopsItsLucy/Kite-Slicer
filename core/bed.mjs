@@ -118,7 +118,8 @@ export function towerFits(e,count,t,occupied=[],gap=1){
 // clear of reserved strips. A second attempt can exclude an unsuitable site.
 export function towerPosition(e,count,{w,d,dx=-4,dy=-4},occupied=[],skip=[]){
  const check=bedCheck(e,count)
- const preferred={x:e.minX+12,y:Math.max(e.minY+12,e.maxY-Math.max(e.multi?65:62,d+15))}
+ const front=e.v==='Snapmaker'&&e.exclusion?.length>=4&&e.exclusion.every(p=>p[1]>e.cy)
+ const preferred={x:e.minX+12,y:front?e.minY+22:Math.max(e.minY+12,e.maxY-Math.max(e.multi?65:62,d+15))}
  const command=(x,y)=>({x:+(x-4-dx).toFixed(2),y:+(y-4-dy).toFixed(2)})
  const free=(x,y)=>{
   const pt=command(x,y)

@@ -92,7 +92,7 @@ function cutInspector(){
 function measureBody(){
  const d=ruler.length===2?ruler[0].distanceTo(ruler[1]):null
  return '<p class="copy">Wähle zwei Punkte auf dem Modell oder der Druckplatte. Mit Umschalt rastet die Messung am nächsten Eckpunkt ein.</p><div id="hover-data" class="hover-data"></div>'+
- (d==null?hint(ruler.length?'Erster Punkt gesetzt.':'Warte auf den ersten Punkt.','ruler'):'<div class="distance">'+fmt(d,3)+' mm</div><div class="grid3">'+axes.map((key,i)=>'<div><small>Δ'+key+'</small><p>'+fmt(Math.abs(ruler[1].getComponent(i)-ruler[0].getComponent(i)),3)+'</p></div>').join('')+'</div>')+btn('measureReset','Neu messen','rotate-ccw','full mt')
+ (d==null?hint(ruler.length?'Erster Punkt gesetzt.':'Warte auf den ersten Punkt.','ruler'):'<div class="distance">'+fmt(d,3)+' mm</div><div class="grid3">'+axes.map((key,i)=>'<div><small>Δ'+key+'</small><p>'+fmt(Math.abs(ruler[1].getComponent(i)-ruler[0].getComponent(i)),3)+'</p></div>').join('')+'</div>')+btn('measureReset','Neu messen','rotate-ccw','full mt')+btn('precisionFromRuler','Präzise messen und ausrichten','ruler','primary full mt')
 }
 function inspector(){
  const el=$('#inspection')
@@ -183,7 +183,7 @@ function context(anchor,hit){
  const n=S.chosen.length,m=S.picked
  const item=(a,t,i,v='',kbd='',off=false)=>menuItem(a,t,i,v,kbd,off)
  const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
- item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('tool','Oberfläche beschriften','type','stamp','T')+
+ item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('bores','Bohrungen ohne Stützen','drill','','',n!==1)+item('precision','Messen und ausrichten','ruler')+item('tool','Oberfläche beschriften','type','stamp','T')+
  item('roleMenu','Teilart und Modifikatoren','blocks')+item('boolean','Körper kombinieren','combine','','',n<2)+item('inspectMesh','Netz prüfen und reparieren','scan')+
  item('objectSettings','Objekteinstellungen','sliders-horizontal')+item('tool','Variable Schichten','chart-spline','layers','V')+'<hr>'+
  (n>1?item('group','Gruppieren','group','','Strg+G'):'')+(groupedSelection()?item('ungroup','Gruppe auflösen','ungroup'):'')+
@@ -464,7 +464,7 @@ async function guideOverhang(){
  const actions=[['free','Ohne Stützen','bridge','Schaltet automatische Stützen aus. Langsame Überhänge, zusätzliche Konturen und reduzierte Brückengeschwindigkeit.'],['light','Gezielt stützen','git-fork','Baumstützen für kritische Stellen, möglichst ab der Druckplatte.'],...(canAdjust?[['change','Druckform anpassen','triangle-alert','Baut kritische Neigungen in der Druckgeometrie um. Maßabweichungen möglich. Für Passungen ungeeignet.']]:[])]
  const body='<div class="row">'+field('Grenzwinkel ab der Senkrechten',numberInput('angle',S.config.overhangAngle,5,85,1,'°','required'))+'<span class="grow"></span>'+btn('scanAgain','Neu prüfen','refresh-cw')+'</div>'+
  '<div class="grid3 mt20">'+[['Kritisch',r.critical],['Bodenkontakt',r.contact],['Oberfläche',r.surface]].map(([l,n])=>'<div class="metric"><small>'+l+'</small><b>'+fmt(n/100,2)+' cm²</b></div>').join('')+'</div>'+
- '<div class="mt">'+hint('Rot zeigt riskante Überhänge. Freie Inseln brauchen eine Auflage. Eine durchgängige Brücke kann auch ohne Stützen gelingen.','info')+'</div><div class="line mt20"><h3>Strategie für den aktuellen Prozess</h3></div><div class="choose-strategy">'+actions.map(([key,l,icon,desc],i)=>'<label><input type="radio" name="strategy" value="'+key+'" '+(!i?'checked':'')+'><span><b>'+l+'</b><p>'+desc+'</p></span></label>').join('')+'</div>'
+ '<div class="line mt"><h3>Runde Öffnungen</h3>'+btn('openBores','Bohrungen anpassen','drill','small','', '',models.length!==1)+'</div><div class="mt">'+hint('Rot zeigt riskante Überhänge. Freie Inseln brauchen eine Auflage. Eine durchgängige Brücke kann auch ohne Stützen gelingen.','info')+'</div><div class="line mt20"><h3>Strategie für den aktuellen Prozess</h3></div><div class="choose-strategy">'+actions.map(([key,l,icon,desc],i)=>'<label><input type="radio" name="strategy" value="'+key+'" '+(!i?'checked':'')+'><span><b>'+l+'</b><p>'+desc+'</p></span></label>').join('')+'</div>'
  const d=modal({title:'Überhänge prüfen',icon:'triangle-right',width:705,body,foot:btn('orientHere','Lage optimieren','scan-line','ghost')+btn('studyOverhang','Varianten testen','columns-2')+'<span class="grow"></span>'+confirmFoot('Anwenden'),
   submit:async f=>{
    let v=f.get('strategy')
@@ -504,7 +504,7 @@ export function registerEditor(){
    edit('Auf Fläche legen',()=>{changeShape(items,items=>layFlat(items,hit.normal));select(items,false);S.tool='select'})
    S.renderer.hover(null)
   },
-  measureAt,measureReset:()=>{ruler=[];S.renderer.measure([]);inspector()},
+  measureAt,precisionFromRuler:()=>call('precision',{mode:'measure',points:ruler.map(p=>p.toArray())}),measureReset:()=>{ruler=[];S.renderer.measure([]);inspector()},
   hoverHit:(hit,e)=>{
    let el=$('#hover-data')
    if(!el)return

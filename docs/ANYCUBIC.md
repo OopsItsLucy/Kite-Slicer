@@ -12,12 +12,13 @@ Die Modellgrenzen betragen 220 × 220 × 250 mm. Das Profil begrenzt die Düse a
 
 Die [Produktdaten des Kobra 2 Pro](https://store.anycubic.com/products/kobra-2-pro), die [Übersicht der Kobra-2-Serie](https://store.anycubic.com/blogs/3d-printing-guides/anycubic-kobra-2-series-specs-and-features-comparison) und der [Supportbereich](https://wiki.anycubic.com/en/fdm-3d-printer/kobra-2-pro) beschreiben die Hardware.
 
-## Umfang der Version 0.12
+## Umfang der Version 0.13
 
-Der Windows-Prüflauf umfasst 24 Anycubic-Modelle und 47 Kombinationen mit Düsen. Die Auswahl der Düsen ist an vorhandene Profile gebunden. Drittanbieter-Umbauten brauchen eine eigene Prüfung.
+Der Windows-Prüflauf umfasst 33 Anycubic-Modelle und 56 Kombinationen mit Düsen. Die Auswahl der Düsen ist an vorhandene Profile gebunden. Drittanbieter-Umbauten brauchen eine eigene Prüfung.
 
 | Modell | Durchmesser in mm | Filamentplätze im Profil |
 | --- | --- | --- |
+| 4Max, i3 Mega, Mega Pro (FFF), Mega SE, Mega X, Mega Zero, Mega Zero 2.0, Kossel Pulley (Linear), Kossel Linear Plus | 0,4 | 1 |
 | 4Max Pro, 4Max Pro 2, Chiron, i3 Mega S, Predator, Vyper | 0,4 | 1 |
 | Kobra, Go, Neo, Plus, Max | 0,4 | 1 |
 | Kobra 2, 2 Neo, 2 Pro, 2 Plus, 2 Max | 0,4 | 1 |
@@ -26,6 +27,8 @@ Der Windows-Prüflauf umfasst 24 Anycubic-Modelle und 47 Kombinationen mit Düse
 | Kobra 3 Max V2, Kobra 4 | 0,25 / 0,4 / 0,6 / 0,8 | bis 8 |
 | Kobra S1, S1 Max | 0,25 / 0,4 / 0,6 / 0,8 | bis 16 |
 | Kobra X | 0,25 / 0,4 / 0,6 / 0,8 | bis 19 |
+
+Prüfe bei [älteren Maschinen](ANYCUBIC-ALT.md) die genaue Variante am Gerät. Der ursprüngliche Mega Zero hat in dieser Vorlage ein unbeheiztes Bett. Ein Heizbettbefehl würde den Export abbrechen. Für das Modell 2.0 gibt es eine eigene Vorlage.
 
 „Combo“ verweist auf zusätzliche Hardware. Stelle nur Plätze ein, über die du tatsächlich verfügst. Beim [Kobra X](https://store.anycubic.com/products/kobra-x) sind vier Wege integriert. Der Ausbau auf 19 Farben erfordert vier ACE 2 Pro und passende Verteiler. Beim [Kobra S1](https://store.anycubic.com/products/kobra-s1-ace-2-pro-combo-3d-printer) setzt der Ausbau auf 16 Farben passende ACE 2 Pro voraus. Der ältere Ausbau mit ACE Pro erreicht bis zu acht. Die Ausstattung von [S1 Max](https://store.anycubic.com/products/kobra-s1-max-combo), [Kobra 4](https://store.anycubic.com/products/kobra-4-3d-printer) und [3 Max V2](https://store.anycubic.com/products/kobra-3-max-v2-combo-3d-printer) unterscheidet sich.
 
@@ -37,8 +40,8 @@ Der aktuelle [FDM-Index des Herstellers](https://wiki.anycubic.com/en/fdm-3d-pri
 
 ## Wie die Prüfung funktioniert
 
-- `node tools/matrix.cjs --all Anycubic` prüft die Standardprofile mit einem außermittigen Würfel. Alle 47 Varianten erzeugten Schichten, Materialwerte und Wände an der erwarteten Position.
-- `node tools/check-anycubic.cjs --extended` prüft zusätzliche Prozesse, Materialien und Werkzeugwechsel. Im Test von Version 0.12 waren 701 von 758 Fällen positive Probeschnitte. Bei 57 Fällen stoppte die Prüfung die gewählte Kombination wie vorgesehen. Ursachen waren überschrittene Maschinenlimits, fehlende Plattenwerte oder eine Temperatur außerhalb des Materialprofils. Ändere die Platte nur dann, wenn du sie auch physisch verwendest.
+- `node tools/matrix.cjs --all Anycubic` prüft die Standardprofile mit einem außermittigen Würfel. Alle 56 Varianten erzeugten Schichten, Materialwerte und Wände an der erwarteten Position.
+- `node tools/check-anycubic.cjs --extended` prüft zusätzliche Prozesse, Materialien und Werkzeugwechsel. Im Test von Version 0.13 waren 772 von 829 Fällen positive Probeschnitte. Bei 57 Fällen stoppte die Prüfung die gewählte Kombination wie vorgesehen. Ursachen waren überschrittene Maschinenlimits, fehlende Plattenwerte oder eine Temperatur außerhalb des Materialprofils. Ändere die Platte nur dann, wenn du sie auch physisch verwendest.
 - Zum Kobra 2 Pro gehören 54 Kombinationen aus sechs Schichthöhen und neun Materialvorlagen. Dazu kommen einzeln geprüfte Pausen, Temperaturstufen und Überhangoptionen. Der Test vergleicht den tatsächlichen Startcode mit der Reinigung bei Y 222.
 - Die Mehrfarbtests untersuchen die erzeugten Werkzeuge und Wechsel mit synthetischen Modellen. Der Test verwendet auch die beiden äußersten Plätze jeder 0,4-mm-Ausführung. Bei besonders feinen Schichten wird zusätzliche Tiefe für rechteckige Spültürme eingeplant. Eine nachträgliche Bahnenprüfung vergleicht den tatsächlich entstandenen Turm mit der freien Fläche.
 

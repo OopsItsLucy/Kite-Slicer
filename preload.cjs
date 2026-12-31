@@ -4,6 +4,7 @@ if(process.isMainFrame){
  const api={platform:process.platform}
  for(const name of ['deskOpen','deskFrame','deskNotice','deskClose'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
  for(const name of ['reelList','reelStart','reelAdd','reelStop','reelFrame','reelDelete','reelZip'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
+ api.library=payload=>ipcRenderer.invoke('desktop:library',payload)
  api.study=job=>ipcRenderer.invoke('desktop:study',job)
  api.estimate=job=>ipcRenderer.invoke('desktop:estimate',job)
  for(const name of ['plateCode','releasePlates','archivePlates'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)

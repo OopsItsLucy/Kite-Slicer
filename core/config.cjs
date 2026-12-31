@@ -1,5 +1,7 @@
 'use strict'
-const {first,val,list,bedTypes}=require('./catalog.cjs')
+const {first,val,bedTypes}=require('./catalog.cjs')
+const {filamentVariant}=require('./variant.mjs')
+const {headSettings}=require('./heads.mjs')
 const {customBed,towerPosition,towerSize}=require('./bed.mjs')
 const {towerUse,k1TowerProfile}=require('./tower-clearance.mjs')
 const {normalizeMachine,applyLimits,script,checkTemperature,materialOptions}=require('./machine.mjs')
@@ -51,16 +53,14 @@ function machineAdjustments(e,m,changes={}){
 }
 function filamentConfig(data,tool,index,bed){
  const f=data.preset('filament',tool.material),{m}=data
- const drive=list(m.extruder_type)[index]||first(m.extruder_type)||'Direct Drive'
- const variant=list(f.filament_extruder_variant)
- const pick=Math.max(0,variant.indexOf(drive+' Standard'))
+ const {pick,name}=filamentVariant(m,f,index)
  let out={}
  for(let [k,v] of Object.entries(f)){
   if(ignore.has(k)||/password|token|_mac$|host_|^url$/.test(k))continue
   if(Array.isArray(v)&&!v.length)continue
   out[k]=Array.isArray(v)?String(v[pick]??v[0]):String(v)
  }
- const lo=val(f.nozzle_temperature_range_low,140)||140,hi=val(f.nozzle_temperature_range_high,320)||320
+ const lo=val(out.nozzle_temperature_range_low,140)||140,hi=val(out.nozzle_temperature_range_high,320)||320
  const plate=bedTypes[bed]
  const fields=materialOptions(plate,lo,hi)
  for(let [key,v] of Object.entries(tool.overrides)){
@@ -74,7 +74,7 @@ function filamentConfig(data,tool,index,bed){
   out.fan_min_speed=out.fan_max_speed
  }
  if(out.filament_flush_temp==='nil')delete out.filament_flush_temp
- return {out,id:f.filament_id||''}
+ return {out,id:f.filament_id||'',variant:name}
 }
 function config(catalog,job){
  let data=catalog.get(job.id),{e,preset,plist,saved}=data
@@ -82,6 +82,7 @@ function config(catalog,job){
  let processName=job.process||e.proc
  if(!plist.includes(processName))throw Error('Prozess gehört zu einem anderen Drucker.')
  const bed=job.bed||e.bed
+ if(e.heatedBed===false&&bed!==e.bed)throw Error('Diese Maschine hat kein Heizbett. Die unbeheizte Platte auswählen.')
  if(!Object.hasOwn(bedTypes,bed))throw Error('Druckplatte prüfen')
  const {machine,shape,item}=machineAdjustments(e,data.m,job.machine)
  const {tools,colors,n,matrix}=defineTools(data,job)
@@ -113,7 +114,14 @@ function config(catalog,job){
   for(const key of ['before_layer_change_gcode','layer_change_gcode'])a[key]=(a[key]||'').replace(/^\[layer_num\] @ \[layer_z\]mm$/gm,';[layer_num] @ [layer_z]mm')
   if(!/^\s*G92\s+E0(?:\.0*)?\b/im.test(a.before_layer_change_gcode+'\n'+a.layer_change_gcode))a.before_layer_change_gcode+='\nG92 E0\n'
  }
- if(e.engine==='cp'&&machine.support_filament_nozzle_mapping==='1'){
+ // Each selected filament has been reduced to exactly one variant above.
+ // Orca's variant table uses 1-based logical slot IDs, independent of physical
+ // nozzle numbers. Missing IDs can route every tool to the first flow value.
+ if(e.engine==='orca'&&n>1){
+  a.filament_self_index=tools.map((_,i)=>String(i+1))
+  a.filament_extruder_variant=filaments.map(f=>f.variant)
+ }
+ if((e.engine==='cp'&&machine.support_filament_nozzle_mapping==='1')||(e.engine==='orca'&&e.nozzles.length>1)){
   const map=tools.map((_,i)=>i%e.nozzles.length+1)
   a.filament_map_mode='Manual'
   a.filament_map=map.map(String)
@@ -132,7 +140,7 @@ function config(catalog,job){
   a.flush_volumes_vector=vector
   a.wipe_tower_x=[String(number(x,e.minX,e.maxX,'Turm X'))]
   a.wipe_tower_y=[String(number(y,e.minY,e.maxY,'Turm Y'))]
-  a.enable_prime_tower='1'
+  a.enable_prime_tower=e.towerUnsupported?'0':'1'
  }else a.enable_prime_tower='0'
  Object.assign(a,validate(job.settings,e,n,'process',a),{
   printer_settings_id:e.machine,print_settings_id:processName,
@@ -141,7 +149,7 @@ function config(catalog,job){
  })
  const layer=val(a.layer_height)
  if(first(a.spiral_mode)==='1'&&(n>1&&job.models.some(m=>(m.slot||1)!==1||Object.keys(m.paint?.color||{}).length)||new Set(job.models.filter(m=>!m.role||m.role==='part').map(m=>m.group||m)).size!==1))throw Error('Vasenmodus braucht ein einzelnes Objekt mit einer Farbe auf Platz 1.')
- if(n===1)a.enable_prime_tower='0'
+ headSettings(e,a,n)
  if(job.settings?.layer_height!=null&&(layer<e.minLayer-1e-5||layer>e.maxLayer+1e-5))throw Error('Schichthöhe muss zwischen '+e.minLayer+' und '+e.maxLayer+' mm liegen.')
  applyLimits(a,shape)
  return {a,e:shape,tools,colors,n,matrix,bed,processName}

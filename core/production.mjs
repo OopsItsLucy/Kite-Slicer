@@ -3,6 +3,7 @@
 // Differences include startup, automatic priming, purging and rounding.
 // They cannot be treated as a measured purge or as a guaranteed saving.
 import {massFromLength,cost} from './cost.mjs'
+import {tandemTools} from './tandem.mjs'
 import {difference} from './palette.mjs'
 const sum=(list,read=v=>v)=>list.reduce((acc,row)=>acc+read(row),0)
 const typeFor=kind=>kind===13?'tower':[10,11,12].includes(kind)?'auxiliary':kind===15?'misc':'model'
@@ -50,6 +51,7 @@ export function nearestPair(slots,tools){
  return best
 }
 export function totalFor(runs,copies,tools,rates,spools){
+ tools=tandemTools(tools,runs[0]?.tandem,spools)
  const grams=tools.map((_,i)=>sum(runs,m=>m.grams?.[i]||0))
  const total=sum(runs,r=>r.total),seconds=sum(runs,r=>r.seconds),changes=sum(runs,r=>r.changes)
  const details=cost({grams,total,seconds},tools,rates,spools)

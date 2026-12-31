@@ -15,7 +15,7 @@ function facts(e,draft,link){
  const heights=layers.length?[...new Set(layers)].sort((a,b)=>a-b):[]
  const low=heights[0],high=heights.at(-1)
  const size=e.circle?'Ø '+fmt(e.W)+' × '+mm(e.H):[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm'
- const cap=e.cap===1?'1 Filament':(e.system||'Mehrfarbig')+' · bis '+e.cap
+ const cap=e.tandem?'2 · '+(e.tandem==='copy'?'Kopie':'Spiegelung'):e.cap===1?'1 Filament':(e.system||'Mehrfarbig')+' · bis '+e.cap
  const connection=link?link.name+' · '+(link.status?.online?'Online':'Offline'):'Dateiexport'
  const maxTemp=e.operation?.maxTemp??e.maxTemp
  const maxBed=e.operation?.maxBed??e.maxBed
@@ -25,7 +25,7 @@ function facts(e,draft,link){
  ['Werkzeuge',cap],
  ['Schichthöhen',low===high?mm(low):fmt(low,3)+' – '+mm(high)],
  ...(maxTemp>0?[['Düse bis',heat(maxTemp)]]:[]),
- ...(maxBed>0?[['Heizbett bis',heat(maxBed)]]:[]),
+ ...(e.heatedBed===false?[['Druckbett','Unbeheizt']]:maxBed>0?[['Heizbett bis',heat(maxBed)]]:[]),
  ['Anbindung',connection],
  ['Druckdatei','G-Code'],
  ]
@@ -43,7 +43,7 @@ function facts(e,draft,link){
  value('Z-Hub',mm(draft?.setup.machine?.z_hop??machine.zHop))+
  '</dl></details>':'')
 }
-function resultTable(rows,target){
+function resultTable(rows,target,e){
  const max=Math.max(1,...rows.map(v=>v.data?.seconds||0))
  const best=rows.filter(v=>v.data?.seconds>0).sort((a,b)=>a.data.seconds-b.data.seconds)[0]
  const lines=rows.map(({p,data:r,error,warnings})=>{
@@ -56,7 +56,7 @@ function resultTable(rows,target){
  }).join('')
  const selected=rows.find(v=>v.p.name===target&&v.data)||rows.find(v=>v.data)
  const info=selected?.data
- const text=info?'<div class="hw-summary">'+ic('circle-check',17)+'<span>'+h(shortProcess(selected.p.name))+' · '+heat(info.maxTemp)+' / '+heat(info.maxBed)+'<small>Versatz der Modellmitte '+mm(info.error)+' · Spitze '+fmt(info.maxSpeed)+' mm/s</small></span></div>':''
+ const text=info?'<div class="hw-summary">'+ic('circle-check',17)+'<span>'+h(shortProcess(selected.p.name))+' · '+heat(info.maxTemp)+' / '+(e.heatedBed===false?'unbeheizt':heat(info.maxBed))+'<small>Versatz der Modellmitte '+mm(info.error)+' · Spitze '+fmt(info.maxSpeed)+' mm/s</small></span></div>':''
  return '<table class="hw-table"><thead><tr><th>Vorlage</th><th>Schichten</th><th>Dauer</th><th>Masse</th></tr></thead><tbody>'+lines+'</tbody></table>'+text
 }
 export async function machineSheet(entry,choose){
@@ -102,7 +102,7 @@ export async function machineSheet(entry,choose){
   const problem=materialIssue(area,item(),bed)
   const temperatures=item().bedTemps[bed]
   const labels=[['Düse',item().temp],['Erste Schicht',item().initial],['Bett',temperatures?.[0]],['Bett am Anfang',temperatures?.[1]]]
-  message.innerHTML=problem?hint(problem,'triangle-alert','warn'):'<dl class="hw-temperatures">'+labels.map(([label,val])=>value(label,heat(val))).join('')+'</dl>'
+  message.innerHTML=problem?hint(problem,'triangle-alert','warn'):'<dl class="hw-temperatures">'+labels.map(([label,val])=>value(label,e.heatedBed===false&&label.startsWith('Bett')?'Aus · 0 °C':heat(val))).join('')+'</dl>'
   one.disabled=!!problem
   all.disabled=!!problem||e.processes.length<2
   rows=[]
@@ -124,7 +124,7 @@ export async function machineSheet(entry,choose){
    await api.cancel().catch(()=>{})
    if(!closed){
     lock(false)
-    view.innerHTML=rows.length?resultTable(rows,process):''
+    view.innerHTML=rows.length?resultTable(rows,process,e):''
    }
    return
   }
@@ -141,7 +141,7 @@ export async function machineSheet(entry,choose){
   try{
    for(let i=0;i<tests.length;i++){
     const p=tests[i]
-    view.innerHTML=(rows.length?resultTable(rows,process):'')+'<p class="hw-progress">'+ic('loader-circle',15)+'Berechne '+(i+1)+' von '+tests.length+' · '+h(shortProcess(p.name))+'</p>'
+    view.innerHTML=(rows.length?resultTable(rows,process,e):'')+'<p class="hw-progress">'+ic('loader-circle',15)+'Berechne '+(i+1)+' von '+tests.length+' · '+h(shortProcess(p.name))+'</p>'
     const job={id:e.id,process:p.name,machine,bed,tools:[{color:'#39B1B6',material,overrides:{}}],models:[cube.model]}
     try{
      const {stats,warnings}=await api.estimate(job)
@@ -152,7 +152,7 @@ export async function machineSheet(entry,choose){
      rows.push({p,error:err(error)})
     }
    }
-   view.innerHTML=resultTable(rows,process)
+   view.innerHTML=resultTable(rows,process,e)
   }finally{if(key===serial&&!closed)lock(false)}
  }
  one.onclick=()=>run(false).catch(e=>toast(err(e),'error'))

@@ -59,6 +59,7 @@ export class PartView{
   const fresh=!this.n
   const {u,v,n}=frame||{u:[1,0,0],v:[0,1,0],n:[0,0,1]}
   this.n=new T.Vector3(...n)
+  this.eye=frame?.eye?new T.Vector3(...frame.eye).normalize():null
   this.u=new T.Vector3(...u)
   this.v=new T.Vector3(...v)
   this.root.position.copy(this.center).negate()
@@ -86,7 +87,7 @@ export class PartView{
  }
  reset(front=false){
   if(!this.n)return
-  const direction=front?this.n.clone():this.n.clone().addScaledVector(this.u,.16).addScaledVector(this.v,this.n.z<.7?.30:-.53).normalize()
+  const direction=front?this.n.clone():this.eye?.clone()??this.n.clone().addScaledVector(this.u,.16).addScaledVector(this.v,this.n.z<.7?.30:-.53).normalize()
   const c=this.camera
   c.position.copy(direction).multiplyScalar(Math.min(8500,Math.max(120,this.fitLength*2.7)))
   if(!c.up.equals(this.v)){

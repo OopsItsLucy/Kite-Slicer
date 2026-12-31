@@ -13,6 +13,13 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
+## Measurement and recurring jobs
+
+- The [model library](docs/BIBLIOTHEK.md) stores parts, plates and projects on this computer. Reuse an assembly without giving the model access to a printer.
+- [Precision tools](docs/PRAEZISION.md) measure faces, cylinder axes and wall thickness. Inspect the remaining clearance between the actual polygons of two parts.
+- [Support-free holes](docs/BOHRUNGEN.md) compare a horizontal bore or a downward-facing counterbore with locally modified solid geometry. Compare actual sliced paths, including bridges and loose ends, before using a new plate.
+- The [material lab](docs/MATERIALLABOR.md) checks calibration series in generated toolpaths. Record physical observations before applying a result. [Multi-material checks](docs/MEHRFARBIG.md) compare extrusion and routing across tools. On supported IDEX copy and mirror profiles, assign the second spool to account for both parts.
+
 ## Print orientation, cutting and exchange
 
 - Compare the current orientation, a rotated copy and a split with the actual slicer. Review support paths, free spans, time and mass. Copy the chosen layout onto new plates.
@@ -38,7 +45,9 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 
 ## What has been tested
 
-The checked-in [compatibility matrix](compatibility.json) describes **1,235 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,221. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
+The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
+
+The extended Windows check covered 512 tool cases across 346 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. These counts describe the tests for the 0.13 preview.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 

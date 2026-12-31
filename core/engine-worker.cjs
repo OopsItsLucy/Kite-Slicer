@@ -63,6 +63,10 @@ async function request(method,data,progress){
    if(!parsed.layers.length||!parsed.stats.firstPrint)throw Error('Die Druckdatei enthält keine druckbaren Bahnen.')
    const {e,n,tools,processName}=ctx
    const warnings=[]
+   if(e.tandem){
+    if(parsed.stats.tandem!==e.tandem)throw Error('Mengen für zwei Druckköpfe nicht ermittelbar.')
+    warnings.push(require('./tandem.mjs').tandemNotice(e.tandem))
+   }
    if(packetError)warnings.push(packetError)
    if(e.v==='Custom')warnings.push('Eigene Maschine · Nullpunkt, Homing, Firmware und Startsequenz am Gerät prüfen.')
    if(e.keepOut?.length)warnings.push('Sperrflächen gelten für die extrudierten Bahnen. Auch Leerfahrten und Makros auf Hindernisse prüfen.')

@@ -1,4 +1,5 @@
 import {S,api,$,$$,h,ic,btn,field,hint,chip,opt,time,fmt,money,grams,numberInput,shortProcess,shortMat,call,modal,toast,err,saveSoon} from './base.mjs'
+import {tandemTools} from '../core/tandem.mjs'
 import {working,progress} from './tasks.mjs'
 import {fitsDevice} from '../core/machine.mjs'
 import {schedule,localStamp,windowMinute,orderEntries} from '../core/schedule.mjs'
@@ -13,9 +14,10 @@ function available(){
  }).filter(r=>r.count)
 }
 function columns(plan){
+ const slots=tandemTools(S.tools,S.meta.tandem,S.inventory.spools)
  return [
-  ['Platte','Name','Prozess','Beginn (lokal, geplant)','Ende (lokal, geplant)','Wartezeit [s]','Druckdauer [s]','Material [g]','Wechsel','Kosten','Notiz',...S.tools.map((v,i)=>'Platz '+(i+1)+' [g]')],
-  ...plan.rows.map(r=>[r.index,r.name,r.raw.process,localStamp(r.at),localStamp(r.end),Math.round(r.pause),r.stats.seconds,r.stats.total,r.stats.changes,+r.cost.toFixed(3),r.note,...S.tools.map((_,i)=>r.stats.grams[i]||0)])
+  ['Platte','Name','Prozess','Beginn (lokal, geplant)','Ende (lokal, geplant)','Wartezeit [s]','Druckdauer [s]','Material [g]','Wechsel','Kosten','Notiz',...slots.map((v,i)=>'Platz '+(i+1)+' [g]')],
+  ...plan.rows.map(r=>[r.index,r.name,r.raw.process,localStamp(r.at),localStamp(r.end),Math.round(r.pause),r.stats.seconds,r.stats.total,r.stats.changes,+r.cost.toFixed(3),r.note,...slots.map((_,i)=>r.stats.grams[i]||0)])
  ]
 }
 async function queue(plan,d){

@@ -264,7 +264,7 @@ function spoolDetail(id){
   (link?'<div class="mt">'+hint(link.device.name+' · '+link.label+' · '+(link.auto?'Automatisch erfassen':'Manuell'),'link-2','good')+'</div>':'')+
   (extras.length?'<div class="row wrap gap6 mt">'+extras.map(x=>tag(x)).join('')+'</div>':'')+
   (s.notes?'<p class="copy mt">'+h(s.notes)+'</p>':'')+
-  '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id):'')+'</div><hr><h3>Buchungen</h3>'+
+  '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id)+btn('materialLab','Materiallabor','flask-conical','small',id):'')+'</div><hr><h3>Buchungen</h3>'+
  '<div class="stock-entries">'+entries.slice(0,350).map(v=>{
   const j=v.job&&jobs.get(v.job)
   const measurement=v.method==='weight'&&v.observed!=null?(v.mode==='gross'?'Brutto '+fmt(v.observed,3)+' g − '+fmt(v.tare,3)+' g Tara':'Netto '+fmt(v.observed,3)+' g'):''

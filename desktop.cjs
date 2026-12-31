@@ -8,6 +8,7 @@ const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
 const {machineKey,fitsDevice}=require('./core/machine.mjs')
 const {PlateStore}=require('./core/plates.cjs')
 const {ReelStore}=require('./core/reels.cjs')
+const {Library}=require('./core/library.cjs')
 const {Desk}=require('./core/desk.cjs')
 const base=__dirname,mac=process.platform==='darwin',scheme='slicer',origin=scheme+'://studio'
 const covers=process.env.SLICER_COVERS||path.join(base,'covers')
@@ -29,6 +30,7 @@ if(process.env.SLICER_TEST_DIR)app.setPath('userData',path.resolve(process.env.S
 else if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'SlicerDesktop'))
 const home=app.getPath('userData')
 const reels=new ReelStore(home)
+const library=new Library(home)
 let desk
 const hiddenTest=Boolean(process.env.SLICER_TEST_DIR&&process.env.SLICER_HEADLESS==='1')
 const recentFile=path.join(home,'recent.json')
@@ -262,6 +264,7 @@ function registerIPC(){
  })
  expose('unlink',id=>hub.remove(id))
  expose('history',id=>hub.history(id))
+ expose('library',payload=>library.request(payload,{dialog,window:main}))
  expose('deviceFiles',args=>hub.files(args))
  expose('action',async({id,cmd})=>{
   const link=hub.link(id),d=hub.get(id)

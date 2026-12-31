@@ -5,6 +5,7 @@ import {registerProfiles} from './ui/profiles.mjs'
 import {registerPalette} from './ui/palette.mjs'
 import {registerTasks} from './ui/tasks.mjs'
 import {registerIO} from './ui/io.mjs'
+import {registerLibrary} from './ui/library.mjs'
 import {registerStamps} from './ui/stamp.mjs'
 import {registerShapes} from './ui/shapes.mjs'
 import {registerEditor} from './ui/editor.mjs'
@@ -12,6 +13,8 @@ import {registerRelief} from './ui/relief.mjs'
 import {registerNest} from './ui/nest.mjs'
 import {registerHeights} from './ui/heights.mjs'
 import {registerPaint} from './ui/paint.mjs'
+import {registerBores} from './ui/bores.mjs'
+import {registerPrecision} from './ui/precision.mjs'
 import {registerPreview} from './ui/preview.mjs'
 import {registerCalculator} from './ui/calculator.mjs'
 import {registerDevices} from './ui/devices.mjs'
@@ -25,8 +28,8 @@ import {registerProduction} from './ui/production.mjs'
 import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mjs'
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
- events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerPreview();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop()
+ events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
+ registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerPrecision();registerPreview();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop()
  registerCommands();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data

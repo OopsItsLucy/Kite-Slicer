@@ -1,3 +1,5 @@
+import {mateIssue,tandemNotice} from '../core/tandem.mjs'
+import {materialForSlot} from '../core/variant.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,opt,opts,toggle,hint,confirmFoot,submitBtn,numberInput,empty,color} from './base.mjs'
 import {bed,linkedDevice,edit,changed,record,putSetup,defaultSetup,meta,tower,shownSlots,groupOf,center,shift,ground,grouped,fit,select,process,snapshot,restore,activeProcess} from './document.mjs'
 import {modeLabels,theme,header,dock,footer,plates,repaint} from './shell.mjs'
@@ -210,7 +212,7 @@ export function material(num=1){
  const t=fresh?makeTool(S.tools):S.tools[n]
  if(!t)return
  if(!fresh){S.slot=n+1;call('materialsSection')}
- const e=S.meta,items=e.materials,area=bed(),numTools=S.tools.length+Number(fresh)
+ const e=S.meta,items=e.materials.map(m=>materialForSlot(m,n+1)),area=bed(),numTools=S.tools.length+Number(fresh)
  const issue=(mat,changes={})=>materialIssue(area,mat,S.setup.bed,changes,numTools)
  const profiles=(S.profiles.materials||[]).filter(f=>f.id===e.id)
  const pick=field('Materialprofil','<select name="material" id="material-choice">'+(profiles.length?'<optgroup label="Eigene Materialien">'+profiles.map(p=>opt('saved:'+p.uid,p.name,t.profile?'saved:'+t.profile:'')).join('')+'</optgroup>':'')+'<optgroup label="Materialvorlagen">'+items.map(x=>opt(x.name,shortMat(x.name)+' · '+x.temp+' °C'+(issue(x)?' · Prüfen':''),!t.profile?t.material:'')).join('')+'</optgroup></select>')
@@ -218,6 +220,7 @@ export function material(num=1){
  let body='<div class="row gap16"><div class="grow">'+pick+'</div><label class="field"><span>Farbe</span><input type="color" name="color" value="'+color(t.color)+'" aria-label="Filamentfarbe"></label></div>'+paletteHTML('color')+
  '<div class="mt">'+field('Spule für Planung und Kosten','<select name="spool"><option value="">Keine verknüpfte Spule</option>'+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.spool)).join('')+'</select>')+'</div><div id="mat-fields"></div>'+
  '<div class="line mt"><label class="toggle"><input type="checkbox" name="newprofile"><span></span><b>Als eigenes Material speichern</b></label><input style="width:44%" name="nickname" aria-label="Materialname" placeholder="Profilname" maxlength="70"></div>'
+ if(e.tandem)body+='<div class="mt">'+field('Spule am zweiten Druckkopf','<select name="twinSpool"><option value="">Keine verknüpfte Spule</option>'+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.twinSpool)).join('')+'</select>')+'</div><div class="mt">'+hint(tandemNotice(e.tandem))+'</div>'
  if(S.chosen.length)body+='<div class="mt"><label class="toggle"><input type="checkbox" name="use"><span></span><b>Ausgewählten Objekten zuweisen</b></label></div>'
  let selected,overrides={}
  const d=modal({title:'Filament '+(n+1),subtitle:displayPrinter(e)+' · '+plateLabel[S.setup.bed],icon:'spool',width:622,body,foot:'<div class="grow">'+(!fresh&&S.tools.length>1?btn('removeMaterial','Platz entfernen','minus','ghost red small',n+1):'')+'</div>'+confirmFoot(),submit:f=>{
@@ -230,7 +233,8 @@ export function material(num=1){
    if(el.value!==''&&(+el.dataset.base!==+el.value||Object.hasOwn(overrides,k)))o[k]=+el.value
   }
   if((o.fanMin??selected.fanMin)>(o.fanMax??selected.fanMax))throw Error('Lüfterminimum liegt über dem Maximum.')
-  const trouble=issue(selected,o)
+  const twinSpool=e.tandem?f.get('twinSpool'):null
+  const trouble=issue(selected,o)||mateIssue({spool:spool?.id,twinSpool},selected,list,S.setup.machine?.feed)
   if(trouble)throw Error(trouble)
   let profile=profiles.find(p=>'saved:'+p.uid===f.get('material'))?.uid
   const nextColor=String(f.get('color')).toUpperCase()
@@ -241,7 +245,7 @@ export function material(num=1){
    saveSoon()
   }
   edit('Filament ändern',()=>{
-   const tool={color:nextColor,material:selected.name,overrides:o,profile:profile||null,spool:spool?.id||null}
+   const tool={color:nextColor,material:selected.name,overrides:o,profile:profile||null,spool:spool?.id||null,...(twinSpool?{twinSpool}:{})}
    if(fresh)growChannels(n,tool);else S.tools[n]=tool
    if(f.has('use'))for(let m of S.chosen)if(m.role==='part')m.slot=n+1
   },'settings')
@@ -258,7 +262,7 @@ export function material(num=1){
    ['plate',plate,0,maxBed,'°C'],['firstPlate',firstPlate,0,maxBed,'°C'],['flow',item.flow,.7,1.3,'×'],
    ['fanMin',item.fanMin,0,100,'%'],['fanMax',item.fanMax,0,100,'%'],['density',item.density,.1,10,'g/cm³'],['price',item.price,0,9999,'€'],['pressure','',0,1,'']
   ]
-  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(relatedNames[k],numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'+'<div class="material-problem" aria-live="polite"></div>'
+  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+(item.variant&&e.nozzles.length>1?' · '+h(item.variant):'')+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(relatedNames[k],numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'+'<div class="material-problem" aria-live="polite"></div>'
   const validate=()=>{
    const edits=Object.fromEntries($$('#mat-fields input',d).filter(el=>el.value!=='').map(el=>[el.name,+el.value]))
    const message=issue(item,edits)||(!plate&&!item.beds.includes(S.setup.bed)&&!edits.plate?'Keine Betttemperatur für diese Platte hinterlegt. Material und Druckplatte abgleichen.':'')

@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib')
 const root=path.dirname(__dirname)
 const {imageSpecs}=require('./thumbnail.mjs')
+const {normalizeHeads,headDefaults}=require('./heads.mjs')
+const {filamentVariant,filamentValues}=require('./variant.mjs')
 const anycubic=require('./anycubic.cjs')
 const location=process.env.SLICER_DATA||path.join(root,'local')
 const read=(f,otherwise)=>fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'')):otherwise
@@ -15,6 +17,7 @@ const bedTypes={
  "Textured PEI Plate":"textured_plate", "High Temp Plate":"hot_plate", "Cool Plate":"cool_plate","Engineering Plate":"eng_plate", "Supertack Plate":"supertack_plate","Textured Cool Plate":"textured_cool_plate"
 }
 function beds(m,f,model){
+ if(model?.heatedBed===false)return ['Cool Plate']
  const arr=Object.entries(bedTypes).filter(([id,k])=>f[k+'_temp']!=null&&val(f[k+'_temp_initial_layer']??f[k+'_temp'])>0)
  const prefer=model?.default_bed_type||(m.support_multi_bed_types==='1'?'Textured PEI Plate':'High Temp Plate')
  arr.sort((a,b)=>Number(b[0]===prefer)-Number(a[0]===prefer))
@@ -91,7 +94,8 @@ function init({pack=packed,base=location}={}){
    const id=key+'/'+name,match=key+'/'+normalize(name)
    if(profiles.has(id)||keys.has(match))continue
    try{
-    let m=preset('machine',name),model=db.machine_model[m.printer_model],area=asPoints(m.printable_area),H=val(m.printable_height),nozzles=list(m.nozzle_diameter).map(Number)
+    const prepared=normalizeHeads(preset('machine',name))
+    const m=prepared.machine,model=db.machine_model[m.printer_model],area=asPoints(m.printable_area),H=val(m.printable_height),nozzles=list(m.nozzle_diameter).map(Number)
     if(!m.machine_start_gcode||!m.machine_end_gcode||!area.length||!H||!nozzles.every(d=>Number.isFinite(d)&&d>0)||!nozzles.length)throw Error('Unvollständige Maschine')
     const bounds=profileBounds(area)
     if(!(bounds.W>0&&bounds.D>0)||area.length<3)throw Error('Keine gültige Druckfläche')
@@ -144,10 +148,15 @@ function init({pack=packed,base=location}={}){
       Object.assign(e,info)
      }
     }
+    Object.assign(e,headDefaults(e,m))
     e.offsets=asPoints(m.extruder_offset)
     if(unsupported)e.block=unsupported
     else if(m.extruder_offset&&asPoints(m.extruder_offset).length!==String(m.extruder_offset).split(',').length)e.block='Düsenversatz ist kein Koordinatenpaar.'
-    profiles.set(id,{e,m,model,plist,flist,preset,saved})
+    const machinePreset=(type,id)=>{
+     const values=preset(type,id)
+     return type==='process'?prepared.process(values):values
+    }
+    profiles.set(id,{e,m,model,plist,flist,preset:machinePreset,saved})
     keys.set(match,id)
    }catch(error){ignored.push({id,reason:error.message})}
   }
@@ -169,12 +178,24 @@ function init({pack=packed,base=location}={}){
   const processes=plist.map(n=>{
    let q=preset('process',n),safe={name:n}
    for(let [k,v] of Object.entries(q))if(!/gcode|password|post_process|token|printer_select_mac|inherits|compatible_printers|setting_id/.test(k))safe[k]=v
+   if(e.cap>1)safe.enable_prime_tower=e.towerUnsupported?'0':'1'
    return safe
   })
-  const materials=flist.map(name=>{
-   let f=preset('filament',name)
+  function materialRecord(name,f){
    return {name,type:first(f.filament_type)||'Generic',vendor:first(f.filament_vendor)||'',density:val(f.filament_density,1.24),diameter:val(f.filament_diameter,1.75),temp:val(f.nozzle_temperature),initial:val(f.nozzle_temperature_initial_layer),low:val(f.nozzle_temperature_range_low),high:val(f.nozzle_temperature_range_high),
     flow:val(f.filament_flow_ratio,1),price:val(f.filament_cost),volumetric:val(f.filament_max_volumetric_speed),fanMin:val(f.fan_min_speed),fanMax:val(f.fan_max_speed),beds:beds(m,f,model),bedTemps:Object.fromEntries(Object.entries(bedTypes).map(([k,field])=>[k,[val(f[field+'_temp']),val(f[field+'_temp_initial_layer'])]]))}
+  }
+  const materials=flist.map(name=>{
+   const f=preset('filament',name)
+   function record(column){
+    return {...materialRecord(name,filamentValues(f,column.pick)),variant:column.name}
+   }
+   const first=filamentVariant(m,f),base=record(first)
+   for(let i=1;i<e.nozzles.length;i++){
+    const current=filamentVariant(m,f,i)
+    if(current.name!==first.name)(base.byNozzle??=[])[i]=record(current)
+   }
+   return base
   })
   return {...e,processes,materials,filaments:flist,flush:e.multi?saved.flush_volumes_matrix.split('|').map(Number):[],machineData:{clearanceRadius:Math.max(val(m.extruder_clearance_radius),val(m.extruder_clearance_max_radius)),clearanceRod:val(m.extruder_clearance_height_to_rod),clearanceLid:val(m.extruder_clearance_height_to_lid),retraction:val(m.retraction_length),retractSpeed:val(m.retraction_speed),returnSpeed:val(m.deretraction_speed),zHop:val(m.z_hop),maxXY:val(m.machine_max_speed_x),maxAccel:val(m.machine_max_acceleration_extruding),start:m.machine_start_gcode,end:m.machine_end_gcode,notes:m.printer_notes||'',nozzleType:m.nozzle_type||'',bedTypes}}
  }

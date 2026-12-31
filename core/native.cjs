@@ -7,6 +7,7 @@ const {addImages}=require('./thumbnail.mjs')
 const {packet}=require('./print-packet.cjs')
 const {towerFits,towerSize,towerPosition,bedCheck}=require('./bed.mjs')
 const {checkOutput}=require('./machine.mjs')
+const {verifyHeads}=require('./heads.mjs')
 const {parseMotion}=require('./motion.mjs')
 const win=process.platform==='win32'
 function binary(engine){
@@ -51,8 +52,10 @@ function runCLI(engine,dir,opts={}){
  })
 }
 function evaluate(code,ctx,job){
+ if(ctx.e.heatedBed===false&&/^\s*(?:N\d+\s*)?M(?:140|190)(?!\d)/im.test(code))throw Error('Unbeheiztes Bett. Unerwarteter Heizbettbefehl in der Druckdatei.')
  let {e}=ctx
  verifyTemperatures(code,thermalSteps(job,ctx))
+ verifyHeads(code,ctx)
  if(!code.includes('; printer_settings_id = '+e.machine)||!/^; *(LAYER_CHANGE|CHANGE_LAYER)/m.test(code)||!/^G[123] [^;\r\n]*\bE(?:\d|\.)/m.test(code))throw Error('Profilkennung, Schichten oder Extrusionswege fehlen.')
  if(e.multi&&!code.includes('; z_offset = '+e.offset))throw Error('Z-Offset konnte nicht bestätigt werden.')
  if(e.k1&&!/^START_PRINT\b/m.test(code))throw Error('K1-Startsequenz fehlt.')
@@ -119,7 +122,7 @@ async function slice(catalog,job,opts={}){
   }
   return out
  }catch(error){
-  if(error.overlap||/(?:prime|wipe) tower is (?:partially |completely )?outside the printable area/i.test(error.message))return relocate(error)
+  if(error.overlap||/(?:prime|wipe) tower is (?:(?:partially |completely )?outside the printable area|too close to an exclusion area)/i.test(error.message))return relocate(error)
   throw error
  }finally{
   if(!opts.keep)fs.rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:120})

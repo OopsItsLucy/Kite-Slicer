@@ -7,6 +7,7 @@
 @import url("/ui/stock.css");
 @import url("/ui/history.css");
 @import url("/ui/workshop.css");
+@import url("/ui/lab.css");
 @import url("/ui/guide.css");
 @import url("/ui/bearing.css");
 @import url("/ui/interchange.css");
@@ -14,12 +15,15 @@
 @import url("/ui/plan.css");
 @import url("/ui/machine.css");
 @import url("/ui/hardware.css");
+@import url("/ui/library.css");
 @import url("/ui/channels.css");
 @import url("/ui/transfers.css");
 @import url("/ui/watch.css");
 @import url("/ui/stamp.css");
 @import url("/ui/imprint.css");
 @import url("/ui/joint.css");
+@import url("/ui/bores.css");
+@import url("/ui/precision.css");
 @import url("/ui/nest.css");
 @import url("/ui/relief.css");
 @import url("/ui/device-shelf.css");

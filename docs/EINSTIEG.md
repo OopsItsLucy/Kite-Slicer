@@ -26,7 +26,7 @@ Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt a
 
 ## 4. Mehrfarbig drucken und Material sparen
 
-Über das Palettensymbol kannst du mehrere Plätze auf einmal einrichten. Für ausgewählte Profile sind mit passender Hardware bis zu 16 Farben möglich. Bewege einen Platz mit den Pfeilen, damit Markierungen und gespeicherte Spülmengen der Farbe folgen. Das verändert die physische Reihenfolge der Spulen am Gerät nicht.
+Über das Palettensymbol kannst du mehrere Plätze auf einmal einrichten. Für ausgewählte Profile sind mit passender Hardware bis zu 19 Farben möglich. Bewege einen Platz mit den Pfeilen, damit Markierungen und gespeicherte Spülmengen der Farbe folgen. Das verändert die physische Reihenfolge der Spulen am Gerät nicht.
 
 Öffne nach dem Slicen in der Vorbereitung **Filament → Spülmatrix**. Die Zeile gibt die bisherige Farbe und die Spalte die nächste Farbe an. Die Markierung am unteren Rand kennzeichnet in dieser Platte verwendete Übergänge. Beim Anpassen siehst du die rechnerische Änderung anhand der Wechselzahl. Der tatsächliche Gesamtverbrauch berücksichtigt weitere Faktoren wie Mindestmengen und Spülturm. Vergleiche dafür die neu geslicten Platten und teste das Ergebnis mit deinen Filamenten.
 
@@ -88,6 +88,15 @@ Das eingestellte Spiel bezieht sich auf die gesamte Breite. Ein runder Stift mit
 
 Unter **Drucker → Dateien** kannst du [gespeicherte Druckdateien ansehen](DRUCKERSPEICHER.md). Im Projektmenü findest du [3MF zum Teilen](MULTIPLATE.md). Für ein eigenes vollständig bearbeitbares Projekt ist das Slicer-Format vorgesehen.
 
-## 12. Privat und öffentlich trennen
+## 12. Mit eigenen Teilen arbeiten
+
+Öffne die Befehlssuche mit **Strg + K** oder **⌘ + K**. Mit **F1** erreichst du die Hilfe in der App.
+
+1. Über **Bibliothek** kannst du [wiederkehrende Bauteile](BIBLIOTHEK.md) sowie ganze Platten und Projekte ablegen und wieder einfügen.
+2. Wähle **Präzise messen** für [Abstände, Achsen und Wanddicken](PRAEZISION.md). Für ein Steckpaar kannst du den verbleibenden Abstand auch an den tatsächlichen Polygonkanten prüfen.
+3. Probiere **Bohrungsprobe öffnen**. [Bohrungen ohne Stützen](BOHRUNGEN.md) vergleicht die Bahnen des Originals mit einem geänderten Querschnitt. Prüfe immer, ob die neue Form noch zur Montage passt.
+4. Über **Materiallabor** legst du [Versuche für dein Filament](MATERIALLABOR.md) an. Bei mehreren Filamenten wählst du den zu prüfenden Platz. Kontrolliere anschließend die [Zuordnung der Druckköpfe und Spulen](MEHRFARBIG.md).
+
+## 13. Privat und öffentlich trennen
 
 Einstellungen, letzte Dateien, Materiallager und Aufträge liegen im lokalen App-Profil. Der Menüpunkt Datensicherung hilft beim Wechsel auf einen anderen Rechner. Eine Sicherung kann private Daten enthalten. Bewahre Druckdateien, Projekte, persönliche Programmpakete und Datensicherungen getrennt vom öffentlichen Quellcode auf.

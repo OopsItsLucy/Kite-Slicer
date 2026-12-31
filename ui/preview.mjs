@@ -1,3 +1,5 @@
+import {tandemTools,tandemNotice} from '../core/tandem.mjs'
+import {materialAt} from '../core/variant.mjs'
 import {illustrated} from './thumbnails.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,chip,readable,shortMat,shortProcess,run,use,emit,on,call,toast,saveSoon,color,err} from './base.mjs'
 import {bed,job,process,select,edit,checkPlate,hasTower,shownSlots,activeProcess} from './document.mjs'
@@ -40,9 +42,10 @@ async function calculate(plate){
  const request=await illustrated(job(plate))
  const s=await api.slice({...request,compact:true})
  s.tools=s.tools.map((v,i)=>{
-  const mat=S.meta.materials.find(t=>t.name===v.material)
-  return {...v,spool:S.tools[i]?.spool,price:mat?.price,density:mat?.density,type:mat?.type}
+  const mat=materialAt(S.meta,v.material,i+1)
+  return {...v,spool:S.tools[i]?.spool,twinSpool:S.tools[i]?.twinSpool,price:mat?.price,density:mat?.density,type:mat?.type}
  })
+ s.tools=tandemTools(s.tools,s.stats.tandem,S.inventory.spools)
  s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=S.profiles.machines?.find(x=>x.id===S.setup.preset)?.name||displayPrinter()
  s.warnings=[...new Set([...pre.filter(x=>!x.text.includes('Platz für den Spülturm')).map(x=>x.text),...s.warnings,...printLimits(s,plate)])]
  cache(plate,s)
@@ -61,6 +64,7 @@ async function readPaths(raw,check){
  if(!raw.tools?.length){
   raw.tools=Array.from({length:Math.min(64,Math.max(1,s.colors.length,s.grams.length,...s.used.map(v=>v+1)))},(_,i)=>({color:s.colors[i]||fallback[i%fallback.length],material:s.slots[i]||'Filament '+(i+1)}))
  }
+ if(raw.external&&s.tandem)raw.warnings.push(tandemNotice(s.tandem))
  if(raw.external&&s.badArcs)raw.warnings.push('Kreisbögen mit fehlenden Angaben wurden als Geraden dargestellt.')
  let sum=0
  for(let layer of m.layers){sum+=layer.seconds||0;layer.elapsed=sum}
@@ -174,7 +178,7 @@ function legend(){
  }else if(ui.color==='bearing'){
   rows=bearingLegend(p,ui)
  }else if(ui.color==='tool'){
-  rows=p.tools.map((t,i)=>s.used.includes(i)||s.grams[i]>0?item(i,t.color,(i+1)+' · '+shortMat(t.material),grams(s.grams[i]||0),ui.muted.has(i),true):'').join('')
+  rows=(s.tandem?p.tools.slice(0,1):p.tools).map((t,i)=>s.used.includes(i)||s.grams[i]>0?item(i,t.color,(i+1)+' · '+shortMat(t.material),grams(s.grams[i]||0),ui.muted.has(i),true):'').join('')
  }else{
   const [,label,unit]=modeBy(ui.color)
   const [lo,hi]=ui.ranges[ui.color]||rangeFor(s,ui.color)
@@ -199,6 +203,7 @@ function previewSidebar(){
   '<div class="line"><h3>Druckübersicht</h3>'+ib('printDetail','chart-no-axes-combined','Detaillierte Auswertung','','tiny')+'</div>'+
   '<div class="preview-info"><div class="preview-time"><small>Geschätzte Druckzeit</small><strong>'+time(s.seconds)+'</strong><span class="clip" data-tip="'+h(p.machine||s.printer||'')+'">'+h(p.external?p.name:(p.profile||'')+' · '+shortProcess(p.process))+'</span></div>'+
   '<div class="preview-metrics"><span><small>Filament</small><b>'+grams(s.total)+'</b></span><span><small>Schichten</small><b>'+fmt(p.layers.length,0)+'</b></span><button type="button"'+act('costDialog')+'><small>Kosten '+ic('pencil',11)+'</small><b>'+money(c.base)+'</b></button></div></div>'+
+  (s.tandem?'<p class="muted mt">'+h((s.tandem==='copy'?'Kopiermodus':'Spiegelmodus')+' · Gezeigt wird Kopf 1. Gewicht und Kosten gelten für beide Teile zusammen.')+'</p>':'')+
   timeExperience(p)+
   (warnings.length?'<button class="warning-link"'+act('printWarnings')+'>'+ic('triangle-alert',16)+h(warnings.length===1?'1 Hinweis zur Datei':warnings.length+' Hinweise zur Datei')+ic('chevron-right',15)+'</button>':'')+
   (items?'<div class="use-list">'+items+'</div>':'')+
@@ -439,7 +444,7 @@ function layerEvent(){
  const l=p.layers[ui.high]
  if(!l.z||l.z<.01)throw Error('Diese Höhe kann keine Aktion aufnehmen.')
  const existing=S.plate.events.find(ev=>S.preview.layers.findIndex(row=>row.z>=ev.z-.001)===ui.high)
- const used=shownSlots(S.models),slot=[...used][0],tool=S.tools[slot-1],mat=S.meta.materials.find(t=>t.name===tool?.material)
+ const used=shownSlots(S.models),slot=[...used][0],tool=S.tools[slot-1],mat=materialAt(S.meta,tool?.material,slot)
  const lim=thermalLimits(S.meta,mat)
  const allowTemp=lim.ok&&used.size===1&&ui.high>=2&&!S.plate.events.some(ev=>ev.type==='tool'&&ev!==existing)
  const choices=opt('pause','Pause',existing?.type)+(allowTemp?opt('temp','Düsentemperatur ändern',existing?.type):'')+(S.tools.length>1&&!S.plate.events.some(ev=>ev.type==='temp'&&ev!==existing)?S.tools.map((m,i)=>opt('tool'+(i+1),'Ab hier Platz '+(i+1)+' · '+shortMat(m.material),existing?.type==='tool'?'tool'+existing.tool:'')).join(''):'')

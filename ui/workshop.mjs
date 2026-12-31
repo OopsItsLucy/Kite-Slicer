@@ -4,8 +4,10 @@ import {displayPrinter} from './sidebar.mjs'
 import {navigate} from './shell.mjs'
 import {trials,suggestedTrial,generateTrial,flowResult} from '../core/calibration.mjs'
 import {thermalLimits} from '../core/temperature.mjs'
+import {materialAt} from '../core/variant.mjs'
 import {csv} from '../core/table.mjs'
 import {miniature} from './miniature.mjs'
+import {materialLabBody,registerMaterialLab,labNote} from './lab-controller.mjs'
 
 let tab='models',filter='Alle',slot=0
 const history=()=>S.profiles.measurements??=[]
@@ -13,9 +15,11 @@ const itemBy=id=>trials.find(x=>x.id===id)
 const templates=new Map()
 const tones=['#5fdfba','#7cbaef','#fbb069','#89adee','#f09060','#f3c266','#59d9ba','#829ffa','#ffa85d','#c89aec','#5ad5c4','#9ceac4']
 function context(n=slot){
- const printer=bed(),meta=S.meta,tools=S.tools,tool=tools[n-1]||tools[0],material=meta.materials.find(t=>t.name===tool.material)
+ const printer=bed(),tools=S.tools,tool=tools[n-1]||tools[0],index=tools.indexOf(tool)
+ const nozzle=S.meta.nozzles?.[index]??S.meta.nozzle
+ const meta=nozzle===S.meta.nozzle?S.meta:{...S.meta,nozzle},material=materialAt(meta,tool.material,index+1)
  const process=activeProcess().process
- return {printer,meta,tool,slot:tools.indexOf(tool)+1,tools,material,process}
+ return {printer,meta,tool,slot:index+1,tools,material,process}
 }
 function displayModel(result,tone,compact=false){
  let parts=result.parts.map((x,i)=>({points:x.points,color:result.id==='colors'?['#54d4ba','#ffc262','#86acff','#f77d8f'][i%4]:tone}))
@@ -43,7 +47,12 @@ function workshop(){
  slot=clamp(slot||S.slot,1,S.tools.length)
  const categories=['Alle',...new Set(trials.map(t=>t.group))]
  const logs=history(),available=trials.filter(t=>filter==='Alle'||t.group===filter)
- const pills='<div class="lab-tabs segment">'+[['models','Prüfkörper','box'],['journal','Messbuch','notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div>'
+ const pills='<div class="lab-tabs segment">'+[['models','Prüfkörper','box'],['material','Materiallabor','flask-conical'],['journal','Messbuch','notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div>'
+ if(tab==='material'){
+  const {subtitle,body}=materialLabBody()
+  $('#page').innerHTML='<div class="page-wrap workshop material-workshop"><div class="page-title"><div><h1>Werkstatt</h1><p>'+h(subtitle)+'</p></div>'+pills+'</div>'+body+'</div>'
+  return
+ }
  const choose='<div class="row">'+chip(context().tool.color,slot)+'<select data-f="trialSlot" aria-label="Filament für Tests">'+S.tools.map((v,i)=>opt(i+1,'Platz '+(i+1)+' · '+shortMat(v.material),slot)).join('')+'</select></div>'
  const controls=tab==='models'?'<div class="line lab-controls"><div class="row gap6">'+categories.map(key=>'<button type="button" class="lab-filter '+(key===filter?'on':'')+'"'+act('labFilter',key)+'>'+key+'</button>').join('')+'</div>'+choose+'</div>':'<div class="line lab-controls">'+choose+'<div class="row">'+btn('trialCSV','CSV exportieren','download','','','',!logs.length)+btn('trialEntry','Messung eintragen','plus','primary')+'</div></div>'
  const list=available.map(t=>{
@@ -146,7 +155,7 @@ function plateNote(){
  const p=S.plate,t=itemBy(p.calibration)
  modal({title:t?'Prüfplan · '+t.title:'Notiz zur Platte',subtitle:p.name,icon:'notebook-pen',
   body:field('Notiz','<textarea class="note-text" rows="4" name="note" maxlength="2300" placeholder="Maße, Material oder Hinweise …">'+h(p.note)+'</textarea>')+(t?'<p class="copy mt">'+h(t.read)+'</p>'+hint('Der Prüfplan beschreibt das ursprüngliche Modell. Nach Änderungen Einstellungen und Schichthöhen erneut kontrollieren.'):''),
-  foot:(t?btn('trialEntry','Messung eintragen','ruler','ghost',t.id)+'<span class="grow"></span>':'')+confirmFoot('Speichern'),submit:f=>{
+  foot:(t?btn('trialEntry','Messung eintragen','ruler','ghost',t.id)+'<span class="grow"></span>':labNote(p))+confirmFoot('Speichern'),submit:f=>{
    if(f.get('note')!==(p.note||''))edit('Notiz',()=>{p.note=f.get('note')},'process')
   }})
 }
@@ -191,7 +200,7 @@ function summarize(id,f,c){
 }
 function trialEntry(initial,b){
  const c=context(b?.closest('dialog')&&S.view==='prepare'?S.models.find(m=>m.role==='part')?.slot||S.slot:slot)
- let id=initial||S.plate.calibration||'custom'
+ let id=initial||(itemBy(S.plate.calibration)?S.plate.calibration:'custom')
  b?.closest('dialog')?.close()
  let d=modal({title:'Messung eintragen',subtitle:displayPrinter()+' · Platz '+c.slot+' · '+shortMat(c.tool.material),icon:'notebook-pen',width:575,body:field('Test','<select name="which">'+opt('custom','Eigene Messung',id)+trials.map(t=>opt(t.id,t.title,id)).join('')+'</select>')+'<div class="measure-content mt"></div>'+field('Notiz (optional)','<textarea class="note-text" name="note" rows="3" maxlength="1000" placeholder="Spule, Bedingungen, Oberfläche …"></textarea>')+'<div id="measure-preview" class="mt"></div>',foot:confirmFoot('Im Messbuch speichern'),submit:f=>{
   const log=summarize(id,f,c)
@@ -232,7 +241,7 @@ async function applyTrial(key,b){
  const t=S.tools[l.slot-1]
  const isMaterial=['flow','temp'].includes(type)
  if(isMaterial&&(t?.material!==l.material||l.spool&&l.spool!==t.spool))throw Error('Platz '+l.slot+' muss mit dem gemessenen Material belegt sein.')
- const lim=thermalLimits(S.meta,S.meta.materials.find(t=>t.name===l.material))
+ const lim=thermalLimits(S.meta,materialAt(S.meta,l.material,l.slot))
  const allowed={flow:[.7,1.3],temp:lim.ok?[lim.low,lim.high]:null,slope:[5,89],iron:[1,60]}[type]
  if(!allowed||v<allowed[0]||v>allowed[1]||type==='temp'&&!Number.isInteger(v))throw Error('Außerhalb des aktuellen Bereichs.')
  const label={flow:'Flussfaktor auf Platz '+l.slot+' auf '+fmt(v,3)+' setzen? Bestehende gespeicherte Materialprofile bleiben erhalten.',temp:'Düsentemperatur auf Platz '+l.slot+' auf '+fmt(v)+' °C setzen? Die Temperatur der ersten Schicht bleibt erhalten. Material- und Druckergrenzen prüfen.',iron:'Glätten für Deckflächen mit '+fmt(v)+' % Fluss im Projektprofil einschalten? Platten mit eigenem Prozess behalten ihre Werte.',slope:'Warnwinkel der Überhanganalyse auf '+fmt(v)+'° ab der Vertikalen einstellen? Die Stützparameter bleiben erhalten.'}[type]
@@ -250,9 +259,18 @@ async function trialCSV(){
  if(await api.saveFile({name:'Messbuch',format:'csv',data:csv([['Zeit','Test','Drucker','Düse','Prozess','Material','Platz','Temperatur','Schicht','Faktor','Ergebnis','Notiz','Messwerte'],...rows])}))toast('Messbuch gespeichert.')
 }
 export function registerWorkshop(){
+ registerMaterialLab({slot:()=>slot,active:()=>tab==='material',open:n=>{slot=n;tab='material'},render:workshop,createTrial})
  use({
   workshop,trial,plateNote,trialEntry,viewTrial,applyTrial,trialCSV,
-  labTab:v=>{tab=v;workshop()},
+  trialForSlot:async(id,n)=>{
+   if(!itemBy(id)||!Number.isInteger(n)||!S.tools[n-1])throw Error('Prüfkörper und Filamentplatz prüfen.')
+   if(S.working)throw Error('Vor dem Wechsel die laufende Berechnung abschließen.')
+   slot=n;tab='models'
+   if(S.view==='workshop')workshop()
+   else await navigate('workshop')
+   return trial(id)
+  },
+  labTab:v=>{if(v==='material')return call('materialLab');tab=v;workshop()},
   labFilter:v=>{filter=v;workshop()},
   dropTrial:async key=>{
    if(await ask('Messung löschen?','Der Eintrag wird aus dem Messbuch entfernt. Bereits übernommene Werte bleiben erhalten.','Löschen',true)){

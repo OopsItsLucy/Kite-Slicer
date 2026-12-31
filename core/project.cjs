@@ -127,7 +127,11 @@ function appendPlate(doc,sheet,index){
  }
  const plateId=index+1
  const metadata=exporting?tag('plater_name',name)+(geometryOnly?'':tag('bed_type',ctx.bed)+settings(sheet.plateOverrides)):''
- doc.plates.push('<plate>'+tag('plater_id',plateId)+metadata+instances.join('')+'</plate>')
+ // Native multi-head projects store the mode a second time on each plate.
+ // Without this the automatic assignment may silently choose a different feed.
+ const manual=!geometryOnly&&ctx.e.engine==='orca'&&ctx.e.nozzles.length>1&&ctx.a.filament_map_mode==='Manual'
+ const mapping=manual?tag('filament_map_mode','Manual')+tag('filament_maps',ctx.a.filament_map.join(' ')):''
+ doc.plates.push('<plate>'+tag('plater_id',plateId)+metadata+mapping+instances.join('')+'</plate>')
  if(geometryOnly)doc.manifest.push({id:plateId,name,origin,parts:partsMeta})
  else if(exporting)doc.manifest.push({
   id:plateId,name,origin,parts:partsMeta,events:plateEvents(job.events),tower:job.autoTower?null:readTower(job.tower),
@@ -153,7 +157,7 @@ function appendPlate(doc,sheet,index){
   if(data)doc.events.push('<plate><plate_info id="'+plateId+'"/>'+data+'<mode value="'+(n>1?'MultiAsSingle':'SingleExtruder')+'"/></plate>')
  }
 }
-const shareKeys=new Set(('printer_technology printer_model printer_variant printer_settings_id print_settings_id filament_settings_id filament_type filament_colour nozzle_diameter printable_area printable_height bed_exclude_area color_bed_exclude_area min_layer_height max_layer_height curr_bed_type single_extruder_multi_material filament_diameter filament_density filament_flow_ratio filament_max_volumetric_speed nozzle_temperature nozzle_temperature_initial_layer nozzle_temperature_range_low nozzle_temperature_range_high flush_volumes_matrix flush_volumes_vector enable_prime_tower wipe_tower_x wipe_tower_y').split(' '))
+const shareKeys=new Set(('printer_technology printer_model printer_variant printer_settings_id print_settings_id filament_settings_id filament_type filament_colour filament_self_index filament_extruder_variant filament_map filament_map_mode filament_map_2 nozzle_diameter printable_area printable_height bed_exclude_area color_bed_exclude_area min_layer_height max_layer_height curr_bed_type single_extruder_multi_material filament_diameter filament_density filament_flow_ratio filament_max_volumetric_speed nozzle_temperature nozzle_temperature_initial_layer nozzle_temperature_range_low nozzle_temperature_range_high flush_volumes_matrix flush_volumes_vector enable_prime_tower wipe_tower_x wipe_tower_y').split(' '))
 function sharedConfig(ctx,sheets){
  const {a,e,n}=ctx
  const {byKey}=options(e.engine)

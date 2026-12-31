@@ -3,6 +3,7 @@
 // hardware limitations are documented in docs/ANYCUBIC.md. Only constants and
 // checked-in macros are used. No settings from the network are evaluated.
 const {groups,names}=require('./anycubic-numbers.json')
+const legacy=require('./anycubic-legacy.cjs')
 const limits={
  Go:[260,110,1],
  '2':[260,110,1],'2 Pro':[260,110,1],'2 Neo':[260,110,1],'2 Plus':[260,90,1],'2 Max':[260,90,1],
@@ -11,7 +12,7 @@ const limits={
 }
 function features(model){
  const key=String(model||'').replace(/^Anycubic Kobra /,'')
- if(!Object.hasOwn(limits,key))return null
+ if(!Object.hasOwn(limits,key))return legacy.features(model)
  const [maxTemp,maxBed,cap]=limits[key]
  const system=cap===1?'':key==='X'?'ACE GEN 2':key==='4'||cap===16?'ACE 2 Pro':'ACE'
  const zone=key==='3'?{exclusion:[[0,0],[2.5,0],[2.5,255],[0,255],[0,255],[255,255],[255,252.5],[0,252.5],[255,255],[252.5,255],[252.5,0],[255,0],[0,0],[0,2.5],[255,2.5],[255,0]]}:{}
@@ -160,5 +161,6 @@ function addProfiles(db){
    machine.default_filament_profile=[pla]
   }
  }
+ legacy.addProfiles(db)
 }
 module.exports={addProfiles,features}

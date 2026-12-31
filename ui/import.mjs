@@ -1,3 +1,4 @@
+import {materialAt} from '../core/variant.mjs'
 import {normalizePreset} from '../core/options.mjs'
 import {planPalette,applyTargets,translateCollection} from './palette.mjs'
 import {choosePacket,importProcess,scaleLocal} from './interchange.mjs'
@@ -205,8 +206,8 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  const e=await meta(id)
  let issues=present?setupAllowed(e,doc.setup):['Druckerprofil']
  if(exchange){
-  for(const tool of doc.setup.tools){
-   const material=e.materials.find(t=>t.name===tool.material)
+  for(const [i,tool] of doc.setup.tools.entries()){
+   const material=materialAt(e,tool.material,i+1)
    const limits=materialOptions(e.machineData.bedTypes[doc.setup.bed],material?.low||140,material?.high||320)
    for(const [key,value] of Object.entries(tool.overrides||{})){
     const rule=Object.hasOwn(limits,key)&&limits[key]

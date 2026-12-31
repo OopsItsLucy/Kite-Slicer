@@ -7,6 +7,7 @@ import {ripple} from '../core/shapes.mjs'
 import {readMask,flipPaint} from '../core/annotations.mjs'
 import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
 import {placementVerified} from '../core/nest-proof.mjs'
+import {mateIssue} from '../core/tandem.mjs'
 import {k1TowerProfile,towerUse} from '../core/tower-clearance.mjs'
 
 const RAD=Math.PI/180
@@ -98,7 +99,7 @@ export function putSetup(e,values={}){
  if(values.process&&e.processes.some(x=>x.name===values.process))setup.process=values.process
  if(values.bed&&Object.hasOwn(e.machineData.bedTypes,values.bed))setup.bed=values.bed
  if(values.tools?.length){
-  setup.tools=values.tools.slice(0,e.cap).map((t,i)=>({color:color(t.color,e.colors[i]||'#7b88dd'),material:e.filaments.includes(t.material)?t.material:e.fil,overrides:clone(t.overrides||{}),profile:t.profile||null,spool:t.spool||null}))
+  setup.tools=values.tools.slice(0,e.cap).map((t,i)=>({color:color(t.color,e.colors[i]||'#7b88dd'),material:e.filaments.includes(t.material)?t.material:e.fil,overrides:clone(t.overrides||{}),profile:t.profile||null,spool:t.spool||null,...(e.tandem&&t.twinSpool?{twinSpool:t.twinSpool}:{})}))
   setup.matrix=values.matrix?.length===setup.tools.length**2?clone(values.matrix):null
  }
  const r=normalizePreset(values.settings,e,setup.tools.length)
@@ -395,6 +396,12 @@ export function checkPlate(plate=S.plate){
  if(e.keepOut?.length)warn('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')
  const active=process(plate)
  if(active.make_overhang_printable==='1')warn('Geometrie kann sich an Überhängen ändern.')
+ if(e.tandem){
+  const t=S.tools[0],issue=mateIssue(t,S.meta.materials.find(m=>m.name===t.material),S.inventory.spools||[],S.setup.machine?.feed)
+  if(issue)warn(issue,'block')
+ }
+ if(e.towerUnsupported&&S.tools.length>1&&active.enable_prime_tower==='1')warn('Für diesen Drucker den Spülturm deaktivieren.','block')
+ if(e.requiresTower&&S.tools.length>1&&active.enable_prime_tower==='0'&&towerUse(models,active,plate.events).slots.length>1)warn('Bei mehreren Einzügen braucht diese Düse einen Spülturm.','block')
  const purge=models.filter(m=>m.settings?.flush_into_objects==='1')
  if(purge.length){
   if(active.enable_prime_tower==='0'||S.tools.length<2)warn('Für Spülobjekte sind ein Spülturm und mehrere Filamente erforderlich.','block')

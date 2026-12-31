@@ -1,3 +1,4 @@
+import {materialAt} from './variant.mjs'
 // Machine data may also arrive through a portable project. Only typed fields
 // can reach the native process. There is deliberately no field for scripts.
 import {customBed,bedCheck,planBed} from './bed.mjs'
@@ -131,6 +132,20 @@ export function applyLimits(obj,e){
  for(let field of accelFields)clamp(field,limits.acceleration)
  clamp('travel_speed',limits.travelSpeed)
  clamp('initial_layer_travel_speed',limits.travelSpeed)
+ if(e.legacyNote){
+  // In these profiles travel_speed_z = 0 would inherit the faster XY rate.
+  const axisLimit=(limitName,keys,replaceZero)=>{
+   const max=+first(obj[limitName])
+   if(!(max>0&&Number.isFinite(max)))return
+   for(const key of keys){
+    if(obj[key]==null)continue
+    const adjust=v=>Number.isFinite(+v)&&(+v>max||replaceZero&&+v<=0)?String(max):v
+    obj[key]=Array.isArray(obj[key])?obj[key].map(adjust):adjust(obj[key])
+   }
+  }
+  axisLimit('machine_max_speed_z',['travel_speed_z'],true)
+  axisLimit('machine_max_speed_e',['retraction_speed','deretraction_speed','filament_retraction_speed','filament_deretraction_speed'],false)
+ }
  for(let field of ['machine_max_acceleration_x','machine_max_acceleration_y','machine_max_acceleration_travel','machine_max_acceleration_extruding'])reduce(obj,field,limits.acceleration)
  for(let field of ['machine_max_speed_x','machine_max_speed_y'])reduce(obj,field,limits.travelSpeed)
  if(limits.flow&&Array.isArray(obj.filament_max_volumetric_speed))obj.filament_max_volumetric_speed=obj.filament_max_volumetric_speed.map(v=>String(Math.min(parseFloat(v)||limits.flow,limits.flow)))
@@ -142,6 +157,7 @@ export function checkTemperature(e,out,bedField){
 }
 export function checkOutput(e,s){
  const v=e.operation||{}
+ if(e.heatedBed===false&&s.maxBed>0)throw Error('Eine Heizbettanforderung passt nicht zum unbeheizten Druckbett.')
  if(v.maxTemp&&s.maxTemp>v.maxTemp||v.maxBed!=null&&s.maxBed>v.maxBed)throw Error('Die erzeugte Datei überschreitet eine Temperaturgrenze.')
  if(v.printSpeed&&s.maxSpeed>v.printSpeed+.05)throw Error('Mindestens eine Druckbahn überschreitet das eingestellte Drucktempo. Werte für Modifikatoren und Sonderbahnen prüfen.')
  if(v.travelSpeed&&s.maxTravel>v.travelSpeed+.05)throw Error('Eine Leerfahrt überschreitet das eingestellte Fahrtempo.')
@@ -182,8 +198,8 @@ export function materialOptions(plate,low,high){
   fanMin:['fan_min_speed',0,100],fanMax:['fan_max_speed',0,100],density:['filament_density',.1,10],price:['filament_cost',0,9999],pressure:['pressure_advance',0,1]
  }
 }
-function cardTool(e,bed,{material,color,overrides}){
- const f=e.materials.find(t=>t.name===material)
+function cardTool(e,bed,{material,color,overrides},slot){
+ const f=materialAt(e,material,slot)
  if(!f)throw Error('Das Materialprofil gehört nicht zu diesem Drucker.')
  const allowed=materialOptions(e.machineData.bedTypes[bed],f.low||140,f.high||320)
  const values={}
@@ -200,7 +216,7 @@ export function machineCard(e,name,setup){
  const allowed=normalizeMachine(e,s.machine)
  const v=normalizePreset(s.settings,e,s.tools.length)
  if(v.ignored.length)throw Error('Prozessoptionen passen nicht zur Druckervorlage.')
- const tools=s.tools.map(t=>cardTool(e,s.bed,t))
+ const tools=s.tools.map((t,i)=>cardTool(e,s.bed,t,i+1))
  if(!tools.length||tools.length>e.cap||setup.tools.length>e.cap)throw Error('Die Anzahl der Filamentplätze passt nicht zu diesem Drucker.')
  if(!Object.hasOwn(e.machineData.bedTypes,s.bed)||!e.processes.some(x=>x.name===s.process))throw Error('Druckplatte oder Druckprozess nicht verfügbar.')
  if(setup.matrix?.length&&!s.matrix)throw Error('Ungültige Spülmatrix.')

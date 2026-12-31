@@ -35,7 +35,7 @@ export function safeFields(o={}){
 }
 export function readSetup(s){
  if(!s||typeof s.id!=='string')throw Error('Druckerprofil fehlt.')
- let tools=(s.tools||[]).slice(0,32).map(t=>({material:str(t.material),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#769afb',overrides:safeFields(t.overrides),profile:str(t.profile),spool:str(t.spool)}))
+ let tools=(s.tools||[]).slice(0,32).map(t=>({material:str(t.material),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#769afb',overrides:safeFields(t.overrides),profile:str(t.profile),spool:str(t.spool),...(t.twinSpool?{twinSpool:str(t.twinSpool)}:{})}))
  const m=safeFields(s.machine)
  if(s.machine?.size)m.size=safeFields(s.machine.size)
  if(s.machine?.operation)m.operation=safeFields(s.machine.operation)

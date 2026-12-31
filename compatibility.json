@@ -1,184 +1,4 @@
 {
-  "Anycubic/Anycubic Kobra Plus 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.47
-  },
-  "Anycubic/Anycubic Kobra Max 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.47
-  },
-  "Anycubic/Anycubic Vyper 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.62
-  },
-  "BBL/Bambu Lab A1 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.46
-  },
-  "BBL/Bambu Lab A1 mini 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.46
-  },
-  "BBL/Bambu Lab A2L 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.39
-  },
-  "BBL/Bambu Lab H2S 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.45
-  },
-  "BBL/Bambu Lab P1P 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.49
-  },
-  "BBL/Bambu Lab P1S 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.49
-  },
-  "BBL/Bambu Lab P2S 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.39
-  },
-  "BBL/Bambu Lab X1 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.72
-  },
-  "BBL/Bambu Lab X1 Carbon 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.72
-  },
-  "BBL/Bambu Lab X1E 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.72
-  },
-  "MagicMaker/MM BoneKing 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 79,
-    "g": 0.54
-  },
-  "MagicMaker/MM hj SK 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 79,
-    "g": 0.54
-  },
-  "MagicMaker/MM hqs hj 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 78,
-    "g": 0.55
-  },
-  "MagicMaker/MM hqs SF 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 79,
-    "g": 0.54
-  },
-  "MagicMaker/MM slb 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 79,
-    "g": 0.52
-  },
-  "Prusa/Prusa MINIIS 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.52
-  },
-  "Prusa/Prusa MK4 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.49
-  },
-  "Qidi/Qidi Q1 Pro 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.43
-  },
-  "Snapmaker/Snapmaker A250 (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.42
-  },
-  "Snapmaker/Snapmaker A250 BKit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.42
-  },
-  "Snapmaker/Snapmaker A250 QS+B Kit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.42
-  },
-  "Snapmaker/Snapmaker A250 QSKit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.42
-  },
-  "Snapmaker/Snapmaker A350 (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.43
-  },
-  "Snapmaker/Snapmaker A350 BKit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.43
-  },
-  "Snapmaker/Snapmaker A350 QS+B Kit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.43
-  },
-  "Snapmaker/Snapmaker A350 QSKit (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.43
-  },
-  "Wanhao/Wanhao D12-300 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 53,
-    "g": 0.55
-  },
   "Afinia/Afinia H+1(HS) 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -203,6 +23,12 @@
     "layers": 40,
     "g": 0.46
   },
+  "Anycubic/Anycubic 4Max 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
   "Anycubic/Anycubic 4Max Pro 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -220,6 +46,12 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.42
+  },
+  "Anycubic/Anycubic i3 Mega 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
   },
   "Anycubic/Anycubic i3 Mega S 0.4 nozzle": {
     "pass": true,
@@ -263,23 +95,17 @@
     "layers": 49,
     "g": 0.46
   },
-  "Anycubic/Anycubic Kobra 3 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 50,
-    "g": 0.41
-  },
   "Anycubic/Anycubic Kobra 3 Max 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.36
   },
-  "Anycubic/Anycubic Kobra 3 Max V2 0.4 nozzle": {
+  "Anycubic/Anycubic Kobra 3 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 40,
-    "g": 0.38
+    "layers": 50,
+    "g": 0.41
   },
   "Anycubic/Anycubic Kobra 3 V2 0.4 nozzle": {
     "pass": true,
@@ -287,11 +113,41 @@
     "layers": 40,
     "g": 0.39
   },
+  "Anycubic/Anycubic Kobra 3 Max V2 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.38
+  },
+  "Anycubic/Anycubic Kobra 4 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.39
+  },
+  "Anycubic/Anycubic Kobra Go 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.4
+  },
+  "Anycubic/Anycubic Kobra Max 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.47
+  },
   "Anycubic/Anycubic Kobra Neo 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.52
+  },
+  "Anycubic/Anycubic Kobra Plus 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.47
   },
   "Anycubic/Anycubic Kobra S1 0.4 nozzle": {
     "pass": true,
@@ -311,11 +167,59 @@
     "layers": 40,
     "g": 0.38
   },
+  "Anycubic/Anycubic Kossel Linear Plus 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "Anycubic/Anycubic Kossel Pulley (Linear) 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "Anycubic/Anycubic Mega Pro 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "Anycubic/Anycubic Mega SE 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "Anycubic/Anycubic Mega X 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "Anycubic/Anycubic Mega Zero 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.46
+  },
+  "Anycubic/Anycubic Mega Zero 2.0 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
   "Anycubic/Anycubic Predator 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.53
+  },
+  "Anycubic/Anycubic Vyper 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.62
   },
   "Artillery/Artillery Genius 0.4 nozzle": {
     "pass": true,
@@ -377,6 +281,24 @@
     "layers": 40,
     "g": 0.67
   },
+  "BBL/Bambu Lab A1 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.46
+  },
+  "BBL/Bambu Lab A1 mini 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.46
+  },
+  "BBL/Bambu Lab A2L 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.39
+  },
   "BBL/Bambu Lab H2C 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -394,6 +316,48 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.42
+  },
+  "BBL/Bambu Lab H2S 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.45
+  },
+  "BBL/Bambu Lab P1P 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.49
+  },
+  "BBL/Bambu Lab P1S 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.49
+  },
+  "BBL/Bambu Lab P2S 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.39
+  },
+  "BBL/Bambu Lab X1 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.72
+  },
+  "BBL/Bambu Lab X1 Carbon 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.72
+  },
+  "BBL/Bambu Lab X1E 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.72
   },
   "BBL/Bambu Lab X2D 0.4 nozzle": {
     "pass": true,
@@ -527,17 +491,17 @@
     "layers": 40,
     "g": 0.51
   },
-  "Creality/Creality CR-10 0.4 nozzle": {
-    "pass": true,
-    "engine": "cp",
-    "layers": 40,
-    "g": 0.52
-  },
   "Creality/Creality CR-6 SE 0.4 nozzle": {
     "pass": true,
     "engine": "cp",
     "layers": 40,
     "g": 0.51
+  },
+  "Creality/Creality CR-10 0.4 nozzle": {
+    "pass": true,
+    "engine": "cp",
+    "layers": 40,
+    "g": 0.52
   },
   "Creality/Creality CR-10 Max 0.4 nozzle": {
     "pass": true,
@@ -647,17 +611,17 @@
     "layers": 40,
     "g": 0.44
   },
-  "Creality/Creality Ender-3 S1 Sonic 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.46
-  },
   "Creality/Creality Ender-3 S1 Pro 0.4 nozzle": {
     "pass": true,
     "engine": "cp",
     "layers": 40,
     "g": 0.44
+  },
+  "Creality/Creality Ender-3 S1 Sonic 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.46
   },
   "Creality/Creality Ender-3 V2 Neo 0.4 nozzle": {
     "pass": true,
@@ -923,23 +887,17 @@
     "layers": 40,
     "g": 0.45
   },
-  "Creality/Creality Sonic_Ender-5 S1 0.4 nozzle": {
-    "pass": true,
-    "engine": "cp",
-    "layers": 40,
-    "g": 0.45
-  },
   "Creality/Creality SPARKX i7 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.43
   },
-  "Creality/Creality Z2 0.4 nozzle": {
+  "Creality/Creality Sonic_Ender-5 S1 0.4 nozzle": {
     "pass": true,
     "engine": "cp",
     "layers": 40,
-    "g": 0.44
+    "g": 0.45
   },
   "Creality/SPARKX i7 0.4 nozzle": {
     "pass": true,
@@ -947,7 +905,7 @@
     "layers": 40,
     "g": 0.43
   },
-  "Creality/SPARKX i8 0.4 nozzle": {
+  "Creality/Creality Z2 0.4 nozzle": {
     "pass": true,
     "engine": "cp",
     "layers": 40,
@@ -958,6 +916,12 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.39
+  },
+  "Creality/SPARKX i8 0.4 nozzle": {
+    "pass": true,
+    "engine": "cp",
+    "layers": 40,
+    "g": 0.44
   },
   "Cubicon/Cubicon xCeler-Mini 0.4 nozzle": {
     "pass": true,
@@ -971,11 +935,6 @@
     "layers": 40,
     "g": 0.39
   },
-  "Custom/MyBeltPrinter 0.4 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
-  },
   "Custom/MyKlipper 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -986,7 +945,7 @@
     "pass": true,
     "engine": "orca",
     "layers": 40,
-    "g": 0.62
+    "g": 0.44
   },
   "Custom/MyRepetier 0.4 nozzle": {
     "pass": true,
@@ -998,7 +957,7 @@
     "pass": true,
     "engine": "orca",
     "layers": 40,
-    "g": 0.51
+    "g": 0.44
   },
   "Custom/MyToolChanger 0.4 nozzle": {
     "pass": true,
@@ -1210,11 +1169,6 @@
     "layers": 40,
     "g": 0.43
   },
-  "Flashforge/Flashforge Guider 2s 0.4 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Düsenversatz ist kein Koordinatenpaar."
-  },
   "Flashforge/Flashforge Guider 3 Ultra 0.4 Nozzle": {
     "pass": true,
     "engine": "orca",
@@ -1257,17 +1211,17 @@
     "layers": 40,
     "g": 0.55
   },
-  "FLSun/FLSun S1 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.49
-  },
   "FLSun/FLSun Super Racer 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.56
+  },
+  "FLSun/FLSun S1 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.49
   },
   "FLSun/FLSun T1 0.4 nozzle": {
     "pass": true,
@@ -1353,13 +1307,13 @@
     "layers": 40,
     "g": 0.6
   },
-  "Geeetech/Geeetech A20 T 0.4 nozzle": {
+  "Geeetech/Geeetech A30 M 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.6
   },
-  "Geeetech/Geeetech A30 M 0.4 nozzle": {
+  "Geeetech/Geeetech A20 T 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
@@ -1442,11 +1396,6 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.62
-  },
-  "IdeaFormer/IdeaFormer IR3 V2 0.4 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
   },
   "InfiMech/InfiMech EX 0.4 nozzle": {
     "pass": true,
@@ -1550,6 +1499,36 @@
     "layers": 40,
     "g": 0.44
   },
+  "MagicMaker/MM BoneKing 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 79,
+    "g": 0.54
+  },
+  "MagicMaker/MM hj SK 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 79,
+    "g": 0.54
+  },
+  "MagicMaker/MM hqs hj 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 78,
+    "g": 0.55
+  },
+  "MagicMaker/MM hqs SF 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 79,
+    "g": 0.54
+  },
+  "MagicMaker/MM slb 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 79,
+    "g": 0.52
+  },
   "Mellow/M1 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -1640,11 +1619,6 @@
     "layers": 40,
     "g": 0.5
   },
-  "Printcepts/BabyBelt Pro 0.4 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
-  },
   "Prusa/Prusa CORE One 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -1693,6 +1667,12 @@
     "layers": 40,
     "g": 0.49
   },
+  "Prusa/Prusa MINIIS 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.52
+  },
   "Prusa/Prusa MK3.5 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -1704,6 +1684,12 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.47
+  },
+  "Prusa/Prusa MK4 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.49
   },
   "Prusa/Prusa MK4 MMU3 0.4 nozzle": {
     "pass": true,
@@ -1752,6 +1738,12 @@
     "engine": "orca",
     "layers": 40,
     "g": 0.46
+  },
+  "Qidi/Qidi Q1 Pro 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.43
   },
   "Qidi/Qidi Q2 0.4 nozzle": {
     "pass": true,
@@ -1937,13 +1929,13 @@
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 MIRROR MODE 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 0.4 nozzle": {
     "pass": true,
@@ -1955,13 +1947,13 @@
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 MIRROR MODE 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 0.4 nozzle": {
     "pass": true,
@@ -1973,13 +1965,13 @@
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 MIRROR MODE 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 39,
-    "g": 0.49
+    "g": 0.98
   },
   "Ratrig/RatRig V-Minion 0.4 nozzle": {
     "pass": true,
@@ -2083,6 +2075,18 @@
     "layers": 40,
     "g": 0.56
   },
+  "Snapmaker/Snapmaker A250 (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.42
+  },
+  "Snapmaker/Snapmaker A250 BKit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.42
+  },
   "Snapmaker/Snapmaker A250 Dual (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
@@ -2107,6 +2111,30 @@
     "layers": 50,
     "g": 0.42
   },
+  "Snapmaker/Snapmaker A250 QS+B Kit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.42
+  },
+  "Snapmaker/Snapmaker A250 QSKit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.42
+  },
+  "Snapmaker/Snapmaker A350 (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.43
+  },
+  "Snapmaker/Snapmaker A350 BKit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.43
+  },
   "Snapmaker/Snapmaker A350 Dual (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
@@ -2126,6 +2154,18 @@
     "g": 0.43
   },
   "Snapmaker/Snapmaker A350 Dual QSKit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.43
+  },
+  "Snapmaker/Snapmaker A350 QS+B Kit (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 50,
+    "g": 0.43
+  },
+  "Snapmaker/Snapmaker A350 QSKit (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
     "layers": 50,
@@ -2363,19 +2403,19 @@
     "pass": true,
     "engine": "orca",
     "layers": 53,
-    "g": 0.49
-  },
-  "Volumic/EXO42 IDRE MIRROR MODE (0.4 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 53,
-    "g": 0.49
+    "g": 0.98
   },
   "Volumic/EXO42 Performance (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
     "layers": 53,
     "g": 0.49
+  },
+  "Volumic/EXO42 IDRE MIRROR MODE (0.4 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 53,
+    "g": 0.98
   },
   "Volumic/EXO42 Stage 2 (0.4 nozzle)": {
     "pass": true,
@@ -2393,13 +2433,13 @@
     "pass": true,
     "engine": "orca",
     "layers": 53,
-    "g": 0.49
+    "g": 0.98
   },
   "Volumic/EXO65 IDRE MIRROR MODE (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
     "layers": 53,
-    "g": 0.49
+    "g": 0.98
   },
   "Volumic/EXO65 Performance (0.4 nozzle)": {
     "pass": true,
@@ -2423,13 +2463,13 @@
     "pass": true,
     "engine": "orca",
     "layers": 53,
-    "g": 0.49
+    "g": 0.98
   },
   "Volumic/SH65 IDRE MIRROR MODE (0.4 nozzle)": {
     "pass": true,
     "engine": "orca",
     "layers": 53,
-    "g": 0.49
+    "g": 0.98
   },
   "Volumic/SH65 Performance (0.4 nozzle)": {
     "pass": true,
@@ -2635,6 +2675,12 @@
     "layers": 40,
     "g": 0.43
   },
+  "Wanhao/Wanhao D12-300 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 53,
+    "g": 0.55
+  },
   "Wanhao France/D12 230 PRO M2 DIRECT 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
@@ -2767,25 +2813,25 @@
     "layers": 40,
     "g": 0.38
   },
-  "WonderMaker/WonderMaker ZR Ultra S 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.38
-  },
   "Z-Bolt/Z-Bolt S300 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.6
   },
-  "Z-Bolt/Z-Bolt S300 Dual 0.4 nozzle": {
+  "WonderMaker/WonderMaker ZR Ultra S 0.4 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.38
+  },
+  "Z-Bolt/Z-Bolt S400 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.6
   },
-  "Z-Bolt/Z-Bolt S400 0.4 nozzle": {
+  "Z-Bolt/Z-Bolt S300 Dual 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
@@ -2845,17 +2891,17 @@
     "layers": 27,
     "g": 0.52
   },
-  "Anker/Anker M5 0.25 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 80,
-    "g": 0.38
-  },
   "Anker/Anker M5 All-Metal 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 80,
     "g": 0.35
+  },
+  "Anker/Anker M5 0.25 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 80,
+    "g": 0.38
   },
   "Anker/Anker M5 All-Metal 0.6 nozzle": {
     "pass": true,
@@ -2905,17 +2951,17 @@
     "layers": 20,
     "g": 0.66
   },
-  "Anycubic/Anycubic Kobra 3 Max 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.43
-  },
   "Anycubic/Anycubic Kobra 3 Max 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
     "g": 0.49
+  },
+  "Anycubic/Anycubic Kobra 3 Max 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.43
   },
   "Anycubic/Anycubic Kobra 3 Max V2 0.6 nozzle": {
     "pass": true,
@@ -2941,17 +2987,53 @@
     "layers": 80,
     "g": 0.38
   },
+  "Anycubic/Anycubic Kobra 3 V2 0.8 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 20,
+    "g": 0.66
+  },
   "Anycubic/Anycubic Kobra 3 V2 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.57
   },
-  "Anycubic/Anycubic Kobra 3 V2 0.8 nozzle": {
+  "Anycubic/Anycubic Kobra 4 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.42
+  },
+  "Anycubic/Anycubic Kobra 4 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
-    "g": 0.66
+    "g": 0.5
+  },
+  "Anycubic/Anycubic Kobra S1 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.41
+  },
+  "Anycubic/Anycubic Kobra 4 0.25 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 66,
+    "g": 0.4
+  },
+  "Anycubic/Anycubic Kobra S1 0.8 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 20,
+    "g": 0.5
+  },
+  "Anycubic/Anycubic Kobra S1 0.25 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 66,
+    "g": 0.4
   },
   "Anycubic/Anycubic Kobra S1 Max 0.6 nozzle": {
     "pass": true,
@@ -2965,11 +3047,29 @@
     "layers": 20,
     "g": 0.58
   },
+  "Anycubic/Anycubic Kobra X 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.42
+  },
   "Anycubic/Anycubic Kobra S1 Max 0.25 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 99,
     "g": 0.43
+  },
+  "Anycubic/Anycubic Kobra X 0.8 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 20,
+    "g": 0.5
+  },
+  "Anycubic/Anycubic Kobra X 0.25 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 66,
+    "g": 0.4
   },
   "Artillery/Artillery M1 Pro 0.2 nozzle": {
     "pass": true,
@@ -3043,17 +3143,17 @@
     "layers": 20,
     "g": 0.56
   },
-  "BBL/Bambu Lab H2C 0.2 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 80,
-    "g": 0.39
-  },
   "BBL/Bambu Lab H2C 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.53
+  },
+  "BBL/Bambu Lab H2C 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 80,
+    "g": 0.39
   },
   "BBL/Bambu Lab H2C 0.8 nozzle": {
     "pass": true,
@@ -3103,29 +3203,29 @@
     "layers": 80,
     "g": 0.42
   },
-  "BBL/Bambu Lab H2S 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.55
-  },
   "BBL/Bambu Lab H2S 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
     "g": 0.62
   },
-  "BBL/Bambu Lab P1P 0.2 nozzle": {
+  "BBL/Bambu Lab H2S 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 80,
-    "g": 0.45
+    "layers": 27,
+    "g": 0.55
   },
   "BBL/Bambu Lab P1P 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.64
+  },
+  "BBL/Bambu Lab P1P 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 80,
+    "g": 0.45
   },
   "BBL/Bambu Lab P1P 0.8 nozzle": {
     "pass": true,
@@ -3235,22 +3335,16 @@
     "layers": 27,
     "g": 0.48
   },
-  "BBL/Bambu Lab X2D 0.8 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 20,
-    "g": 0.56
-  },
   "BenFab/BenFab 450 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 55,
     "g": 0.51
   },
-  "BenFab/BenFab 450 0.8 nozzle": {
+  "BBL/Bambu Lab X2D 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "BenFab/BenFab 450 1.0 nozzle": {
@@ -3259,17 +3353,23 @@
     "layers": 33,
     "g": 0.59
   },
-  "Blocks/BLOCKS Pro S100 0.6 nozzle": {
+  "BenFab/BenFab 450 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 27,
-    "g": 0.53
+    "layers": 41,
+    "g": 0.56
   },
   "Blocks/BLOCKS Pro S100 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
     "g": 0.57
+  },
+  "Blocks/BLOCKS Pro S100 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.53
   },
   "Blocks/BLOCKS Pro S100 1.0 nozzle": {
     "pass": true,
@@ -3439,17 +3539,17 @@
     "layers": 40,
     "g": 0.61
   },
-  "Creality/Creality Ender-3 S1 Plus 0.2 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.4
-  },
   "Creality/Creality Ender-3 S1 Plus 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.55
+  },
+  "Creality/Creality Ender-3 S1 Plus 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.4
   },
   "Creality/Creality Ender-3 S1 Plus 0.8 nozzle": {
     "pass": true,
@@ -3487,17 +3587,17 @@
     "layers": 40,
     "g": 0.58
   },
-  "Creality/Creality Ender-3 V3 Mega 0.6 nozzle": {
-    "pass": true,
-    "engine": "cp",
-    "layers": 27,
-    "g": 1.33
-  },
   "Creality/Creality Ender-3 V3 Mega 0.8 nozzle": {
     "pass": true,
     "engine": "cp",
     "layers": 20,
     "g": 1.38
+  },
+  "Creality/Creality Ender-3 V3 Mega 0.6 nozzle": {
+    "pass": true,
+    "engine": "cp",
+    "layers": 27,
+    "g": 1.33
   },
   "Creality/Creality Ender-3 V3 Neo 0.6 nozzle": {
     "pass": true,
@@ -3523,17 +3623,17 @@
     "layers": 20,
     "g": 0.57
   },
-  "Creality/Creality Ender-3 V3 SE 0.2 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.38
-  },
   "Creality/Creality Ender-3 V3 SE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.53
+  },
+  "Creality/Creality Ender-3 V3 SE 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.38
   },
   "Creality/Creality Ender-3 V3 SE 0.8 nozzle": {
     "pass": true,
@@ -3559,17 +3659,17 @@
     "layers": 50,
     "g": 0.47
   },
-  "Creality/Creality Ender-5 Pro (2019) 0.3 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.48
-  },
   "Creality/Creality Ender-5 Pro (2019) 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.54
+  },
+  "Creality/Creality Ender-5 Pro (2019) 0.3 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.48
   },
   "Creality/Creality Ender-5 Pro (2019) 0.6 nozzle": {
     "pass": true,
@@ -3583,16 +3683,22 @@
     "layers": 39,
     "g": 0.6
   },
+  "Creality/Creality Ender-5 Pro (2019) 1.0 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 28,
+    "g": 0.55
+  },
   "Creality/Creality Ender-5 Pro (2019) 0.25 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.48
   },
-  "Creality/Creality Ender-5 Pro (2019) 1.0 nozzle": {
+  "Creality/Creality GS-03 0.6 nozzle": {
     "pass": true,
-    "engine": "orca",
-    "layers": 28,
+    "engine": "cp",
+    "layers": 27,
     "g": 0.55
   },
   "Creality/Creality GS-03 0.2 nozzle": {
@@ -3600,12 +3706,6 @@
     "engine": "cp",
     "layers": 80,
     "g": 0.42
-  },
-  "Creality/Creality GS-03 0.6 nozzle": {
-    "pass": true,
-    "engine": "cp",
-    "layers": 27,
-    "g": 0.55
   },
   "Creality/Creality GS-03 0.8 nozzle": {
     "pass": true,
@@ -3787,32 +3887,17 @@
     "layers": 27,
     "g": 0.55
   },
-  "Creality/SPARKX i7 0.8 nozzle": {
-    "pass": true,
-    "engine": "cp",
-    "layers": 20,
-    "g": 0.61
-  },
-  "Custom/MyBeltPrinter 0.2 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
-  },
-  "Custom/MyBeltPrinter 0.6 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
-  },
-  "Custom/MyBeltPrinter 0.8 nozzle": {
-    "pass": false,
-    "engine": "orca",
-    "reason": "Profil deaktiviert · Förderbandkinematik"
-  },
   "Custom/MyKlipper 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 66,
     "g": 0.32
+  },
+  "Creality/SPARKX i7 0.8 nozzle": {
+    "pass": true,
+    "engine": "cp",
+    "layers": 20,
+    "g": 0.61
   },
   "Custom/MyKlipper 0.6 nozzle": {
     "pass": true,
@@ -4252,17 +4337,17 @@
     "layers": 40,
     "g": 0.38
   },
-  "FELIX Printers/FELIX Pro 3 0.35mm nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.44
-  },
   "FELIX Printers/FELIX Pro 3 0.50mm nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.52
+  },
+  "FELIX Printers/FELIX Pro 3 0.35mm nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.44
   },
   "FELIX Printers/FELIX Pro 3 0.70mm nozzle": {
     "pass": true,
@@ -4300,17 +4385,17 @@
     "layers": 40,
     "g": 0.38
   },
-  "FELIX Printers/FELIX Pro XL 3.0 0.35mm nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.44
-  },
   "FELIX Printers/FELIX Pro XL 3.0 0.50mm nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 40,
     "g": 0.52
+  },
+  "FELIX Printers/FELIX Pro XL 3.0 0.35mm nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 40,
+    "g": 0.44
   },
   "FELIX Printers/FELIX Pro XL 3.0 0.70mm nozzle": {
     "pass": true,
@@ -4372,17 +4457,17 @@
     "layers": 61,
     "g": 0.36
   },
-  "Flashforge/Flashforge Adventurer 4 Series 0.6 Nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.52
-  },
   "Flashforge/Flashforge Adventurer 5M 0.6 Nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.53
+  },
+  "Flashforge/Flashforge Adventurer 4 Series 0.6 Nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.52
   },
   "Flashforge/Flashforge Adventurer 5M 0.8 Nozzle": {
     "pass": true,
@@ -4522,17 +4607,17 @@
     "layers": 20,
     "g": 0.57
   },
-  "Flashforge/Flashforge Guider4 Pro 0.25 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 66,
-    "g": 0.45
-  },
   "Folgertech/Folgertech FT-5 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.57
+  },
+  "Flashforge/Flashforge Guider4 Pro 0.25 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 66,
+    "g": 0.45
   },
   "Folgertech/Folgertech FT-6 0.6 nozzle": {
     "pass": true,
@@ -4546,17 +4631,17 @@
     "layers": 27,
     "g": 0.57
   },
-  "Geeetech/Geeetech A10 Pro 0.2 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 80,
-    "g": 0.49
-  },
   "Geeetech/Geeetech A10 Pro 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.64
+  },
+  "Geeetech/Geeetech A10 Pro 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 80,
+    "g": 0.49
   },
   "Geeetech/Geeetech A10 Pro 0.8 nozzle": {
     "pass": true,
@@ -5152,17 +5237,17 @@
     "layers": 40,
     "g": 0.51
   },
-  "Prusa/Prusa CORE One 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 32,
-    "g": 0.51
-  },
   "Prusa/Prusa CORE One 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
     "g": 0.55
+  },
+  "Prusa/Prusa CORE One 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 32,
+    "g": 0.51
   },
   "Prusa/Prusa CORE One 0.25 nozzle": {
     "pass": true,
@@ -5560,17 +5645,17 @@
     "layers": 20,
     "g": 0.72
   },
-  "Qidi/Qidi X-Plus 4 0.2 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 80,
-    "g": 0.37
-  },
   "Qidi/Qidi X-Plus 4 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.58
+  },
+  "Qidi/Qidi X-Plus 4 0.2 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 80,
+    "g": 0.37
   },
   "Qidi/Qidi X-Plus 4 0.8 nozzle": {
     "pass": true,
@@ -5768,37 +5853,37 @@
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 COPY MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 COPY MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 MIRROR MODE 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 MIRROR MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 300 MIRROR MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 0.5 nozzle": {
     "pass": true,
@@ -5822,37 +5907,37 @@
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 COPY MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 COPY MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 MIRROR MODE 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 MIRROR MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 400 MIRROR MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 0.5 nozzle": {
     "pass": true,
@@ -5876,37 +5961,37 @@
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 COPY MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 COPY MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 MIRROR MODE 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 32,
-    "g": 0.45
+    "g": 0.9
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 MIRROR MODE 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
-    "g": 0.58
+    "g": 1.16
   },
   "Ratrig/RatRig V-Core 4 IDEX 500 MIRROR MODE 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 23,
-    "g": 0.6
+    "g": 1.2
   },
   "re3D/re3D Gigabot 4 0.8 nozzle": {
     "pass": true,
@@ -6418,17 +6503,17 @@
     "layers": 44,
     "g": 0.45
   },
-  "Snapmaker/Snapmaker A350 QS+B Kit (0.8 nozzle)": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 33,
-    "g": 0.5
-  },
   "Snapmaker/Snapmaker A350 QSKit (0.2 nozzle)": {
     "pass": true,
     "engine": "orca",
     "layers": 57,
     "g": 0.38
+  },
+  "Snapmaker/Snapmaker A350 QS+B Kit (0.8 nozzle)": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 33,
+    "g": 0.5
   },
   "Snapmaker/Snapmaker A350 QSKit (0.6 nozzle)": {
     "pass": true,
@@ -6586,17 +6671,17 @@
     "layers": 20,
     "g": 0.69
   },
-  "Sovol/Sovol Zero 0.8 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 20,
-    "g": 0.65
-  },
   "Sovol/Sovol Zero 1.0 Hardened Steel nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 16,
     "g": 0.69
+  },
+  "Sovol/Sovol Zero 0.8 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 20,
+    "g": 0.65
   },
   "Sovol/Sovol Zero 1.0 nozzle": {
     "pass": true,
@@ -6994,17 +7079,17 @@
     "layers": 80,
     "g": 0.32
   },
-  "Voron/Voron Trident 300 0.5 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 32,
-    "g": 0.46
-  },
   "Voron/Voron Trident 300 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 27,
     "g": 0.5
+  },
+  "Voron/Voron Trident 300 0.5 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 32,
+    "g": 0.46
   },
   "Voron/Voron Trident 300 0.8 nozzle": {
     "pass": true,
@@ -7210,17 +7295,17 @@
     "layers": 20,
     "g": 0.49
   },
-  "Z-Bolt/Z-Bolt S400 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.43
-  },
   "Z-Bolt/Z-Bolt S400 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
     "layers": 20,
     "g": 0.49
+  },
+  "Z-Bolt/Z-Bolt S400 0.6 nozzle": {
+    "pass": true,
+    "engine": "orca",
+    "layers": 27,
+    "g": 0.43
   },
   "Z-Bolt/Z-Bolt S400 Dual 0.6 nozzle": {
     "pass": true,
@@ -7293,10 +7378,45 @@
     "engine": "cp",
     "reason": "Profil deaktiviert · Förderbandkinematik"
   },
+  "Custom/MyBeltPrinter 0.4 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
+  },
+  "Flashforge/Flashforge Guider 2s 0.4 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Düsenversatz ist kein Koordinatenpaar."
+  },
+  "IdeaFormer/IdeaFormer IR3 V2 0.4 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
+  },
+  "Printcepts/BabyBelt Pro 0.4 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
+  },
   "Snapmaker/Snapmaker U1 (0.4+0.6 nozzle)": {
     "pass": false,
     "engine": "orca",
     "reason": "Profil deaktiviert · Unterschiedliche Düsen"
+  },
+  "Custom/MyBeltPrinter 0.2 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
+  },
+  "Custom/MyBeltPrinter 0.6 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
+  },
+  "Custom/MyBeltPrinter 0.8 nozzle": {
+    "pass": false,
+    "engine": "orca",
+    "reason": "Profil deaktiviert · Förderbandkinematik"
   },
   "Ginger Additive/Ginger G1 3.0 nozzle": {
     "pass": false,
@@ -7328,71 +7448,5 @@
     "engine": "orca",
     "layers": 20,
     "g": 0.49
-  },
-  "Anycubic/Anycubic Kobra 4 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.39
-  },
-  "Anycubic/Anycubic Kobra Go 0.4 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 40,
-    "g": 0.4
-  },
-  "Anycubic/Anycubic Kobra 4 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.42
-  },
-  "Anycubic/Anycubic Kobra 4 0.8 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 20,
-    "g": 0.5
-  },
-  "Anycubic/Anycubic Kobra 4 0.25 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 66,
-    "g": 0.4
-  },
-  "Anycubic/Anycubic Kobra S1 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.41
-  },
-  "Anycubic/Anycubic Kobra S1 0.8 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 20,
-    "g": 0.5
-  },
-  "Anycubic/Anycubic Kobra S1 0.25 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 66,
-    "g": 0.4
-  },
-  "Anycubic/Anycubic Kobra X 0.6 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 27,
-    "g": 0.42
-  },
-  "Anycubic/Anycubic Kobra X 0.8 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 20,
-    "g": 0.5
-  },
-  "Anycubic/Anycubic Kobra X 0.25 nozzle": {
-    "pass": true,
-    "engine": "orca",
-    "layers": 66,
-    "g": 0.4
   }
 }

@@ -1,0 +1,70 @@
+.bore-dialog .dialog-body{padding:0;min-height:0;flex:1;display:grid;grid-template-rows:minmax(0,1fr)}
+.bore-dialog .dialog-shell{height:min(804px,calc(100vh - 62px))}
+.bore-dialog .dialog-head p{overflow-wrap:anywhere;max-height:2.9em;overflow:auto}
+.bore-dialog .dialog-foot{gap:9px}
+.bore-work{display:grid;grid-template-columns:minmax(0,1fr) 348px;height:100%;min-height:308px}
+.bore-work [hidden]{display:none!important}
+.bore-left{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:18px 22px 15px;gap:12px}
+.bore-left .line .segment button{font-size:12px;padding:7px 12px}
+.bore-panel{min-width:0;min-height:0;padding:16px 18px;overflow:auto;background:var(--rail);border-left:1px solid var(--line);scrollbar-gutter:stable}
+.bore-holes{max-height:180px;overflow:auto;border-radius:10px;border:1px solid var(--line);background:var(--panel);margin:8px 0 12px}
+.bore-holes>p{padding:15px}
+.bore-hole{padding-left:12px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.bore-hole:first-child{border-top:none}
+.bore-hole.focus{background:var(--soft)}
+.bore-hole.bad{background:color-mix(in srgb,var(--warn) 7%,var(--panel))}
+.bore-hole>input{accent-color:var(--accent);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+.bore-hole>button{flex:1;display:flex;align-items:center;justify-content:space-between;padding:9px 13px 9px 3px;text-align:left}
+.bore-hole>button b,.bore-hole>button small{display:block;font-size:12px;line-height:1.55}
+.bore-hole>button small{font-size:11.5px}
+.bore-advice:empty{display:none}
+.bore-roof,.bore-recess,.bore-rules{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.bore-panel h3{font-size:13px;font-weight:650}
+.bore-panel small,.bore-stepinfo,.bore-rules,.bore-legend{font-size:11.5px;line-height:1.52;color:var(--dim)}
+.bore-angle{font-size:12px;gap:12px;margin:9px 0 6px}
+.bore-angle b{color:var(--accent);font-variant-numeric:tabular-nums}
+.bore-panel input[type=range]{accent-color:var(--accent);width:100%;margin-bottom:5px}
+.bore-fields{margin-top:12px}
+.bore-recess .field{margin:12px 0 7px;display:flex;align-items:center;justify-content:space-between;flex-direction:row;gap:5px}
+.bore-recess .number{width:93px;flex-shrink:0}
+.bore-rules{display:flex;gap:9px}
+.bore-rules .icon{margin-top:2px;flex:none}
+.bore-rules p{font-size:inherit;color:inherit;margin:7px 0 0}
+.bore-display{border-radius:11px;position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--rail),#6497bb 12%),var(--rail));border:1px solid var(--line)}
+.bore-part,.bore-chart,.bore-comparison{position:absolute;inset:0}
+.bore-part canvas,.bore-chart svg{display:block;width:100%;height:100%}
+.bore-part{cursor:grab}
+.bore-part:active{cursor:grabbing}
+.bore-chart{display:grid;place-items:center}
+.bore-comparison{background:var(--panel);padding:16px;overflow:auto}
+.bore-legend,.bore-legend span,.bore-status{display:flex;align-items:center;gap:7px}
+.bore-legend{gap:15px;justify-content:center;flex-wrap:wrap}
+.bore-legend i{width:19px;height:3px;border-radius:3px;background:#ffba64}
+.bore-legend span:nth-child(2) i{background:#51e5b4}
+.bore-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:1px solid var(--line);padding:13px 15px;border-radius:11px;min-height:73px}
+.bore-metrics span{display:flex;flex-direction:column;justify-content:center;gap:5px}
+.bore-metrics small{font-size:11.5px}
+.bore-metrics b{font-size:15px;font-variant-numeric:tabular-nums;font-weight:625}
+.bore-status{font-size:12px;color:var(--dim);line-height:1.45}
+.bore-status .icon{flex:none}
+.bore-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:100%;text-align:center;max-width:380px;margin:auto}
+.bore-empty>.icon{color:var(--accent)}
+.bore-comparison p{font-size:12px;color:var(--dim);line-height:1.52;margin:10px 0}
+.bore-score{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(85px,1.15fr) minmax(66px,.9fr) minmax(62px,.88fr) minmax(60px,.78fr);gap:6px;align-items:center;width:100%;font-size:12px;text-align:right;font-variant-numeric:tabular-nums;padding:11px 9px;border-bottom:1px solid var(--line)}
+.bore-score>span:first-child{text-align:left;overflow-wrap:anywhere;display:flex;align-items:center;gap:4px}
+.bore-score>span:first-child .icon{color:var(--accent);flex:none}
+button.bore-score:hover{background:var(--soft)}
+.bore-score.head{color:var(--dim);font-size:11px}
+.bore-score.best{background:var(--soft);border-radius:6px;font-weight:650}
+.bore-score i{display:block;margin-left:auto;margin-top:3px;height:3px;border-radius:2px;background:#d89b55}
+.bore-trouble{display:flex;align-items:center;gap:14px;padding:10px}
+.bore-trouble small{color:var(--warn)}
+@media(max-width:1100px){
+ .bore-work{grid-template-columns:minmax(0,1fr) 322px}
+ .bore-left{padding:14px}
+ .bore-left .line .segment button{padding:7px 9px}
+ .bore-dialog .dialog-foot .btn{font-size:12px;padding-inline:9px}
+ .bore-dialog .dialog-foot{flex-wrap:wrap}
+ .bore-metrics b{font-size:14px}
+}
+@media(max-height:760px){.bore-dialog .dialog-head{padding-block:11px}.bore-dialog .dialog-foot{padding-block:11px}.bore-left{gap:8px;padding:12px 16px}.bore-metrics{min-height:58px;padding:8px 12px}.bore-holes{max-height:125px}}

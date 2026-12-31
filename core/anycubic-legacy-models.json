@@ -1,0 +1,74 @@
+[
+ {
+  "model": "Anycubic i3 Mega",
+  "area": [210, 210, 205],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA"],
+  "note": "Originaler i3 Mega mit 0,4-mm-Düse. Beim Mega S die eigene Vorlage wählen. Das Druckbett vor dem Druck manuell ausrichten."
+ },
+ {
+  "model": "Anycubic Mega Pro",
+  "area": [210, 210, 205],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA", "TPU"],
+  "note": "Nur Filamentdruck. Vor dem Start Laserbaugruppe entfernen, normalen Druckkopf und Filamentmodus prüfen. Diese Vorlage erzeugt keine Gravuren."
+ },
+ {
+  "model": "Anycubic Mega X",
+  "area": [300, 300, 305],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA", "PETG", "TPU"],
+  "note": "Großes Bett mit vorderem linkem Nullpunkt. Vor dem Start ausrichten und die Klammern beachten. Das Profil begrenzt die Beschleunigung auf 400 mm/s²."
+ },
+ {
+  "model": "Anycubic Mega SE",
+  "area": [220, 220, 250],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA", "PETG", "TPU"],
+  "note": "Mega SE mit beheiztem Ultrabase-Bett. Die Ecken vor dem ersten Druck über das Gerät ausrichten. Filamentzuführung bei flexiblem Material prüfen."
+ },
+ {
+  "model": "Anycubic Mega Zero",
+  "area": [220, 220, 250],
+  "kind": "cold",
+  "heatedBed": false,
+  "materials": ["PLA", "TPU"],
+  "note": "Originaler Mega Zero ohne Heizbett. Beide Betttemperaturen müssen 0 °C bleiben. Druckauflage auf Haftung und Eignung für das Filament prüfen. Für das beheizte Modell Mega Zero 2.0 wählen."
+ },
+ {
+  "model": "Anycubic Mega Zero 2.0",
+  "area": [220, 220, 250],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA", "PETG", "TPU"],
+  "note": "Zweite Generation mit Heizbett. Vor dem ersten Druck prüfen, dass das Modell wirklich die beheizte Ausführung 2.0 ist. Der ursprüngliche Mega Zero hat eine eigene Vorlage."
+ },
+ {
+  "model": "Anycubic 4Max",
+  "area": [215, 215, 300],
+  "kind": "cartesian",
+  "heatedBed": true,
+  "materials": ["PLA"],
+  "note": "Originaler 4Max. Die veröffentlichte Firmware begrenzt X und Y auf 215 mm. Für 4Max Pro und Pro 2 gibt es separate Vorlagen."
+ },
+ {
+  "model": "Anycubic Kossel Pulley (Linear)",
+  "area": [180, 180, 300],
+  "kind": "delta",
+  "heatedBed": true,
+  "materials": ["PLA"],
+  "note": "Beheizte Delta-Ausführung mit mittigem Nullpunkt und 90 mm Radius. Werte der Beta2-Firmware. Homing oben, Tastkopf und Kalibrierung prüfen. Kein automatischer Messlauf im Startcode."
+ },
+ {
+  "model": "Anycubic Kossel Linear Plus",
+  "area": [210, 210, 270],
+  "kind": "delta",
+  "heatedBed": true,
+  "materials": ["PLA"],
+  "note": "Beheizte Delta-Ausführung. Für die veröffentlichte Plus-Beta2-Firmware auf 105 mm Radius und 270 mm Höhe begrenzt. Homing oben, Kalibrierung und entfernten Tastkopf prüfen."
+ }
+]

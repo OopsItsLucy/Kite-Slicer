@@ -17,7 +17,9 @@ export function materialIssue(e,m,bed,overrides={},count=1){
  if(+m.low>=140&&+m.high>=+m.low&&t.some(v=>v<m.low||v>m.high)){
   return 'Die gewählten Düsentemperaturen ('+t.join(' / ')+' °C) passen nicht zum Materialbereich von '+m.low+' bis '+m.high+' °C. Filamentdaten prüfen.'
  }
- if(b.some(v=>!Number.isFinite(v)||v<=0)){
+ if(e.heatedBed===false&&plate===0){
+  if(b.some(v=>!Number.isFinite(v)||v!==0))return 'Diese Maschine hat kein Heizbett. Beide Betttemperaturen müssen auf 0 °C stehen.'
+ }else if(b.some(v=>!Number.isFinite(v)||v<=0)){
   return 'Für diese Druckplatte fehlen gültige Betttemperaturen. Platte wechseln oder geprüfte Werte für beide Phasen eintragen.'
  }
  // Soft TPU has to use the external feed. Some rigid grades carry a specific
@@ -36,9 +38,12 @@ export function checkAnycubicFeed(e,name,out,bedField,count){
  },'selected',{},count)
  if(problem)throw Error(problem)
 }
+import {tandemNotice} from './tandem.mjs'
 export function profileNote(e){
+ if(e.tandem)return tandemNotice(e.tandem)
  const name=e.model||''
  if(e.v==='Anycubic'){
+  if(e.legacyNote)return e.legacyNote
   if(name==='Anycubic Kobra 2 Pro')return 'Ein Filament über den externen Halter. Die Reinigung fährt auf Y 222 außerhalb der Modellfläche. Vor einem Farbwechsel über Pause die Unterstützung von M600 in der Gerätefirmware prüfen.'
   if(name==='Anycubic Kobra Go')return 'Eigenes Basisprofil für die 0,4-mm-Düse. Zwei Konturen um das Modell füllen die Düse vor dem Druck. Vor dem ersten Versuch die gespeicherte Bettnivellierung prüfen.'
   const kit=name==='Anycubic Kobra X'?'Vier Eingänge am Drucker. Für 19 Farben sind vier ACE 2 Pro mit passenden Verteilern nötig.':
@@ -48,6 +53,9 @@ export function profileNote(e){
   const macro=['Anycubic Kobra S1 Max','Anycubic Kobra X','Anycubic Kobra 4'].includes(name)
   return kit+(macro?' Die Startsequenz enthält G9111 aus der aktuellen Profilvorgabe. Unterstützung mit der Firmware abgleichen.':'')
  }
+ if(e.sharedNozzle)return 'Zwei Filamente teilen sich eine Düse. Ladeposition am Y-Verteiler und den Rückzugsweg von 90 mm prüfen. Farbwechsel erfordern den Spülturm und Filamente mit verträglichen Drucktemperaturen.'
+ if(e.towerUnsupported)return 'Der Drucker hat getrennte Druckköpfe. Diese Vorlage verarbeitet absolute Extrusion ohne Spülturm.'
+ if(e.nozzles?.length>1)return 'Jeder Platz gehört fest zum gleich nummerierten Druckkopf. Achte beim Einlegen auf die Reihenfolge der Werkzeuge und die Düsengröße.'
  if(e.cap>1)return 'Die Anzahl der nutzbaren Plätze hängt von der installierten Hardware ab. Prüfe die Reihenfolge der Werkzeuge und die Spülmenge.'
  return 'Prüfe Düse, Druckfläche und die Startsequenz vor dem ersten Druck mit deiner Hardware.'
 }
