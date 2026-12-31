@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {designCaption,editDesign} from './recipes.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon} from './base.mjs'
 import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,roles,hasTower,arrange,canUndo,canRedo,undo,edit,flipAxis,rotate,copyModels,newPlate,fit,grouped,makeModel,appendModels,orientBy,layFlat,process,allPoints,blankPaint,activeProcess} from './document.mjs'
 import {working,task} from './tasks.mjs'
@@ -67,7 +68,7 @@ function transformBody(){
   content='<div class="selection-actions">'+quick.map(([k,a,t])=>ib('tool',a,t,k)).join('')+'</div>'
  }
  if(!isModifier(m)&&S.tools.length>1)content+='<div class="line sub-label"><span>Filament</span><div class="row gap4 wrap">'+showColors(models)+'</div></div>'
- let other='<div class="inspector-links">'+btn('orient','Ausrichtung optimieren','scan-line','ghost small')+btn('objectSettings','Objekt-Einstellungen','sliders-horizontal','ghost small')+btn('inspectMesh','Netz prüfen','scan','ghost small')+'</div>'
+ let other='<div class="inspector-links">'+(designCaption(m)?btn('editDesign',designCaption(m),'pencil-ruler','ghost small'):'')+btn('orient','Ausrichtung optimieren','scan-line','ghost small')+btn('objectSettings','Objekt-Einstellungen','sliders-horizontal','ghost small')+btn('inspectMesh','Netz prüfen','scan','ghost small')+'</div>'
  if(isModifier(m))other='<div class="row mt">'+tag(roles[m.role])+(m.role==='modifier'?btn('objectSettings','Werte ändern','sliders-horizontal','small'):'')+'</div>'
  return top+content+(kind==='select'?other:'')+
  '<div class="line inspector-end"><div class="row gap4">'+ib('duplicate','copy-plus','Duplizieren · Strg+D')+ib('toggleLock','lock','Position sperren')+ib('contextActive','ellipsis','Mehr Optionen')+'</div>'+ib('delete','trash-2','Auswahl entfernen · Entf','','red')+'</div>'
@@ -97,6 +98,10 @@ function inspector(){
  if(S.view!=='prepare'){el.innerHTML='';return}
  let t=S.tool
  if(t==='paint'){el.innerHTML=inspectorBox('Malen','paintbrush',call('paintBody')||'');return}
+ if(t==='stamp'){
+  el.innerHTML=inspectorBox('Beschriften','type',hint('Klicke auf eine freie Stelle direkt am Modell. Der Punkt wird zur Mitte des Motivs. Ziehe zum Drehen der Ansicht.','mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+(S.picked?btn('stampTop','Mittig auf der Oberseite','arrow-down-to-line','full mt'):'')+btn('plaque','Neues Schild erstellen','tags','full mt'))
+  return
+ }
  if(t==='measure'){el.innerHTML=inspectorBox('Messen','ruler',measureBody());return}
  if(t==='lay'){
   el.innerHTML=inspectorBox('Auf Fläche legen','flip-vertical-2',hint('Klicke auf die Modellfläche, die auf dem Bett liegen soll. Die zugehörige Baugruppe dreht sich mit.','mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+btn('orient','Vorschlag berechnen','scan-line','full mt'))
@@ -176,8 +181,8 @@ function context(anchor,hit){
  const b=anchor?.getBoundingClientRect?anchor:{x:anchor.x,y:anchor.y}
  const n=S.chosen.length,m=S.picked
  const item=(a,t,i,v='',kbd='',off=false)=>menuItem(a,t,i,v,kbd,off)
- const sub=n?item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
- item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+
+ const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
+ item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('tool','Oberfläche beschriften','type','stamp','T')+
  item('roleMenu','Teilart und Modifikatoren','blocks')+item('boolean','Körper kombinieren','combine','','',n<2)+item('inspectMesh','Netz prüfen und reparieren','scan')+
  item('objectSettings','Objekteinstellungen','sliders-horizontal')+item('tool','Variable Schichten','chart-spline','layers','V')+'<hr>'+
  (n>1?item('group','Gruppieren','group','','Strg+G'):'')+(groupedSelection()?item('ungroup','Gruppe auflösen','ungroup'):'')+
@@ -489,7 +494,7 @@ function remove(){
  })
 }
 export function registerEditor(){
- use({
+ use({editDesign,
   inspector,tree,tool:setTool,leaveTool,context,contextActive:(v,b)=>context(b),
   layFace:hit=>{
    let items=groupOf(hit.m)

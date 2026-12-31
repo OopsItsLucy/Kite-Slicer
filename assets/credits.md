@@ -18,6 +18,8 @@ QR Code Generator 2.0.4 von Kazuhiko Arase · MIT
 jsQR 1.4.0 · Apache 2.0
 Lucide 1.98.0 · ISC und enthaltene Hinweise
 Inter Variable · Fontsource 6.0.2 · SIL Open Font License 1.1
+Inter für Druckkonturen · Expo Google Fonts Inter 0.4.3 · SIL Open Font License 1.1
+opentype.js 2.0.2 · MIT
 3D-Schriftarten aus den Three.js-Beispielen · MgOpen
 
 Die Lizenztexte und Autorenangaben der Bibliotheken und Schriften befinden sich bei den jeweiligen Komponenten unter lib und assets. Die eigene Anwendung ist unter GNU AGPL 3.0 lizenziert. Es besteht keine Verbindung zu den genannten Druckerherstellern.

@@ -342,12 +342,17 @@ function spoolLabels(id){
  if(set.length>300)throw Error('Höchstens 300 Etiketten gleichzeitig. Auswahl über die Suche eingrenzen.')
  const tags=set.map(labelSVG)
  const body='<div class="spool-labels">'+tags.join('')+'</div><div class="mt">'+hint('Etikettengröße 72 × 32 mm. Der QR-Code enthält nur die lokale Spulen-ID. Mit „QR-Code lesen“ kannst du ein Foto des Etiketts öffnen.')+'</div>'
- const d=modal({title:'Spulenetiketten',icon:'qr-code',width:700,body,foot:btn('dismiss','Schließen')+(set.length===1?'<button class="btn" type="button" id="label-svg">SVG speichern</button>':'')+confirmFoot('Druckbogen speichern','download'),submit:async()=>{
+ const d=modal({title:'Spulenetiketten',icon:'qr-code',width:740,body,foot:btn('dismiss','Schließen')+(set.length<=48?'<button class="btn" type="button" id="label-solid">'+ic('box',16)+'3D-Anhänger</button>':'')+(set.length===1?'<button class="btn" type="button" id="label-svg">SVG speichern</button>':'')+confirmFoot('Druckbogen speichern','download'),submit:async()=>{
   const html='<!doctype html><html lang="de"><meta charset="utf-8"><title>Spulenetiketten</title><style>@page{size:A4;margin:12mm}body{display:flex;flex-wrap:wrap;gap:4mm;align-items:flex-start}svg{width:72mm;height:32mm;break-inside:avoid;outline:1px dashed #bbb}</style>'+tags.join('')+'</html>'
   const r=await api.saveFile({name:'Spulenetiketten',format:'html',data:html})
   if(r)toast('Druckbogen gespeichert.')
   return !!r
  }})
+ if(set.length<=48)$('#label-solid',d).onclick=()=>{
+  d.close()
+  for(const item of $$('dialog.spool-view[open]'))item.close()
+  run('makeSpoolPlaques',set)
+ }
  if(set.length===1)$('#label-svg',d).onclick=async()=>{if(await api.saveFile({name:'Etikett – '+set[0].name,format:'svg',data:tags[0]}))toast('Etikett gespeichert.')}
 }
 async function scanLabel(){
@@ -358,10 +363,10 @@ async function scanLabel(){
  c.width=Math.floor(bmp.width*s);c.height=Math.floor(bmp.height*s)
  const ctx=c.getContext('2d')
  ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close()
- await import('../lib/jsQR.js')
- const res=window.jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height)
- if(!res?.data)throw Error('Kein QR-Code erkannt.')
- const text=res.data.trim(),id=text.replace(/^slicer-spool:/,'')
+ const {readQR}=await import('./qr-read.mjs')
+ const res=readQR(c,{capture:true})
+ if(!res?.decoded)throw Error('Kein QR-Code erkannt.')
+ const text=res.decoded.trim(),id=text.replace(/^slicer-spool:/,'')
  const sp=by(id)||S.inventory.spools.find(s=>s.code&&s.code===text)
  if(!sp)throw Error('Zu diesem Code gibt es keine Spule im lokalen Bestand.')
  spoolDetail(sp.id)

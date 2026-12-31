@@ -385,7 +385,7 @@ export class Stage{
    this.controls.enabled=false;this.press.type='paint';this.el.setPointerCapture(e.pointerId)
    run('paintStart',hit,e);e.stopImmediatePropagation();return
   }
-  if(hit&&e.button===0&&!this.press.add&&!['lay','measure','paint','cut'].includes(S.tool)){
+  if(hit&&e.button===0&&!this.press.add&&!['lay','measure','paint','cut','stamp'].includes(S.tool)){
    const m=hit.m,items=S.selection.has(m.id)?S.chosen:this.press.single?[m]:groupOf(m)
    if(!items.some(x=>x.locked)){
     let start=this.planePoint(e,hit.point.z)
@@ -401,7 +401,7 @@ export class Stage{
   const p=this.press
   if(!p){
    if(S.view!=='prepare'||e.buttons||this.trans.dragging)return
-   if(['measure','lay','paint'].includes(S.tool)){
+   if(['measure','lay','paint','stamp'].includes(S.tool)){
     const hit=this.hit(e)
     this.hover(hit);this.cursor(hit)
     if(S.tool!=='paint')call('hoverHit',hit,e)
@@ -450,6 +450,7 @@ export class Stage{
   }
   if(p.button!==0)return
   if(S.tool==='lay'&&p.hit)run('layFace',p.hit)
+  else if(S.tool==='stamp')run('stampHit',p.hit)
   else if(S.tool==='measure')run('measureAt',p.hit,e)
   else if(S.tool==='paint'||S.tool==='cut')return
   else pick(p.hit?.m,{add:p.add,single:p.single})
@@ -463,7 +464,7 @@ export class Stage{
   this.press=null;this.controls.enabled=true;this.cursor();this.request()
  }
  cursor(hit){
-  this.el.style.cursor=S.view==='preview'?'grab':['lay','measure','paint'].includes(S.tool)&&hit?'crosshair':'default'
+  this.el.style.cursor=S.view==='preview'?'grab':['lay','measure','paint','stamp'].includes(S.tool)&&hit?'crosshair':'default'
  }
  hover(hit){
   if(this.brush)this.brush.visible=false
@@ -481,7 +482,7 @@ export class Stage{
    this.brush.scale.setScalar(S.brush?.mode==='brush'?S.brush.radius:1.6)
    this.brush.visible=true
   }
-  if(hit&&['lay','measure'].includes(S.tool)){
+  if(hit&&['lay','measure','stamp'].includes(S.tool)){
    const p=world(hit.m),k=hit.faceIndex*9
    const pts=[...p.slice(k,k+6),...p.slice(k+3,k+9),...p.slice(k+6,k+9),...p.slice(k,k+3)]
    this.face=lineSegments(pts,'#60ffd8',1,true);this.inspector.add(this.face)

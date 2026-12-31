@@ -1,11 +1,11 @@
 import moduleFactory from '../lib/manifold/manifold.js'
 import {extent,facets,topology} from './inspect.mjs'
 let wasm
-async function backend(){
+export async function backend(){
  if(!wasm)wasm=moduleFactory().then(m=>{m.setup();return m})
  return wasm
 }
-function asPoints(solid){
+export function asPoints(solid){
  const status=solid.status()
  if(status!=='NoError')throw Error('Das Volumen ist nicht geschlossen · '+status)
  if(solid.isEmpty())return null
@@ -105,7 +105,7 @@ function normalizeWinding(vertices,faces,fill){
   }
  }
 }
-function create(m,p,opts){
+export function create(m,p,opts={}){
  const {vertices,faces}=weld(p,opts.repair?opts.tolerance||.0001:.00001,opts.repair)
  if(!faces.length)throw Error('Keine gültige Fläche.')
  if(opts.repair)normalizeWinding(vertices,faces,opts.holes??8)

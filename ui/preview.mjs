@@ -13,6 +13,7 @@ import {thermalLimits} from '../core/temperature.mjs'
 import {bearingLegend,registerBearing,bearingData,bearingSummary} from './bearing.mjs'
 import {attachTransferOptions,afterTransfer,timeExperience} from './transfers.mjs'
 import {fitsDevice} from '../core/machine.mjs'
+import {imprint} from './imprint.mjs'
 import {supportKeys} from '../core/support.mjs'
 const fallback=['#69c9ae','#ffc45c','#8ca3ed','#e779a3','#48b8cb','#d9844c','#b282de','#83b344']
 const nonPrint=[0,16,17,18]
@@ -114,7 +115,7 @@ function openPreview(data,index){
  const previous=S.view
  if(paths)closePreview()
  if(previous!=='preview')call('cleanupView',previous)
- priorCamera={plate:S.plate?.id,target:S.renderer.controls.target.clone(),position:S.renderer.camera.position.clone(),min:S.renderer.controls.minDistance,max:S.renderer.controls.maxDistance}
+ priorCamera={plate:S.plate?.id,selection:[...S.selection],focus:S.focus,target:S.renderer.controls.target.clone(),position:S.renderer.camera.position.clone(),min:S.renderer.controls.minDistance,max:S.renderer.controls.maxDistance}
  S.renderer.abort()
  S.renderer.measure([]);S.renderer.cutPlane(null)
  S.tool='select';S.analysis=false
@@ -139,6 +140,12 @@ function closePreview(){
  paths?.close();paths=null;ui=null;S.preview=null
  if(priorCamera?.plate===S.plate?.id){
   const {camera,controls}=S.renderer
+  const available=new Set(S.models.map(m=>m.id))
+  const restored=priorCamera.selection.filter(id=>available.has(id))
+  if(restored.length){
+   select(restored,false)
+   if(available.has(priorCamera.focus))S.focus=priorCamera.focus
+  }
   S.renderer.animation=null
   controls.target.copy(priorCamera.target)
   controls.minDistance=priorCamera.min;controls.maxDistance=priorCamera.max
@@ -247,7 +254,7 @@ function previewRange(){
 
 function controls(){
  const p=S.preview,max=p.layers.length
- const tools='<div class="sim-tools glass">'+ib('firstLayer','arrow-down-to-line','Erste Schicht')+ib('lastLayer','arrow-up-to-line','Alle Schichten')+'<span class="sep"></span>'+ib('layerActions','list-plus','Pausen und Wechsel verwalten')+ib('gcodeList','file-code-2','G-Code an der aktuellen Bewegung lesen','',ui.list?'active':'')+ib('compare','columns-2','Druckprofile vergleichen','','',!!p.external)+ib('printDetail','chart-column','Auswertung')+'</div>'
+ const tools='<div class="sim-tools glass">'+ib('firstLayer','arrow-down-to-line','Erste Schicht')+ib('lastLayer','arrow-up-to-line','Alle Schichten')+'<span class="sep"></span>'+ib('imprint','microscope','Schichtlupe · Abstände messen und QR-Code prüfen')+ib('layerActions','list-plus','Pausen und Wechsel verwalten')+ib('gcodeList','file-code-2','G-Code an der aktuellen Bewegung lesen','',ui.list?'active':'')+ib('compare','columns-2','Druckprofile vergleichen','','',!!p.external)+ib('printDetail','chart-column','Auswertung')+'</div>'
  const vertical='<div class="layer-control glass"><div class="layer-data"><small>Schicht</small><input type="number" step="1" min="1" max="'+max+'" value="'+(ui.high+1)+'" data-f="layerNo" aria-label="Schicht"><span id="layer-mm"></span></div>'+
  ib('layerDelta','chevron-up','Nächste Schicht · ↑',1,'tiny')+'<div class="vertical-range"><input type="range" min="1" max="'+max+'" value="'+(ui.high+1)+'" data-f="layerSlider" aria-label="Obere Schicht"><div class="event-ticks"></div></div>'+
  ib('layerDelta','chevron-down','Vorherige Schicht · ↓',-1,'tiny')+
@@ -604,7 +611,7 @@ function exportMenu(v,b){
 }
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
- use({exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast('Druckpaket gespeichert.')},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer,compare,
+ use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast('Druckpaket gespeichert.')},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer,compare,
   stopPreview:stop,jumpChange:ev=>{
    if(!S.preview||!ui)return
    const l=S.preview.layers[ev.layer-1]

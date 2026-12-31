@@ -5,6 +5,7 @@ import {registerProfiles} from './ui/profiles.mjs'
 import {registerPalette} from './ui/palette.mjs'
 import {registerTasks} from './ui/tasks.mjs'
 import {registerIO} from './ui/io.mjs'
+import {registerStamps} from './ui/stamp.mjs'
 import {registerShapes} from './ui/shapes.mjs'
 import {registerEditor} from './ui/editor.mjs'
 import {registerHeights} from './ui/heights.mjs'
@@ -23,7 +24,7 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO()
- registerShapes();registerEditor();registerHeights();registerPaint();registerPreview();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop()
+ registerShapes();registerStamps();registerEditor();registerHeights();registerPaint();registerPreview();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop()
  registerCommands();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data

@@ -1,0 +1,48 @@
+.label-maker .dialog-body{padding:0!important;display:grid;grid-template-columns:minmax(0,1.58fr) minmax(355px,1fr);height:min(67vh,680px);overflow:hidden}
+.label-editor{padding:20px 21px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);overscroll-behavior:contain}
+.label-editor h3{letter-spacing:-.02em}
+.label-editor textarea{min-height:60px;line-height:1.55;resize:vertical;max-height:210px}
+.label-editor .field>span:first-child{font-size:.875em}
+.label-editor .number input{width:100%;padding-right:30px}
+.label-editor .label-choices{display:flex;align-items:stretch;background:var(--base);padding:4px;gap:4px;border-radius:10px;border:1px solid var(--line)}
+.label-choices label{position:relative;display:flex;align-items:center;justify-content:center;flex:1;gap:7px;min-height:32px;cursor:pointer;border-radius:6px;color:var(--muted)}
+.label-choices label:hover{background:var(--elev)}
+.label-choices label:has(input:checked){background:var(--shade);color:var(--accent);box-shadow:0 2px 6px #0001}
+.label-choices label:focus-within{outline:2px solid var(--accent)}
+.label-choices input{position:absolute;inset:0;cursor:pointer;opacity:0;width:100%;height:100%}
+.label-choices label b{font-size:.93em;font-weight:605}
+.label-block,.label-extra{margin-top:19px;border-top:1px solid var(--line);padding-top:16px}
+.label-extra summary{cursor:pointer;color:var(--muted);font-weight:550;list-style-position:inside}
+.label-extra summary:hover{color:var(--accent)}
+.label-editor .grid3{gap:9px}
+.label-editor .grid2{gap:12px}
+.label-material{position:relative}
+.label-material>span{display:flex;position:absolute;left:8px;top:50%;transform:translateY(-50%);pointer-events:none}
+.label-material>span .swatch{width:20px;height:20px;font-size:.81em}
+.label-material>select{padding-left:34px}
+.label-show{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.label-stage{position:relative;min-height:148px;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,var(--view),var(--view2))}
+.label-stage:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--stroke) .65px,transparent 1px);background-size:22px 22px;opacity:.64;mask-image:radial-gradient(ellipse at center,#000,transparent 75%);pointer-events:none}
+.label-stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.label-stage canvas:active{cursor:grabbing}
+.label-stage.invalid canvas{opacity:.34}
+.label-camera,.label-frame-status,.label-legend{display:flex;align-items:center;position:absolute;border-radius:9px;gap:5px;font-size:.9em}
+.label-camera{top:18px;right:18px;gap:2px;background:var(--glass);padding:3px;box-shadow:var(--shadow);border:1px solid var(--stroke)}
+.label-frame-status{top:23px;left:20px;gap:7px;color:var(--muted);pointer-events:none;font-size:.9em}
+.label-frame-status .icon{color:var(--accent)}
+.label-frame-status.warn .icon{color:var(--warm)}
+.label-legend{bottom:15px;left:20px;gap:9px;pointer-events:none}
+.label-legend>span{padding:5px 9px;border-radius:7px;display:flex;align-items:center;gap:7px;background:var(--glass);border:1px solid var(--line);box-shadow:0 1px 5px #0002}
+.label-information{border-top:1px solid var(--line);background:var(--rail);padding:20px 24px;min-height:0;overflow:auto;max-height:47%;display:grid;gap:16px}
+.label-metrics{display:grid;grid-template-columns:minmax(0,1.32fr) 1fr 1fr}
+.label-metrics>div{display:grid;gap:4px;padding-right:10px}
+.label-metrics>div+div{border-left:1px solid var(--line);padding-left:20px}
+.label-metrics b{font-size:1.3em;letter-spacing:-.036em;font-weight:625}
+.label-messages{display:grid;gap:8px}
+.label-metrics:empty,.label-messages:empty{display:none}
+.label-index{display:flex;align-items:center;gap:9px;font-size:.92em;color:var(--muted)}
+.label-index select{width:auto;min-width:78px;min-height:24px;padding:4px}
+.label-foot{min-width:0}
+.label-maker .dialog-foot button{flex:none}
+@media(max-width:1300px){#viewport .h-tools .ib{width:30px}}
+@media(max-width:1120px){#viewport .h-tools .ib{width:28px}#viewport .h-tools .sep{margin-inline:2px}.label-editor{padding:16px}.label-information{padding:14px 18px}.label-maker .dialog-body{height:63vh}}

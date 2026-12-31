@@ -13,6 +13,12 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
+## Surface lettering and inspection
+
+- Press T and select a face or create a label from the add menu. Flat, ray-projected and radial mapping are supported. A cut, raised face or flush inlay is computed as a solid. Choose a built-in font, a local TTF or OTF, filled SVG outlines, or a QR payload. A batch can use one line per item or a numbering pattern.
+- Generated primitives and eligible labels keep editable parameters in the local project. Imported font files and SVG documents are not copied into the project. Text saved as a parameter is readable in project metadata. Text and codes remain visible in the geometry even when parameters are omitted.
+- The layer microscope projects the extruded segments at a selected height, can measure distances and save the current view as PNG. It can try reading QR codes from the actual toolpaths at multiple optical scales and simulated width offsets. Decoded text is never executed or opened as a link. A reader can also match a local spool ID to its record.
+
 ## What has been tested
 
 The checked-in [compatibility matrix](compatibility.json) describes **1,224 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,210. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.

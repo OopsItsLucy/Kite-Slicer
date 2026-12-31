@@ -1,6 +1,9 @@
 import * as T from 'three'
-import {FontLoader} from '../lib/loaders/FontLoader.js'
-import {TextGeometry} from '../lib/geometries/TextGeometry.js'
+import {typeface,fonts} from './fonts.mjs'
+import {backend,asPoints} from '../core/solid.mjs'
+import {area,textArtwork} from '../core/artwork.mjs'
+import {recipe} from '../core/recipe.mjs'
+import {consent,replaceDesign} from './recipes.mjs'
 import {S,api,$,$$,use,run,call,emit,toast,err,modal,field,numberInput,opt,confirmFoot,menu,menuItem,btn,ic,act,hint,uid,fmt,h} from './base.mjs'
 import {makeModel,edit,appendModels,ground,center,arrange,combined,groupOf,roles,bed,select} from './document.mjs'
 import {ripple,tray,gear,examples} from '../core/shapes.mjs'
@@ -36,24 +39,31 @@ function shape(kind,v){
  }
  let p=geometryPoints(g);g.dispose();return p
 }
-const fonts=new Map()
-export async function makeText(message,fontName='helvetiker_bold',size=14,depth=3,space=1.45,bevel=false){
- if(!fonts.has(fontName))fonts.set(fontName,await new FontLoader().loadAsync('/assets/fonts/'+fontName+'.typeface.json'))
- const font=fonts.get(fontName),parts=[]
- if(!message.trim())throw Error('Text eingeben.')
- if(message.length>180)throw Error('Für ein Textobjekt sind 180 Zeichen möglich.')
- const missing=[...new Set([...message].filter(s=>!/\s/.test(s)&&!font.data.glyphs[s]))]
- if(missing.length)throw Error('Fehlende Zeichen in dieser Schrift · '+missing.join(' '))
- const radius=Math.min(.2,size*.025,depth/4)
- for(let [i,line] of message.split('\n').entries()){
-  if(!line.trim())continue
-  let geo=new TextGeometry(line,{font,size,depth,curveSegments:7,bevelEnabled:bevel,bevelThickness:radius,bevelSize:radius,bevelSegments:2})
-  geo.translate(0,-i*size*space,0)
-  parts.push(geometryPoints(geo));geo.dispose()
- }
- const p=new Float32Array(parts.reduce((v,s)=>v+s.length,0))
- let j=0;for(let s of parts){p.set(s,j);j+=s.length}
- return p
+export async function makeText(message,fontName='inter_semibold',size=14,depth=3,space=1.45,bevel=false){
+ const font=await typeface(fontName)
+ const art=textArtwork(font,message,{spacing:space,align:'left'})
+ const m=await backend(),all=[]
+ const keep=solid=>{all.push(solid);return solid}
+ try{
+  const path=keep(new m.CrossSection(art.loops.map(loop=>loop.map(([x,y])=>[x*size,y*size]))))
+  const section=keep(path.simplify(.0015))
+  if(section.isEmpty())throw Error('Keine Konturen in der Schrift.')
+  if(!bevel)return asPoints(keep(section.extrude(depth)))
+  const radius=Math.min(.18,size*.013,depth/4)
+  const shapes=[]
+  for(const piece of section.decompose().map(keep)){
+   const polygons=piece.toPolygons()
+   const vectors=loop=>loop.map(([x,y])=>new T.Vector2(x,y))
+   const outer=polygons.find(loop=>area(loop)>0)
+   if(!outer)continue
+   const shape=new T.Shape(vectors(outer))
+   shape.holes=polygons.filter(p=>p!==outer).map(p=>new T.Path(vectors(p)))
+   shapes.push(shape)
+  }
+  if(!shapes.length)throw Error('Keine Konturen in der Schrift.')
+  const geo=new T.ExtrudeGeometry(shapes,{depth:depth-2*radius,bevelEnabled:true,bevelThickness:radius,bevelSize:radius,bevelSegments:3})
+  try{return geometryPoints(geo)}finally{geo.dispose()}
+ }finally{for(const item of all)item.delete()}
 }
 export function attach(m,role,top=false){
  const master=S.picked
@@ -66,25 +76,32 @@ export function attach(m,role,top=false){
  if(role==='modifier')m.volumeSettings={sparse_infill_density:'60%',wall_loops:'4'}
  S.models.push(m);S.showcase=false;select([m],false)
 }
-function shapeDialog(value){
+function shapeDialog(value,revision=null){
  const [kind,purpose]=String(value).split('/')
  if(!form[kind])return
  const [title,icon,params]=form[kind]
- let body=kind==='text'?field('Text','<textarea name="message" rows="2" maxlength="180" required autofocus>Slicer</textarea>')+'<div class="grid2 mt mb">'+field('Schriftart','<select name="font">'+[['helvetiker_bold','Helvetiker Fett'],['helvetiker_regular','Helvetiker'],['gentilis_bold','Gentilis Fett'],['optimer_regular','Optimer']].map(([id,label])=>opt(id,label)).join('')+'</select>')+'<label class="row"><input type="checkbox" name="bevel">Kanten abrunden</label></div>':''
+ let body=kind==='text'?field('Text','<textarea name="message" rows="2" maxlength="180" required autofocus>Slicer</textarea>')+'<div class="grid2 mt mb">'+field('Schriftart','<select name="font">'+Object.entries(fonts).map(([id,label])=>opt(id,label)).join('')+'</select>')+'<label class="row"><input type="checkbox" name="bevel">Kanten abrunden</label></div>':''
  if(kind==='ripple')body+=field('Kontur','<select name="shape">'+[['wave','Leicht geöffnet'],['straight','Gerade'],['hourglass','Tailliert'],['facet','Gefaltet'],['diamond','Rauten']].map(([v,k])=>opt(v,k)).join('')+'</select>')
  body+='<div class="grid3 mt">'+Object.entries(params).map(([k,[label,init,min,max,unit]])=>field(label,numberInput(k,init,min,max,unit===''?1:'any',unit,'required'))).join('')+'</div>'
- const target=S.picked
+ const target=revision?null:S.picked
  if(target){
   const choices=[['new','Neues Objekt'],['part','Zur Baugruppe hinzufügen'],['top','Oberseite beschriften'],['negative','Als Aussparung'],['modifier','Als Modifikator'],['enforce','Als Stützbereich'],['block','Als Stützblocker']]
   body+='<div class="mt20">'+field('Einfügen als','<select name="purpose">'+choices.filter(x=>x[0]!=='top'||kind==='text').map(([v,k])=>opt(v,k,purpose)).join('')+'</select>','Bezug · '+target.name)+'</div>'
  }
  if(kind==='gear')body+='<div class="mt">'+hint('Anschauliches Zahnrad mit vereinfachter Zahnform. Für passgenaue Getriebe ein berechnetes Evolventenprofil verwenden.')+'</div>'
  if(kind==='ripple')body+='<p class="small mt">Der Durchmesser ist das Nennmaß. Aus der Form ergibt sich der tatsächliche Außenumfang.</p>'
- return modal({title,icon,body,width:555,foot:confirmFoot('Einfügen','plus'),submit:async f=>{
+ if(revision)body+='<div class="mt">'+hint('Die Maße gelten vor der Skalierung. Ausrichtung und Größe der Skalierung bleiben erhalten.')+'</div>'
+ const d=modal({title:revision?title+' bearbeiten':title,icon,body,width:555,foot:revision?confirmFoot('Form aktualisieren'):confirmFoot('Einfügen','plus'),submit:async f=>{
+  if(!await consent(revision))return false
   const v=Object.fromEntries(Object.keys(params).map(k=>[k,+f.get(k)]))
   v.shape=f.get('shape')||'wave'
   const points=kind==='text'?await makeText(String(f.get('message')),f.get('font'),v.size,v.h,v.space,f.has('bevel')):shape(kind,v)
   const model=makeModel(points,kind==='text'?String(f.get('message')).slice(0,40):title,{smooth:['cylinder','sphere','cone','torus','tray','ripple'].includes(kind)})
+  model.recipe=recipe({v:1,name:kind,message:f.get('message'),values:{...v,font:f.get('font'),bevel:f.has('bevel')}})
+  if(revision){
+   edit('Form aktualisieren',()=>replaceDesign(revision,[model]))
+   return
+  }
   const role=f.get('purpose')||'new'
   edit('Form hinzufügen',()=>{
    if(role==='new')appendModels([model])
@@ -92,17 +109,27 @@ function shapeDialog(value){
    S.tool='select'
   })
  }})
+ if(revision){
+  const {message,values}=revision.base.recipe
+  for(const [key,value] of Object.entries({...values,message})){
+   const el=$('form',d).elements.namedItem(key)
+   if(!el||value==null)continue
+   if(el.type==='checkbox')el.checked=value
+   else el.value=value
+  }
+ }
+ return d
 }
 function addMenu(v,b){
  let basic=['cube','cylinder','sphere','prism','cone','torus','text']
  if(v==='modifier')basic=['cube','cylinder','sphere','text']
- menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('relief','Bild als Relief …','image')+menuItem('examples','Beispiele','library'))
+ menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('relief','Bild als Relief …','image')+menuItem('examples','Beispiele','library'))
 }
 function examplesDialog(){
  const d=modal({title:'Beispiele',subtitle:'Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.',icon:'library',body:'<div class="grid2">'+examples.map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+x.name+'</b><p>'+x.desc+'</p></button>').join('')+'</div>',foot:btn('dismiss','Schließen')})
 }
 export function registerShapes(){
- use({addMenu,shape:shapeDialog,examples:examplesDialog,
+ use({addMenu,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
   sample:async(id,b)=>{
    const sample=examples.find(x=>x.id===id)
    b?.closest('dialog')?.close()

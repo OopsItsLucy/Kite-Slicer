@@ -1,4 +1,14 @@
 {
+  "opentype.js": {
+    "version": "2.0.2",
+    "url": "https://registry.npmjs.org/opentype.js/-/opentype.js-2.0.2.tgz",
+    "file": "opentype.js-2.0.2.tgz",
+    "sha256": "5cfe67988848090b0d6aea75c16a7428973f2cb96dee9cee8d1b83f3a6e23aa0",
+    "files": {
+      "dist/opentype.mjs": "lib/opentype.mjs",
+      "LICENSE": "lib/opentype-LICENSE"
+    }
+  },
   "three": {
     "version": "0.170.0",
     "url": "https://registry.npmjs.org/three/-/three-0.170.0.tgz",
@@ -110,6 +120,19 @@
     "files": {
       "LICENSE": "assets/lucide-LICENSE",
       "sprite.svg": "assets/icons.svg"
+    }
+  },
+  "@expo-google-fonts/inter": {
+    "version": "0.4.3",
+    "url": "https://registry.npmjs.org/@expo-google-fonts/inter/-/inter-0.4.3.tgz",
+    "file": "inter-expo-0.4.3.tgz",
+    "sha256": "ce7557da2ece87820d79ca4dc58d6f34765d00292361c303e8311acd3eba8884",
+    "files": {
+      "LICENSE_FONT": "assets/fonts/inter-print-LICENSE",
+      "400Regular/Inter_400Regular.ttf": "assets/fonts/inter_regular.ttf",
+      "600SemiBold/Inter_600SemiBold.ttf": "assets/fonts/inter_semibold.ttf",
+      "800ExtraBold/Inter_800ExtraBold.ttf": "assets/fonts/inter_extrabold.ttf",
+      "600SemiBold_Italic/Inter_600SemiBold_Italic.ttf": "assets/fonts/inter_italic.ttf"
     }
   }
 }

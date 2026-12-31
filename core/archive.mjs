@@ -1,4 +1,5 @@
 import {zipSync,unzipSync,strToU8,strFromU8} from '../lib/fflate.js'
+import {recipe} from './recipe.mjs'
 import {readMask} from './annotations.mjs'
 
 const MAX_ARCHIVE=640*1024**2
@@ -68,7 +69,7 @@ export function readProperties(m,count){
  const ranges=Array.isArray(m.ranges)?m.ranges.slice(0,512).map(x=>({from:numberOrNull(x.from),to:numberOrNull(x.to),settings:safeFields(x.settings)})).filter(x=>x.from>=0&&x.from!=null&&x.to>x.from):[]
  const heights=Array.isArray(m.heights)&&m.heights.length<=40000&&m.heights.every(Number.isFinite)?m.heights:[]
  return {name:str(m.name)||'Modell',role:['part','negative','modifier','enforce','block'].includes(m.role)?m.role:'part',slot:Number.isInteger(m.slot)&&m.slot>0&&m.slot<=32?m.slot:1,group:str(m.group,80)||null,
-  paint:readPaint(m.paint,count),settings:safeFields(m.settings),volumeSettings:safeFields(m.volumeSettings),ranges,heights,
+  ...(m.recipe?{recipe:recipe(m.recipe)}:{}),paint:readPaint(m.paint,count),settings:safeFields(m.settings),volumeSettings:safeFields(m.volumeSettings),ranges,heights,
   hidden:!!m.hidden,locked:!!m.locked,printable:m.printable!==false,smooth:!!m.smooth}
 }
 export function packProject(doc,level=3){

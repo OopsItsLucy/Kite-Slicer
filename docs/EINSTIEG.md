@@ -65,6 +65,15 @@ Mit **Zeitraffer** startest du ausdrücklich eine neue lokale Aufnahme. Bei fest
 
 Unter **Aufnahmen** wählst du den ersten und letzten Frame und die Wiedergabegeschwindigkeit. Der Ausschnitt wirkt sich auf den Export aus. Die ursprüngliche Aufnahme bleibt bis zum Löschen erhalten. JPEG speichert das sichtbare Einzelbild. ZIP enthält die ausgewählten Bilder mit relativen Zeiten. WebM speichert den Film ohne Ton. Das Album hat ein eigenes Speicherlimit und ist von der Datensicherung getrennt.
 
-## 9. Privat und öffentlich trennen
+## 9. Ein Schild erstellen und prüfen
+
+1. Öffne über das Plus in der Werkzeugleiste **Schild mit Text oder Grafik** oder **QR-Schild**. Für ein Motiv direkt auf einem Bauteil drückst du **T** und klickst auf die gewünschte Stelle.
+2. Wähle Schrift, Code oder eine gefüllte SVG-Datei. Bestimme das Verfahren. Eine Gravur entfernt Material. Eine erhabene Form ragt heraus. Für eine bündige Einlage brauchst du zwei Filamentplätze. Die Einlage und die Aussparung haben eine gemeinsame Grenzfläche.
+3. Für eine Serie kannst du bis zu 48 Zeilen einfügen. Probiere mit **Nummerieren** die Vorlage „Box {Nr}“ aus. Beim Einfügen verteilt die App die Schilder auf freie Druckflächen. Im Filamentbestand gelangst du über das Etikett einer Spule direkt zu **3D-Anhänger**.
+4. Die eingebaute Schrift und die Maße eines Schilds bleiben auf Wunsch im Projekt änderbar. Klicke dafür in der Auswahl auf **Schild bearbeiten**. Bei einer eigenen Schriftdatei oder einer Grafik bleibt die fertige Geometrie erhalten. Auf bestehende Modelle projizierte Motive werden mit deren Oberfläche verrechnet. Speichere vor größeren Umbauten eine Projektkopie.
+5. Für einen QR-Code sollte das Motiv dunkel und die Grundfläche hell sein. Verwende ausreichend große Module und lasse den freien Rand stehen. Der Code und seine Unterschrift sind Teil der sichtbaren Geometrie. Bearbeitbare Inhalte liegen zusätzlich als Klartext im Projekt.
+6. Slice das Schild. Öffne in der Vorschau die **Schichtlupe** über das Mikroskop. Wähle die sichtbare Deckschicht und bringe einen einzelnen Code mit etwas Rand ins Bild. **QR-Code prüfen** liest eine Projektion der extrudierten Bahnen in mehreren Auflösungen und wiederholt den Test mit 0,06 mm schmaleren und breiteren Bahnen. Die Druckdatei bleibt unverändert. Prüfe zusätzlich den fertigen Druck mit der Kamera.
+
+## 10. Privat und öffentlich trennen
 
 Einstellungen, letzte Dateien, Materiallager und Aufträge liegen im lokalen App-Profil. Der Menüpunkt Datensicherung hilft beim Wechsel auf einen anderen Rechner. Eine Sicherung kann private Daten enthalten. Bewahre Druckdateien, Projekte, persönliche Programmpakete und Datensicherungen getrennt vom öffentlichen Quellcode auf.

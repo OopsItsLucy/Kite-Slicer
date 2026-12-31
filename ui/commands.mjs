@@ -14,7 +14,7 @@ const shortcuts=[
   ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
  ]],
  ['Werkzeuge',[
-  ['Escape','tool','Auswahlwerkzeug','mouse-pointer-2','select'],['M','tool','Verschieben','move','move'],['R','tool','Drehen','rotate-3d','rotate'],['S','tool','Skalieren','scaling','scale'],['F','tool','Auf Fläche legen','flip-vertical-2','lay'],['C','tool','Schneiden','scissors','cut'],['P','tool','Bemalen','paintbrush','paint'],['V','tool','Variable Schichthöhen','chart-spline','layers'],['D','tool','Messen','ruler','measure']
+  ['Escape','tool','Auswahlwerkzeug','mouse-pointer-2','select'],['M','tool','Verschieben','move','move'],['R','tool','Drehen','rotate-3d','rotate'],['S','tool','Skalieren','scaling','scale'],['F','tool','Auf Fläche legen','flip-vertical-2','lay'],['C','tool','Schneiden','scissors','cut'],['P','tool','Bemalen','paintbrush','paint'],['V','tool','Variable Schichthöhen','chart-spline','layers'],['D','tool','Messen','ruler','measure'],['T','tool','Oberfläche beschriften','type','stamp']
  ]],
  ['Ansicht',[
   ['Home','camera','Gesamte Platte zeigen','box','home'],['Z','camera','Auf Auswahl zoomen','scan','focus'],['1','camera','Vorderansicht','arrow-up-to-line','front'],['2','camera','Draufsicht','arrow-down-to-line','top'],['3','camera','Isometrische Ansicht','box','iso'],['4','camera','Seitenansicht','panel-right','right']
@@ -58,10 +58,13 @@ const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layer
 const extra=[
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
+ newCommand('imprint','Schichtlupe','microscope','Vorschau',undefined,'Abstand messen QR-Code lesen Bahnen Unterseite Bild PNG'),
  newCommand('analyzeBearing','Auflage und Brücken prüfen','layers-2','Vorschau'),
  newCommand('eventsLog','Druckerhinweise anzeigen','bell','Drucker'),
  newCommand('notifications','Benachrichtigungen und Ruhezeit','bell-ring','Drucker'),
  newCommand('openDesk','Druckmonitor auf dem Schreibtisch öffnen','monitor','Drucker'),
+ newCommand('plaque','Schilder, Gravur und Serien erstellen','tags','Vorbereiten'),
+ newCommand('plaque','QR-Schild erstellen','qr-code','Vorbereiten','qr'),
  newCommand('reels','Zeitraffer und Kameraaufnahmen','film','Drucker'),
  newCommand('cameraPin','Druckerkamera anheften oder lösen','pin','Drucker'),
  newCommand('receipts','Übertragene Druckdateien vergleichen','send','Verlauf'),

@@ -90,6 +90,15 @@ function eventFiles(args){
  else pendingFiles.push(...valid)
 }
 async function choose(kind){
+ if(kind==='font'||kind==='vector'){
+  const font=kind==='font',extensions=font?['ttf','otf']:['svg']
+  const title=font?'Schriftdatei öffnen':'SVG-Motiv öffnen'
+  const r=await dialog.showOpenDialog(main,{title,properties:['openFile'],filters:[{name:font?'Vektorschrift':'SVG-Grafik',extensions}]})
+  if(r.canceled||!r.filePaths?.[0])return null
+  const file=r.filePaths[0],stat=await fs.promises.stat(file)
+  if(!stat.isFile()||!extensions.includes(extension(file))||stat.size>(font?12:2)*1024**2)throw Error('Dateityp oder Größe prüfen.')
+  return {name:path.basename(file),data:await fs.promises.readFile(file)}
+ }
  const filters=kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
  {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini'].includes(x))},
  {name:'3D-Modelle',extensions:['stl','obj','3mf','step','stp','iges','igs','brep','ply','amf','off','glb','svg']},

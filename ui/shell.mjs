@@ -63,7 +63,7 @@ export function plates(){
 }
 export const tools=[
  ['select','mouse-pointer-2','Auswählen · Esc'],['move','move','Verschieben · M'],['rotate','rotate-3d','Drehen · R'],['scale','scaling','Skalieren · S'],['lay','flip-vertical-2','Auf Fläche legen · F'],
- ['cut','scissors','Schneiden · C'],['paint','paintbrush','Farben, Stützen und Nähte malen · P'],['layers','chart-spline','Variable Schichthöhen · V'],['measure','ruler','Messen · D']
+ ['cut','scissors','Schneiden · C'],['paint','paintbrush','Farben, Stützen und Nähte malen · P'],['layers','chart-spline','Variable Schichthöhen · V'],['measure','ruler','Messen · D'],['stamp','type','Oberfläche beschriften · T']
 ]
 export function dock(){
  const stage=$('#viewport')

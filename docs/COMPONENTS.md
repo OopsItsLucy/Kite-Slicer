@@ -23,9 +23,11 @@ The app creates a temporary 3MF and runs the appropriate backend as a local chil
 | manifold-3d | 4.0.0 | [Source](https://github.com/elalish/manifold/tree/2800e3b453e4c16b4c28530d8cdaa6451d423369), [Apache 2.0](../lib/manifold/LICENSE) |
 | occt-import-js | 0.0.23 | [Source](https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2), [LGPL 2.1](../lib/occt/license.occt-import-js.txt) |
 | Open CASCADE Technology | OCCT submodule at d2abb6d | [Source](https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5), [license](../lib/occt/license.occt.txt) |
+| opentype.js | 2.0.2 | [Source](https://github.com/opentypejs/opentype.js/tree/3d9b274507f1b0ea70d4724dabbcf0bbdd02d662), [MIT](../lib/opentype-LICENSE) |
 | qrcode-generator | 2.0.4 | [Source](https://github.com/kazuhikoarase/qrcode-generator/tree/83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8), [MIT](../lib/qrcode-LICENSE) |
 | jsQR | 1.4.0 | [Source](https://github.com/cozmo/jsQR/tree/49a9633931fb8030ac2fc9cecc121d6e5a19f9a3), [Apache 2.0](../lib/jsQR-LICENSE) |
 | lucide-static | 1.98.0 | [Lucide](https://github.com/lucide-icons/lucide), [ISC and upstream notices](../assets/lucide-LICENSE) |
+| @expo-google-fonts/inter, static fonts | 0.4.3 | [Inter](https://github.com/rsms/inter), [OFL 1.1](../assets/fonts/inter-print-LICENSE) |
 | @fontsource-variable/inter | 6.0.2 | [Inter](https://github.com/rsms/inter), [OFL 1.1](../assets/fonts/inter-LICENSE) |
 
 The JavaScript, WebAssembly, fonts and SVG sprite are taken from the package members listed in [vendor.json](../tools/vendor.json). For the CAD reader, place the OCCT source at `occt/` inside the occt-import-js source and follow its Emscripten build instructions. The reader runs in its own worker. Its JavaScript and WASM can be rebuilt and replaced together in `lib/occt/` in a development checkout. The build uses no code obfuscation or license checks to prevent replacement.
