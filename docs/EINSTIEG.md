@@ -1,0 +1,46 @@
+# Die ersten Minuten mit Slicer
+
+## 1. Arbeitsplatz einrichten
+
+Wähle beim ersten Start Hersteller, Modell und **die eingebaute Düse**. Ein Stern markiert häufig verwendete Profile. Im Druckerbild öffnet sich die Auswahl erneut. Mit dem Regler-Symbol daneben kannst du eine eigene Variante speichern. Vergleiche Z-Versatz, Arbeitsbereich und Startsequenz mit dem Gerät. Übernimm einen Z-Versatz nur einmal im Zusammenspiel mit der Firmware.
+
+Unter **Einfach** findest du vorbereitete Druckziele. **Fortgeschritten** zeigt die häufigsten Parameter und **Experte** öffnet die vollständige Auswahl für das gewählte Rechenmodul. Das Zahnrad führt zur Darstellung, einschließlich Hell, Dunkel und Nacht. Mit **F1** erreichst du die Anleitung, mit **Strg+K** die Suche. Auf dem Mac dient die Befehlstaste für die üblichen Tastenkürzel.
+
+## 2. Einen ersten Druck vorbereiten
+
+Probier zunächst das enthaltene Beispielmodell. Ziehe eine eigene Datei in den Arbeitsbereich, um das Beispiel zu ersetzen. Auf einer freien Stelle dreht die linke Maustaste die Kamera. Mit der rechten verschiebst du die Ansicht, mit dem Mausrad zoomst du. Zusammengehörige Teile lassen sich gruppieren. Ein ausgeblendetes Objekt kann weiterhin zum Druck freigegeben sein.
+
+Wähle die tatsächlich eingelegte Platte und ein zur Spule passendes Profil. Die Farbe eines Platzes dient der Vorschau. **Platte slicen** berechnet die Werkzeugwege. Kontrolliere die erste Schicht, die Randabstände, die höchste Temperatur, die Werkzeugfolge und den Raum für einen eventuellen Spülturm. Bei Unsicherheit hilft ein kleines Prüfteil aus der Werkstatt.
+
+## 3. Überhänge vergleichen
+
+Richte das Objekt zunächst auf einer tragfähigen Fläche aus. Die Analyse markiert kritische Neigungen. Über den Variantenvergleich kannst du eine feinere, lokal angepasste Schichthöhe ausprobieren. In der Vorschau zeigt **Auflage** die geschätzte Überdeckung mit früheren Bahnen. Wähle eine auffällige Stelle aus, um zur zugehörigen Schicht zu springen.
+
+Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt auf einer vorherigen Schicht. Der Vergleich berücksichtigt die berechneten Bahnen. Abkühlung, Materialfeuchte, tatsächliche Haftung und Schwingungen lassen sich daraus nicht zuverlässig vorhersagen. Miss die erreichbaren Grenzen mit Winkel- und Brückenproben. Bei kritischen Stellen stehen auch Drehen, Teilen und gezielt gemalte Stützen zur Verfügung.
+
+## 4. Mehrfarbig drucken und Material sparen
+
+Prüfe, welche Mehrfarbhardware für dein Modell eingerichtet ist. Verbinde einen kompatiblen Drucker unter **Drucker**. Bei einer unterstützten CFS-Verbindung lassen sich die gemeldeten Plätze mit den Projektfarben abgleichen. Prüfe bei ähnlichen Farben die vorgeschlagene Zuordnung. Öffne den Filamentplatz für Material, Temperatur, Kühlung und die Zuordnung zu einer realen Spule.
+
+Der Vergleich **Material sparen** slict mehrere Varianten und zeigt Zeit, Wechsel, Masse und Kosten pro Satz. Getrennte Drucke lohnen sich bei unabhängigen Teilen. In ein Spülobjekt können andere Farben gelangen. Beim Zusammenlegen zweier Farben verändert sich die Gestaltung. Alle Varianten lassen sich vor der Entscheidung prüfen und nach dem Übernehmen rückgängig machen.
+
+## 5. Spulen und Verlauf
+
+Registriere eine Spule mit Nettogewicht oder wiege die volle Rolle und ziehe die Tara ab. Weise sie einem tatsächlich beladenen Platz zu. Die App kann bei passender Telemetrie aufeinanderfolgende Messungen des verbrauchten Filaments in Gramm umrechnen. Dafür müssen die App verbunden und der aktive Platz eindeutig sein. Ein Prozentwert am Feeder kann ungenau sein.
+
+Nach einer Trennung, einem Spulenwechsel oder bei uneindeutigen Meldungen wird kein unbekannter Verbrauch nachgebucht. Prüfe die Differenz im Verlauf, wiege nach und korrigiere den Bestand bei Bedarf. Der Import älterer Aufträge allein mindert den Vorrat nicht. Kosten und Reichweite beruhen auf den hinterlegten Dichten, Preisen und Restmengen.
+
+## 6. Mehrere Platten und Ausgabe
+
+Ergänze weitere Platten mit dem Plus. Gib ihnen aussagekräftige Namen und bei Bedarf ein eigenes Prozessprofil. Der **Druckplan** rechnet fehlende Platten nach, fasst das Material zusammen und berücksichtigt Bettwechsel und erlaubte Startzeiten. Er gilt für einen einzelnen Drucker. Ein Zeitfenster begrenzt nur den geschätzten Beginn eines Auftrags. Drucke können länger dauern.
+
+- Ein **Slicer-Projekt** bewahrt bearbeitbare Modelle, Markierungen, Platten und Einstellungen.
+- **3MF** speichert eine einzelne Modellplatte. Andere Programme können einzelne Erweiterungen unterschiedlich interpretieren.
+- **G-Code** enthält die Druckbewegungen für das gewählte Gerät. Ein fertiges **Druckpaket** mit G-Code steht bei unterstützten Profilen zusätzlich zur Verfügung.
+- **ZIP** bündelt die ausgewählten Druckdateien und den Zeitplan. **Vormerken** legt eine Kopie für später in die lokale Auftragsliste.
+
+Die Geräteansicht zeigt die Funktionen, die der gewählte LAN-Anschluss bereitstellt. Eine Übertragung muss am Rechner bestätigt werden. Der Druck startet anschließend manuell am Gerät. Schicke keine Datei an einen Drucker mit abweichender Düse, anderem Bauraum oder anderer Firmware.
+
+## 7. Privat und öffentlich trennen
+
+Einstellungen, letzte Dateien, Materiallager und Aufträge liegen im lokalen App-Profil. Der Menüpunkt Datensicherung hilft beim Wechsel auf einen anderen Rechner. Eine Sicherung kann private Daten enthalten. Bewahre Druckdateien, Projekte, persönliche Programmpakete und Datensicherungen getrennt vom öffentlichen Quellcode auf.

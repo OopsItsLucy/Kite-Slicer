@@ -1,0 +1,20 @@
+'use strict'
+const {contextBridge,ipcRenderer}=require('electron')
+if(process.isMainFrame){
+ const api={platform:process.platform}
+ api.study=job=>ipcRenderer.invoke('desktop:study',job)
+ api.estimate=job=>ipcRenderer.invoke('desktop:estimate',job)
+ for(const name of ['plateCode','releasePlates','archivePlates'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
+ api.packet=data=>ipcRenderer.invoke('desktop:packet',data)
+ for(const name of ['boot','meta','slice','cancel','export3MF','chooseFiles','saveFile','saveCode','saveState','checkpoint','recover','enqueue','dequeue','openQueue','hub','setDevice','unlink','history','action','upload','close','openRecent','forgetRecent','snapshot']){
+  api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
+ }
+ for(const evt of ['progress','printer','opening','closing','command']){
+  api['on'+evt[0].toUpperCase()+evt.slice(1)]=handler=>{
+   const run=(_,value)=>handler(value)
+   ipcRenderer.on('desktop:'+evt,run)
+   return ()=>ipcRenderer.removeListener('desktop:'+evt,run)
+  }
+ }
+ contextBridge.exposeInMainWorld('slicer',Object.freeze(api))
+}

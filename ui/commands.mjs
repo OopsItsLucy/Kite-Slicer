@@ -1,0 +1,166 @@
+import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,modal,confirmFoot,submitBtn,ask,clone,clamp,fmt,chip,shortMat,shortProcess,run,use,call,toast,saveSoon,color,err,empty,date,on} from './base.mjs'
+import {select,activeProcess,process,edit,canUndo,canRedo} from './document.mjs'
+import {navigate,modeLabels} from './shell.mjs'
+import {displayPrinter} from './sidebar.mjs'
+import {groups,options,localName} from '../core/options.mjs'
+import {trials} from '../core/calibration.mjs'
+const mac=/Mac/.test(navigator.platform)
+const mod=mac?'⌘':'Strg'
+const shortcuts=[
+ ['Projekt',[
+  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
+ ]],
+ ['Vorbereiten',[
+  ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
+ ]],
+ ['Werkzeuge',[
+  ['Escape','tool','Auswahlwerkzeug','mouse-pointer-2','select'],['M','tool','Verschieben','move','move'],['R','tool','Drehen','rotate-3d','rotate'],['S','tool','Skalieren','scaling','scale'],['F','tool','Auf Fläche legen','flip-vertical-2','lay'],['C','tool','Schneiden','scissors','cut'],['P','tool','Bemalen','paintbrush','paint'],['V','tool','Variable Schichthöhen','chart-spline','layers'],['D','tool','Messen','ruler','measure']
+ ]],
+ ['Ansicht',[
+  ['Home','camera','Gesamte Platte zeigen','box','home'],['Z','camera','Auf Auswahl zoomen','scan','focus'],['1','camera','Vorderansicht','arrow-up-to-line','front'],['2','camera','Draufsicht','arrow-down-to-line','top'],['3','camera','Isometrische Ansicht','box','iso'],['4','camera','Seitenansicht','panel-right','right']
+ ]],
+ ['Vorschau',[
+  ['Space','play','Wiedergabe starten oder pausieren','play'],['ArrowUp','layerDelta','Nächste Schicht','chevron-up',1],['ArrowDown','layerDelta','Vorherige Schicht','chevron-down',-1],['ArrowRight','stepDelta','Nächste Bewegung','skip-forward',1],['ArrowLeft','stepDelta','Vorherige Bewegung','skip-back',-1],['PageUp','layerDelta','Zehn Schichten vor','chevrons-up',10],['PageDown','layerDelta','Zehn Schichten zurück','chevrons-down',-10],['Ctrl+Home','firstLayer','Erste Schicht','arrow-down-to-line'],['Ctrl+End','lastLayer','Letzte Schicht','arrow-up-to-line'],['Ctrl+F','textSearch','G-Code durchsuchen','file-code-2'],['Escape','navigate','Zurück zur Bearbeitung','arrow-left','prepare']
+ ]]
+]
+const labels={Ctrl:mod,Shift:mac?'⇧':'Umschalt',Alt:mac?'⌥':'Alt',Space:'Leertaste',Delete:'Entf',Escape:'Esc',Home:'Pos1',End:'Ende',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PageUp:'Bild ↑',PageDown:'Bild ↓'}
+const binding=(key,split=false)=>key.split('+').map(k=>split?'<kbd>'+h(labels[k]||k)+'</kbd>':labels[k]||k).join(split||mac?'':'+')
+const records=shortcuts.flatMap(([section,items])=>items.map(([key,id,title,icon,value])=>({section,key,id,title,icon,value})))
+const any=new Set(['Projekt','Seiten','Allgemein'])
+const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit'])
+function availability(r){
+ if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
+ if(r.section==='Vorschau'&&S.view!=='preview')return false
+ if(['slice','exportSTL','export3MF','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
+ if(r.id==='export'&&!S.previews.has(S.plate.id)&&S.view!=='preview')return false
+ if(r.id==='boolean'&&S.chosen.length<2)return false
+ if(r.id==='group'&&S.chosen.length<2)return false
+ if(selected.has(r.id)&&!S.chosen.length&&S.models.length!==1)return false
+ return true
+}
+async function execute(r){
+ if(S.working)return
+ if(!availability(r)){toast('Zuerst ein passendes Objekt oder eine Druckplatte auswählen.','info');return}
+ if(!any.has(r.section)&&r.section!=='Vorschau'&&!(r.section==='Ansicht'&&S.view==='preview'))await navigate('prepare')
+ if(selected.has(r.id)&&!S.chosen.length&&S.models.length===1)select(S.models)
+ if(r.id==='tool'&&r.value==='select'&&S.tool==='select')select([])
+ if(r.id==='renameModel')return call('renameModel',S.picked?.id)
+ if(r.id==='trial'){await navigate('workshop');return call('trial',r.value)}
+ if(r.id==='chooseObject'){select([r.value]);return call('camera','focus')}
+ if(r.id==='jumpPlate')return call('switchPlate',r.value)
+ if(r.id==='material'&&r.value==null)return call('material',S.slot)
+ return call(r.id,...(r.value!=null?[r.value]:[]))
+}
+function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
+ return {id,title,icon,section,value,keywords}
+}
+const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
+const extra=[
+ newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
+ newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
+ newCommand('analyzeBearing','Auflage und Brücken prüfen','layers-2','Vorschau'),
+ ...destinations.map(([v,label,i])=>newCommand('navigate',label,i,'Seiten',v)),
+ ...Object.entries(modeLabels).map(([v,label])=>newCommand('mode','Modus · '+label,'sliders-horizontal','Vorbereiten',v)),
+ ...[
+  ['preflight','Druckplatte prüfen','scan'],['compare','Druckprofile vergleichen','columns-2'],['plateNote','Notiz zur Platte','notebook-pen'],['duplicatePlate','Platte duplizieren','copy'],['arrangeAll','Auf Platten verteilen','panels-top-left'],['processScope','Profil für diese Platte','layers-2'],
+  ['examples','Beispielmodelle','library'],['relief','Bild als Relief','image'],['orient','Ausrichtung optimieren','scan-line'],['inspectMesh','Netz prüfen und reparieren','scan'],['pattern','Mehrfach anordnen','grid-2x2'],['objectSettings','Objekt und Höhenbereiche einstellen','sliders-horizontal'],['boolean','Körper kombinieren und abziehen','combine'],['toCenter','Modell zentrieren','locate-fixed'],['fit','In Bauraum einpassen','maximize-2'],['movePlate','Auf andere Platte verschieben','panels-top-left'],['analysis','Überhänge einfärben','triangle-right'],
+  ['reassign','Filamente neu zuordnen und Farben abgleichen','palette'],
+  ['optimizeMaterial','Material sparen und Druckvarianten vergleichen','repeat-2'],
+  ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['exportSettings','Druckprofil exportieren','download'],
+  ['export3MF','Platte als 3MF speichern','package'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus']
+ ].map(x=>newCommand(...x)),
+ ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['about','Über Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
+ ...[['cube','Quader','box'],['sphere','Kugel','circle'],['cylinder','Zylinder','cylinder'],['torus','Ring','torus'],['text','Text','type'],['ripple','Spiralbecher','cylinder'],['gear','Zahnrad','cog'],['tray','Ablageschale','square']].map(([v,t,i])=>newCommand('shape',t+' einfügen',i,'Formen',v)),
+ ...trials.map(t=>newCommand('trial',t.title+' testen','wrench','Allgemein',t.id,'Werkstatt Kalibrierung '+t.info))
+]
+const synonyms={'support':'stütz','hotend':'düse','nozzle':'düse','speed':'geschwindigkeit','materialfluss':'fluss','filament':'material','overhang':'überhang','bridge':'brücke','infill':'füllung','layer':'schicht','ams':'filament','cfs':'filament','wand':'kontur','live':'kamera','history':'verlauf','turm':'spülturm','farbe':'filament','lager':'spulen','shortcuts':'tastenkürzel','qualität':'fein','stl':'datei'}
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ß/g,'ss').replace(/[_-]/g,' ')
+function search(type=''){
+ const values=options(S.meta.engine),q=process()
+ const commands=[
+  ...extra,...records.filter(r=>!['search','delete'].includes(r.id)&&r.key!=='Ctrl+Y'),
+  ...S.models.map(m=>newCommand('chooseObject',m.name,'box','Objekte',m.id)),
+  ...S.plates.map((p,i)=>newCommand('jumpPlate',p.name,'layers','Druckplatten',i)),
+  ...values.all.filter(o=>o.section!=='multi'||S.meta.cap>1).map(o=>newCommand('revealSetting',o.label,'sliders-horizontal','Einstellung',o.key,o.key+' '+o.sub+' '+o.desc+' '+groups.find(g=>g.id===o.section)?.label))
+ ].filter(r=>type==='settings'?r.section==='Einstellung':availability(r))
+ for(const item of commands){
+  item.text=norm(item.title)
+  item.match=norm(item.section+' '+(item.key||'')+' '+(item.keywords||''))
+ }
+ const dialog=modal({title:type==='settings'?'Einstellung finden':'Suche',icon:'search',width:670,cls:'palette',body:'<label class="palette-find">'+ic('search',21)+'<input autofocus type="search" placeholder="'+(type==='settings'?'Einstellung, Kategorie oder Begriff':'Befehl, Einstellung oder Objekt suchen')+'" aria-label="Suche" autocomplete="off" spellcheck="false">'+ib('dismiss','x','Schließen')+'</label><div class="palette-list" role="listbox" aria-label="Ergebnisse"></div><div class="palette-guide"><kbd>↑</kbd><kbd>↓</kbd> Auswählen <kbd>↵</kbd> Öffnen <span class="grow"></span><small></small></div>'})
+ const input=$('.palette-find input',dialog),list=$('.palette-list',dialog)
+ let result=[],index=0
+ const describe=r=>{
+  if(r.key)return '<kbd>'+h(binding(r.key))+'</kbd>'
+  if(r.section==='Einstellung'){
+   const k=r.value,v=q[k],o=values.byKey[k]
+   return '<span class="current-value clip">'+h(o.kind==='bool'?v==='1'?'An':'Aus':localName(v,k)+(o.unit&&o.unit!=='%'&&!String(v).endsWith('%')?' '+o.unit:''))+'</span>'
+  }
+  return ic('corner-down-left',15)
+ }
+ function update(){
+  const raw=input.value.trim().toLowerCase(),parts=raw.split(/\s+/).filter(Boolean).map(x=>[norm(x),...(synonyms[x]?[norm(synonyms[x])]:[])])
+  const candidates=[]
+  for(let r of commands){
+   let weight=0
+   for(let [key,alias] of parts){
+    const rank=r.text===key?40:r.text.startsWith(key)?18:r.text.includes(key)?12:alias&&r.text.includes(alias)?9:r.match.includes(key)?6:alias&&r.match.includes(alias)?3:0
+    if(!rank){weight=-1;break}
+    weight+=rank
+   }
+   if(weight>=0)candidates.push({r,weight})
+  }
+  candidates.sort((a,b)=>b.weight-a.weight)
+  result=candidates.slice(0,100).map(v=>v.r)
+  index=0
+  list.innerHTML=result.map((r,i)=>'<button type="button" class="palette-result" role="option" aria-selected="'+(i===0)+'" data-idx="'+i+'">'+ic(r.icon,17)+'<strong class="clip">'+h(r.title)+'</strong><span class="clip">'+h(r.section==='Einstellung'?values.byKey[r.value].sub:r.section)+'</span>'+describe(r)+'</button>').join('')||empty('search','Keine Treffer','Versuche einen anderen Begriff.')
+  $('.palette-guide small',dialog).textContent=(result.length<candidates.length?result.length+' von ':'')+candidates.length+' Treffer'
+  list.scrollTop=0
+ }
+ const choose=i=>{
+  if(!result[i])return
+  dialog.close()
+  run('performCommand',result[i])
+ }
+ input.oninput=update
+ dialog.addEventListener('keydown',e=>{
+  if(!result.length)return
+  if(e.key==='Enter'){e.preventDefault();choose(index)}
+  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){
+   e.preventDefault()
+   list.children[index]?.setAttribute('aria-selected','false')
+   index=(index+({ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8})[e.key]+result.length*10)%result.length
+   list.children[index]?.setAttribute('aria-selected','true');list.children[index]?.scrollIntoView({block:'nearest'})
+  }
+ })
+ list.onclick=e=>{let b=e.target.closest('button[data-idx]');if(b)choose(+b.dataset.idx)}
+ update()
+}
+function keyHelp(){
+ const cards=shortcuts.map(([title,items])=>'<section><h3>'+title+'</h3>'+items.map(([key,_,label])=>'<div class="line"><span>'+label+'</span><span class="row gap4">'+binding(key,true)+'</span></div>').join('')+'</section>').join('')
+ modal({title:'Tastenkürzel',icon:'keyboard',subtitle:'In Textfeldern gelten die gewohnten Eingabebefehle.',body:'<div class="key-guide">'+cards+'</div>',width:815,foot:btn('dismiss','Schließen','','primary')})
+}
+function keydown(e){
+ if(!S.meta||e.defaultPrevented||e.isComposing||$('dialog[open]')||$('.pop-menu'))return
+ if(e.target.closest?.('input,textarea,select,[contenteditable=true]')){
+  if(e.key==='Escape')e.target.blur()
+  return
+ }
+ if(S.working){if(e.key==='Escape')run('abortWork');return}
+ if(e.key==='Enter'||e.target.closest?.('button')&&e.key===' '&&e.target.matches(':focus-visible')&&S.view!=='preview')return
+ if(S.renderer?.press||S.renderer?.trans?.dragging)return
+ const v=e.key===' '?'Space':e.key==='Backspace'?'Delete':e.key.length===1?e.key.toUpperCase():e.key
+ const key=(e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+v
+ if(mac&&e.metaKey&&['Ctrl+O','Ctrl+N','Ctrl+S','Ctrl+E'].includes(key))return
+ const item=records.find(r=>r.key===key&&(r.section==='Projekt'||r.section==='Vorschau'&&S.view==='preview'||r.section==='Ansicht'&&['prepare','preview'].includes(S.view)||S.view==='prepare'&&r.section!=='Vorschau'))
+ if(!item)return
+ e.preventDefault()
+ if(e.repeat&&!['stepDelta','layerDelta','undo','redo'].includes(item.id))return
+ run('performCommand',item)
+}
+export function registerCommands(){
+ use({search,keyHelp,performCommand:execute,nativeCommand:id=>{
+  if(!$('dialog[open]')&&!S.working&&records.some(r=>r.id===id))return call(id)
+ }})
+ window.addEventListener('keydown',keydown)
+}

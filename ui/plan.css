@@ -1,0 +1,29 @@
+.plan-controls{display:grid;grid-template-columns:1.55fr .86fr 1.24fr 1.65fr;gap:14px;align-items:end}
+.plan-controls input[type=datetime-local],.plan-controls input[type=time]{width:100%;border-radius:7px;background:var(--ctrl);border:1px solid var(--line);height:34px;padding:0 6px;min-width:0}
+.plan-controls input[type=time]{flex:1}
+.plan-controls input:disabled{opacity:.42}
+.plan-window{display:grid;gap:6px;min-width:0}
+.plan-window label{font-size:.92em;color:var(--muted)}
+.plan-window .row{gap:6px}
+.plan-dialog input[type=checkbox]{width:16px;height:16px;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
+.plan-dialog label{cursor:pointer;min-width:0}
+.plan-line{height:10px;background:var(--ctrl);border-radius:5px;position:relative;overflow:hidden;margin:16px 0 9px}
+.plan-line>span{display:block;position:absolute;top:0;bottom:0;min-width:1px;border-right:1px solid var(--panel)}
+.plan-usage{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;max-width:60%;font-size:.92em}
+.plan-usage .row{gap:5px}
+.plan-list{border:1px solid var(--line);border-radius:var(--round);max-height:clamp(135px,32vh,390px);min-height:94px;overflow:auto}
+.plan-item{display:grid;grid-template-columns:minmax(0,1.9fr) 113px 1fr .74fr .67fr 1.26fr 32px;align-items:center;padding:8px 12px;gap:12px;min-height:50px}
+.plan-item:not(.plan-head):hover{background:var(--hover)}
+.plan-item+.plan-item{border-top:1px solid var(--line)}
+.plan-item:not(.current,.plan-head){color:var(--muted)}
+.plan-item small{display:block;font-size:.86em;margin-top:3px}
+.plan-item .clip{display:block;min-width:0}
+.plan-item b{font-weight:580}
+.plan-item .grow{min-width:0}
+.plan-head{position:sticky;top:0;z-index:2;background:var(--rail);min-height:34px;padding-block:7px;font-size:.88em;color:var(--muted);font-weight:580;border-bottom:1px solid var(--line)}
+.plan-length i{display:block;height:4px;border-radius:4px;background:var(--accent);margin-top:5px;min-width:2px}
+.plan-missing{grid-column:span 2}
+.plan-dialog select[name=kind]{width:auto;max-width:42%}
+.plan-dialog .flow-metrics b{font-size:1.37em;min-height:27px}
+.plan-dialog #plan-top .notice{margin-top:12px}
+.plan-dialog #plan-top{min-height:130px}

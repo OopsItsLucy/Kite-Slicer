@@ -1,49 +1,294 @@
-const { app, BrowserWindow, dialog } = require("electron");
-let win;
-if (!app.requestSingleInstanceLock()) app.quit();
-else {
-  app.on("second-instance", () => {
-    if (win) {
-      win.restore();
-      win.focus();
-    }
-  });
-  app
-    .whenReady()
-    .then(() => {
-      const { server, origin } = require("./server.cjs");
-      server.once("error", (e) => {
-        dialog.showErrorBox("Lokaler Dienst", e.message);
-        app.quit();
-      });
-      server.once("listening", async () => {
-        win = new BrowserWindow({
-          width: 1490,
-          height: 940,
-          minWidth: 990,
-          minHeight: 715,
-          backgroundColor: "#191922",
-          autoHideMenuBar: true,
-          webPreferences: {
-            sandbox: true,
-            contextIsolation: true,
-            nodeIntegration: false,
-          },
-        });
-        win.removeMenu();
-        win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-        win.webContents.on("will-navigate", (e, url) => {
-          if (!url.startsWith(origin + "/")) e.preventDefault();
-        });
-        win.webContents.session.setPermissionRequestHandler(
-          (wc, permission, cb) => cb(false),
-        );
-        await win.loadURL(origin);
-      });
-    })
-    .catch((e) => {
-      dialog.showErrorBox("Start fehlgeschlagen", e.message);
-      app.quit();
-    });
-  app.on("window-all-closed", () => app.quit());
+'use strict'
+const {app,BrowserWindow,dialog,Menu,protocol,ipcMain,session,safeStorage,nativeTheme}=require('electron')
+const {Worker}=require('node:worker_threads')
+const {randomUUID,createHash}=require('node:crypto')
+const fs=require('node:fs'),path=require('node:path')
+const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
+const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
+const {PlateStore}=require('./core/plates.cjs')
+const base=__dirname,mac=process.platform==='darwin',scheme='slicer',origin=scheme+'://studio'
+const covers=process.env.SLICER_COVERS||path.join(base,'covers')
+const fileTypes={
+ packet:['Druckpaket mit Werkzeugwegen','3mf'],
+ zip:['Druckdateien','zip'],
+ slicer:['Slicer-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
+ gcode:['Druckdatei','gcode'],json:['Daten','json'],csv:['Tabelle','csv'],png:['Bild','png'],svg:['Vektorgrafik','svg'],html:['Druckbericht','html'],txt:['Text','txt']
+}
+const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini']
+const allowedOutput=new Set(Object.keys(fileTypes))
+const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm','.typeface':'application/json','.ttf':'font/ttf','.otf':'font/otf','.glb':'model/gltf-binary','.jpg':'image/jpeg','.md':'text/plain'}
+let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
+let pendingFiles=[]
+let slices,queueToken
+app.setName('Slicer')
+if(process.env.SLICER_TEST_DIR)app.setPath('userData',path.resolve(process.env.SLICER_TEST_DIR))
+else if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'SlicerDesktop'))
+const home=app.getPath('userData')
+const hiddenTest=Boolean(process.env.SLICER_TEST_DIR&&process.env.SLICER_HEADLESS==='1')
+const recentFile=path.join(home,'recent.json')
+protocol.registerSchemesAsPrivileged([{scheme,privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}])
+const post=(channel,data)=>{if(main&&!main.isDestroyed())main.webContents.send('desktop:'+channel,data)}
+const expose=(name,fn)=>ipcMain.handle('desktop:'+name,async(evt,arg)=>{
+ if(evt.sender!==main?.webContents||evt.senderFrame!==evt.sender.mainFrame||!evt.senderFrame.url.startsWith(origin+'/'))throw Error('Keine lokale App-Anfrage.')
+ return fn(arg)
+})
+function workerClient(){
+ const worker=new Worker(path.join(base,'core','engine-worker.cjs'))
+ const pending=new Map()
+ const fail=e=>{for(let p of pending.values())p.reject(e);pending.clear()}
+ worker.on('error',fail)
+ worker.on('exit',code=>fail(Error('Berechnung beendet ('+code+').')))
+ worker.on('message',({id,result,error,progress})=>{
+  const p=pending.get(id);if(!p)return
+  if(progress){post('progress',progress);return}
+  pending.delete(id)
+  if(error)p.reject(Error(error))
+  else p.resolve(result)
+ })
+ return {
+  call(method,data){return new Promise((resolve,reject)=>{
+   let id=randomUUID();pending.set(id,{resolve,reject})
+   try{worker.postMessage({id,method,data})}catch(e){pending.delete(id);reject(e)}
+  })},
+  async stop(){try{await this.call('abort')}catch{};await worker.terminate()}
+ }
+}
+const safeName=(s='Projekt')=>String(s).replace(/[<>:"|?*\\/\x00-\x1f]/g,'-').trim().slice(0,120).replace(/[. ]+$/,'')||'Projekt'
+const extension=name=>path.extname(name).slice(1).toLowerCase()
+const sendRecent=()=>recents.map(({id,name,when})=>({id,name,when}))
+function remember(file){
+ if(!['slicer','3mf','gcode','stl','obj','step','stp','glb','svg'].includes(extension(file)))return
+ const item={id:randomUUID(),path:file,name:path.basename(file),when:Date.now()}
+ recents=[item,...recents.filter(x=>x.path!==file)].slice(0,12)
+ writeJSON(recentFile,recents,100000,false)
+}
+async function loadFiles(filePaths){
+ const out=[]
+ let sum=0
+ for(let f of filePaths.slice(0,90)){
+  if(typeof f!=='string'||!allowedInput.includes(extension(f)))continue
+  let stat=await fs.promises.stat(f)
+  if(!stat.isFile())continue
+  sum+=stat.size
+  if(sum>214*1024**2)throw Error('Bitte höchstens 214 MB auf einmal öffnen.')
+  const data=await fs.promises.readFile(f)
+  out.push({name:path.basename(f),data:new Uint8Array(data.buffer,data.byteOffset,data.byteLength)})
+  remember(f)
+ }
+ return {files:out,recent:sendRecent()}
+}
+function eventFiles(args){
+ let valid=args.filter(x=>typeof x==='string'&&!x.startsWith('-')&&path.isAbsolute(x)&&allowedInput.includes(extension(x))&&fs.existsSync(x))
+ if(!valid.length)return
+ if(rendererReady)loadFiles(valid).then(data=>post('opening',data)).catch(e=>post('opening',{error:e.message}))
+ else pendingFiles.push(...valid)
+}
+async function choose(kind){
+ const filters=kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
+ {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini'].includes(x))},
+ {name:'3D-Modelle',extensions:['stl','obj','3mf','step','stp','iges','igs','brep','ply','amf','off','glb','svg']},
+ {name:'Projekte',extensions:['slicer','3mf']},{name:'Druckdateien',extensions:['gcode','gco','g']}]
+ const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'?[]:['multiSelections'])],filters})
+ return r.canceled?null:loadFiles(r.filePaths)
+}
+async function save(name,format,content){
+ if(!allowedOutput.has(format))throw Error('Unbekanntes Ausgabeformat.')
+ const [label,ext]=fileTypes[format]
+ const title=safeName(name),full=title.toLowerCase().endsWith('.'+ext)?title:title+'.'+ext
+ const r=await dialog.showSaveDialog(main,{title:label+' speichern',defaultPath:full,filters:[{name:label,extensions:[ext]}],properties:['showOverwriteConfirmation','createDirectory']})
+ if(r.canceled||!r.filePath)return null
+ if(extension(r.filePath)!==ext)throw Error('Dateiendung .'+ext+' erforderlich.')
+ const bytes=typeof content==='function'?await content():content
+ if(!(typeof bytes==='string'||bytes instanceof Uint8Array)||!bytes.length)throw Error('Keine Daten zum Speichern.')
+ replace(r.filePath,bytes)
+ if(format==='slicer')remember(r.filePath)
+ return {name:path.basename(r.filePath),size:bytes.length,recent:sendRecent()}
+}
+function registerContent(){
+ const html=fs.readFileSync(path.join(base,'index.html'),'utf8')
+ const map=html.match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1]||''
+ const mapHash=createHash('sha256').update(map.replaceAll('\r\n','\n')).digest('base64')
+ const policy="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-"+mapHash+"'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'"
+ protocol.handle(scheme,async req=>{
+  const missing=()=>new Response('Nicht gefunden',{status:404})
+  try{
+   const url=new URL(req.url)
+   if(url.host!=='studio'||req.method!=='GET')return missing()
+   const p=decodeURIComponent(url.pathname).replace(/^\/+/,'')||'index.html'
+   if(p.includes('\0')||p.includes('\\')||p.includes(':')||p.split('/').some(s=>s==='.'||s==='..'||s===''))return missing()
+   if(/^video\/[a-f0-9-]{36}$/.test(p)&&hub)return await hub.camera(p.slice(6),req.signal)
+   let file
+   if(/^covers\/\d+\.png$/.test(p))file=path.join(covers,path.basename(p))
+   else if(p==='license.md')file=path.join(base,'LICENSE')
+   else if(/^(?:app\.js|index\.html|style\.css|(?:lib|ui|assets)\/.+|core\/[a-z-]+\.mjs)$/.test(p))file=path.join(base,p)
+   if(!file)return missing()
+   const type=valueTypes[path.extname(p).toLowerCase()]
+   if(!type)return missing()
+   const data=p==='index.html'?html:await fs.promises.readFile(file)
+   // The isolated OpenCascade worker constructs embind wrappers for the packaged
+   // binary at runtime. It has no preload bridge, DOM or external network access.
+   const activePolicy=p==='ui/cad-worker.js'?"default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'; worker-src 'none'":policy
+   return new Response(data,{headers:{'Content-Type':type+(/^(?:text|application\/json)/.test(type)?'; charset=utf-8':''),'Content-Security-Policy':activePolicy,'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Cache-Control':p.startsWith('lib/')?'private, max-age=3600':'no-store'}})
+  }catch{return missing()}
+ })
+ session.defaultSession.setPermissionRequestHandler((wc,p,done)=>done(false))
+ session.defaultSession.setPermissionCheckHandler(()=>false)
+ session.defaultSession.on('will-download',e=>e.preventDefault())
+}
+async function prepare(){
+ const {defaultDevice,...backend}=await engine.call('boot')
+ hub=new DeviceHub(home,defaultDevice,value=>post('printer',value),safeStorage)
+ const thumbnails=readJSON(path.join(covers,'index.json'),{})
+ for(let e of backend.catalog){
+  e.cover=thumbnails[e.v+'/'+e.model+(e.multi?'_CFS-C':'')]||thumbnails[e.v+'/'+e.model]||thumbnails[e.v+'/'+e.series]||null
+ }
+ return backend
+}
+async function confirmAction(question,detail,action){
+ return (await dialog.showMessageBox(main,{type:'warning',title:'Drucker',buttons:['Zurück',action],defaultId:0,cancelId:0,message:question,detail,noLink:true})).response===1
+}
+async function savePlates({name,items,kind}){
+ slices.plan(items,kind)
+ const r=await dialog.showSaveDialog(main,{title:'Druckplatten und Übersicht speichern',defaultPath:safeName(name)+'.zip',filters:[{name:'Druckdateien',extensions:['zip']}],properties:['showOverwriteConfirmation','createDirectory']})
+ if(r.canceled||!r.filePath)return null
+ if(extension(r.filePath)!=='zip')throw Error('Dateiendung .zip erforderlich.')
+ const size=await slices.archive(r.filePath,items,kind,progress=>post('progress',progress))
+ return {name:path.basename(r.filePath),size}
+}
+function registerIPC(){
+ expose('boot',async()=>{
+  bootData=await bootstrap
+  const opening=pendingFiles.length?await loadFiles(pendingFiles.splice(0)):null
+  rendererReady=true
+  return {...bootData,version:app.getVersion(),workspace:store.read(),recent:sendRecent(),devices:hub.list(),opening,recovery:store.recoveryInfo(),dark:nativeTheme.shouldUseDarkColors}
+ })
+ expose('meta',id=>engine.call('meta',id))
+ expose('slice',async job=>{
+  const result=await slices.stage(await engine.call('slice',job))
+  if(job.compact)delete result.code
+  return result
+ })
+ expose('plateCode',token=>slices.read(token))
+ expose('releasePlates',tokens=>slices.release(tokens))
+ expose('archivePlates',savePlates)
+ expose('study',job=>engine.call('study',job))
+ expose('estimate',job=>engine.call('estimate',job))
+ expose('packet',({name,token})=>{
+  if(!slices.get(token).packet)throw Error('Kein Druckpaket vorhanden. Platte neu berechnen.')
+  return save(name+'.gcode','packet',()=>slices.read(token,'packet'))
+ })
+ expose('cancel',()=>{slices.cancel();return engine.call('abort')})
+ expose('export3MF',({name,job})=>save(name,'3mf',()=>engine.call('project',job)))
+ expose('chooseFiles',choose)
+ expose('openRecent',id=>{
+  const item=recents.find(x=>x.id===id)
+  if(!item||!fs.existsSync(item.path))throw Error('Diese Datei ist nicht mehr am bisherigen Speicherort.')
+  return loadFiles([item.path])
+ })
+ expose('forgetRecent',id=>{
+  recents=recents.filter(x=>x.id!==id)
+  writeJSON(recentFile,recents,100000,false)
+  return sendRecent()
+ })
+ expose('saveFile',({name,format,data})=>save(name,format,data))
+ expose('saveCode',({name,token})=>save(name,'gcode',()=>slices.read(token)))
+ expose('snapshot',async name=>save(name,'png',async()=>(await main.webContents.capturePage()).toPNG()))
+ expose('saveState',a=>store.save(a))
+ expose('checkpoint',data=>store.checkpoint(data))
+ expose('recover',()=>store.recover())
+ expose('enqueue',async token=>{
+  const id=randomUUID(),value=slices.get(token);store.enqueue(id,await slices.read(token),value)
+  return id
+ })
+ expose('dequeue',id=>store.forget(id))
+ expose('openQueue',async id=>{
+  const code=store.readCode(id),meta=store.queueMeta(id,code)
+  if(!meta||!bootData.catalog.some(x=>x.id===meta.id&&!x.block))return {code}
+  const row=await slices.stage({code,...meta})
+  if(queueToken)slices.release([queueToken])
+  queueToken=row.token
+  return row
+ })
+ expose('hub',()=>hub.list())
+ expose('setDevice',d=>{
+  if(!bootData.catalog.some(x=>x.id===d.profile))throw Error('Das zugeordnete Druckerprofil fehlt.')
+  return hub.save(d)
+ })
+ expose('unlink',id=>hub.remove(id))
+ expose('history',id=>hub.history(id))
+ expose('action',async({id,cmd})=>{
+  const link=hub.link(id),d=hub.get(id)
+  if(!link.isFresh())throw Error('Druckerstatus veraltet.')
+  allowed(cmd,link.latest)
+  const label={pause:'Druck pausieren',resume:'Druck fortsetzen',cancel:'Druck abbrechen',lightOn:'Licht einschalten',lightOff:'Licht ausschalten'}[cmd]
+  const target=link.latest.jobId
+  if(!await confirmAction(label+'?',d.name+' · '+d.ip+'\n'+(link.latest.file||'')+(cmd==='cancel'?'\nDer aktuelle Auftrag wird beendet.':''),label))return false
+  if(link!==hub.link(id)||link.latest.jobId!==target)throw Error('Der aktive Auftrag hat gewechselt.')
+  return link.command(cmd)
+ })
+ expose('upload',async({id,token,name})=>{
+  const link=hub.link(id),d=hub.get(id),item=slices.get(token)
+  if(!link.isFresh())throw Error('Druckerstatus veraltet.')
+  if(d.profile!==item.id)throw Error('Drucker und geslictes Profil stimmen nicht überein.')
+  const filename=uploadName(name)
+  const detail=[d.name+' · '+d.ip,item.machine,filename,'','Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
+  if(!await confirmAction('Druckdatei an dieses Gerät übertragen?',detail,'Datei übertragen'))return null
+  const code=await slices.read(token)
+  if(link!==hub.link(id)||!link.isFresh())throw Error('Verbindung vor der Übertragung prüfen.')
+  return upload(d,hub.key(d),filename,code)
+ })
+ expose('close',({discard=false}={})=>{
+  if(discard)store.checkpoint(null)
+  allowClose=true
+  setImmediate(()=>{if(main&&!main.isDestroyed())main.close()})
+  return true
+ })
+}
+function setMenu(){
+ if(!mac){Menu.setApplicationMenu(null);return}
+ const cmd=(label,accelerator,action)=>({label,accelerator,click:()=>post('command',action)})
+ Menu.setApplicationMenu(Menu.buildFromTemplate([
+  {label:'Slicer',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'quit'}]},
+  {label:'Ablage',submenu:[cmd('Neues Projekt','Cmd+N','new'),cmd('Öffnen …','Cmd+O','open'),cmd('Speichern …','Cmd+S','save'),cmd('Druckdatei …','Cmd+E','export'),{role:'close'}]},
+  {label:'Bearbeiten',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
+  {label:'Fenster',submenu:[{role:'minimize'},{role:'togglefullscreen'}]}
+ ]))
+}
+async function start(){
+ fs.mkdirSync(home,{recursive:true})
+ recents=readJSON(recentFile,[])
+ store=createStore(home)
+ slices=new PlateStore(home)
+ engine=workerClient()
+ bootstrap=prepare()
+ bootstrap.catch(()=>{})
+ registerContent();registerIPC();setMenu()
+ main=new BrowserWindow({title:'Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
+ webPreferences:{preload:path.join(base,'preload.cjs'),sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,webviewTag:false,allowRunningInsecureContent:false,backgroundThrottling:!hiddenTest,spellcheck:false}})
+ const wc=main.webContents
+ wc.setWindowOpenHandler(()=>({action:'deny'}))
+ wc.on('will-navigate',e=>e.preventDefault())
+ wc.on('will-attach-webview',e=>e.preventDefault())
+ wc.on('render-process-gone',(_,details)=>{
+  if(allowClose)return
+  dialog.showErrorBox('Arbeitsfläche beendet','Das Fenster wird neu geladen. Die letzte automatische Sicherung bleibt erhalten.\n'+details.reason)
+  wc.reload()
+ })
+ main.on('close',event=>{
+  if(!allowClose&&rendererReady&&!wc.isDestroyed()&&!wc.isCrashed()){
+   event.preventDefault()
+   if(closing)return
+   closing=true;post('closing',true);setTimeout(()=>{closing=false},700)
+  }
+ })
+ if(!hiddenTest)main.once('ready-to-show',()=>main.show())
+ await main.loadURL(origin+'/')
+}
+if(!app.requestSingleInstanceLock()){app.quit()}
+else{
+ app.on('second-instance',(_,args)=>{main?.restore();main?.focus();eventFiles(args)})
+ app.on('open-file',(e,f)=>{e.preventDefault();eventFiles([f])})
+ eventFiles(process.argv.slice(app.isPackaged?1:2))
+ app.whenReady().then(start).catch(e=>{dialog.showErrorBox('Slicer konnte nicht starten',e.message);allowClose=true;app.quit()})
+ app.on('window-all-closed',()=>{hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
 }

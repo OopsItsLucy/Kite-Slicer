@@ -1,0 +1,10 @@
+* text=auto eol=lf
+lib/** -text -whitespace
+assets/** -text -whitespace
+assets/credits.md text eol=lf
+*.png binary
+*.jpg binary
+*.icns binary
+*.ico binary
+*.woff2 binary
+*.wasm binary

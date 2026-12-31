@@ -1,256 +1,36 @@
 <!doctype html>
-<html lang="de">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><link rel="icon" href="data:," /><title>Slicer</title
-  ><link rel="stylesheet" href="style.css" />
-  <script type="importmap">
-    { "imports": { "three": "./lib/three.js" } }
-  </script>
-  <header>
-    <strong
-      ><svg width="30" height="32" viewBox="0 0 32 32">
-        <path fill="#bcabff" d="M2 5 10 1v19l15-8 6 4-21 12-8-5z" />
-        <path fill="#97f2cc" d="M14 4 22 0v9l-8 5zM13 30l18-10v5l-13 7z" /></svg
-      ><span id="brand">Slicer</span></strong
-    >
-    <nav>
-      <button class="on" id="prep">Vorbereiten</button
-      ><button id="preview">Vorschau</button><button id="device">Drucker</button
-      ><button id="stock">Lager & Verlauf</button>
-    </nav>
-    <button id="how" title="Einführung">?</button
-    ><button id="prefs">⚙ Design</button><span id="online"></span
-    ><button id="quit" title="Slicer beenden">⏻</button>
-  </header>
-  <main>
-    <aside>
-      <h4>DRUCKER</h4>
-      <select id="machine"></select>
-      <div class="printer">
-        <svg
-          width="39"
-          height="43"
-          viewBox="0 0 39 43"
-          fill="none"
-          stroke="#cbc5e0"
-          stroke-width="1.6"
-        >
-          <path
-            d="M3 9 27 9 27 39 3 39ZM3 9 12 3 36 3 27 9M36 3V33L27 39M7 14H23V32H7ZM7 28H23M13 14v4h5v-4M19 36h5"
-          />
-        </svg>
-        <div><b id="name"></b><small id="volume"></small></div>
-      </div>
-      <h4>FILAMENT <em id="cfs">CFS</em></h4>
-      <select id="material"></select>
-      <div id="colors"></div>
-      <button id="current"></button>
-      <h4>BEDIENUNG</h4>
-      <div id="levels">
-        <button>Easy</button><button>Fortgeschritten</button
-        ><button>Experte</button>
-      </div>
-      <h4>DRUCKPROFIL</h4>
-      <div id="easy"></div>
-      <select id="process"></select>
-      <select id="bed">
-        <option>Textured PEI Plate</option>
-        <option>High Temp Plate</option>
-        <option>Cool Plate</option>
-        <option>Engineering Plate</option>
-      </select>
-      <div id="settings"></div>
-      <h4>MEINE PROFILE</h4>
-      <select id="favorites"></select
-      ><button id="save">＋ Speichern</button> <button id="load">Laden</button>
-      <button id="forget">Löschen</button>
-    </aside>
-    <section id="scene">
-      <div id="tools">
-        <button id="importer" class="dark">＋ Modell laden</button
-        ><input
-          id="files"
-          type="file"
-          accept=".stl,.obj,.3mf"
-          multiple
-          hidden
-        /><button id="arrange">Anordnen</button
-        ><button id="best">Beste Lage</button
-        ><button id="heat">Überhänge</button
-        ><button id="home" title="Ansicht zurücksetzen">⌂</button>
-      </div>
-      <div id="view"></div>
-      <div id="info"></div>
-      <div id="edit">
-        <select id="model"></select>
-        <div id="transform"></div>
-        <button id="copy">Kopie</button> <button id="delete">Entfernen</button>
-      </div>
-      <div id="legend">
-        Ziehen zum Drehen　 ·　 Mausrad zum Zoomen　 ·　 Rechts ziehen zum
-        Verschieben
-      </div>
-      <div id="layers" hidden>
-        <div id="stats"></div>
-        <input id="layer" type="range" min="1" /><b id="num"></b>
-        <label><input id="only" type="checkbox" /> Einzelschicht</label
-        ><button id="download" class="primary">G-Code speichern</button>
-      </div>
-    </section>
+<html lang="de" data-theme="dark">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="color-scheme" content="dark light">
+ <title>Slicer</title>
+ <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+ <link rel="stylesheet" href="/style.css">
+ <script type="importmap">{"imports":{"three":"/lib/three.js","three/addons/":"/lib/"}}</script>
+</head>
+<body>
+ <div id="frame" hidden>
+  <header id="head"></header>
+  <main id="stage">
+   <aside id="rail"></aside>
+   <div id="surface">
+    <div id="canvas-host" aria-label="Interaktive Druckplatte"></div>
+    <div id="viewport" class="overlay"></div>
+    <div id="assistant" class="overlay"></div>
+    <div id="inspection" class="overlay"></div>
+    <div id="playback" class="overlay"></div>
+    <div id="plates"></div>
+   </div>
   </main>
-  <footer>
-    <span id="msg">Bereit</span><button id="project">3MF speichern</button
-    ><button class="primary" id="slice">Platte slicen　→</button>
-  </footer>
-  <dialog id="inventory">
-    <form method="dialog"><button class="close">Schließen ×</button></form>
-    <h2>Material & Druckverlauf</h2>
-    <div id="totals"></div>
-    <p id="actual"></p>
-    <h4>SPULE REGISTRIEREN</h4>
-    <form id="newspool">
-      <input
-        id="spoolName"
-        required
-        maxlength="70"
-        placeholder="Marke, Material, Farbe"
-      /><input type="color" id="swatch" value="#987de8" title="Farbe" /><input
-        id="grams"
-        title="Restgewicht ohne Leerspule in g"
-        type="number"
-        step=".01"
-        min=".01"
-        max="50000"
-        value="1000"
-        required
-      />
-      g <button class="primary">Hinzufügen</button>
-    </form>
-    <div id="rolls"></div>
-    <h4>ZUORDNUNG & VERBRAUCH</h4>
-    <p>
-      Ordne die tatsächlich eingelegten Spulen den Projektfarben zu. Die
-      Grammwerte kommen aus dem letzten Slice dieser Platte und lassen sich für
-      einen abgebrochenen oder externen Druck korrigieren. Erst beim Buchen
-      ändert sich der Bestand.
-    </p>
-    <div id="assign"></div>
-    <form id="record">
-      <input
-        id="jobName"
-        required
-        placeholder="Druckname"
-        maxlength="100"
-      /><input
-        id="duration"
-        type="number"
-        min="0"
-        max="100000"
-        required
-        value="0"
-      />
-      min
-      <select id="outcome">
-        <option>Fertig</option>
-        <option>Abgebrochen</option></select
-      ><button class="primary">Druck buchen</button>
-    </form>
-    <p id="note"></p>
-    <h4>VERLAUF · ALLE DRUCKER</h4>
-    <div id="history"></div>
-    <button id="backup">Lager & Verlauf exportieren</button>
-    <button id="restore">Importieren</button
-    ><input id="backupFile" type="file" accept=".json" hidden />
-  </dialog>
-
-  <dialog id="welcome">
-    <div class="intro">01　/　EINRICHTUNG</div>
-    <h1>Dein erster Druck</h1>
-    <p>
-      Wähle deinen Drucker und die passende Düse. Die Profile sind in der App
-      enthalten. ✓ Würfel geslicet　 ·　 ! Test fehlgeschlagen　 ·　 ○
-      ungeprüft. Keine Hardwarefreigabe.
-    </p>
-    <h4>DRUCKER · 0,4 MM</h4>
-    <select id="startPrinter"></select>
-    <div class="pair">
-      <div>
-        <h4>BEDIENUNG</h4>
-        <select id="startLevel">
-          <option value="0">Easy</option>
-          <option value="1">Fortgeschritten</option>
-          <option value="2">Experte</option>
-        </select>
-      </div>
-      <div>
-        <h4>DESIGN</h4>
-        <select id="startTheme">
-          <option value="studio">Studio</option>
-          <option value="day">Hell</option>
-          <option value="dark">Dark Mode</option>
-          <option value="night">Night Mode</option>
-        </select>
-      </div>
-    </div>
-    <p>
-      <b>1　Vorbereiten</b>　Modell laden, Material und Druckplatte wählen. In
-      Easy stellst du die Qualität mit einem Klick ein.
-    </p>
-    <p>
-      <b>2　Prüfen</b>　Mit „Platte slicen“ erzeugst du G-Code. Kontrolliere die
-      erste Schicht, freie Flächen und Farben in der Vorschau.
-    </p>
-    <p>
-      <b>3　Drucken</b>　Speichere den geprüften G-Code für deinen Drucker. Hier
-      startet kein Druck automatisch.
-    </p>
-    <button class="primary" id="go">Zur Druckplatte　→</button>
-  </dialog>
-
-  <dialog id="preferences">
-    <form method="dialog">
-      <button class="close">Fertig</button>
-      <h2>Einstellungen</h2>
-      <h4>FARBSCHEMA</h4>
-      <select id="theme">
-        <option value="studio">Studio</option>
-        <option value="day">Hell</option>
-        <option value="dark">Dark Mode</option>
-        <option value="night">Night Mode</option>
-      </select>
-      <h4>AKZENTFARBE</h4>
-      <input type="color" id="accent" />
-      <h4>ANSICHT</h4>
-      <label><input id="showgrid" type="checkbox" /> Druckbettgitter</label
-      >　<label><input id="showbox" type="checkbox" /> Auswahlrahmen</label>
-      <h4>EIGENER DRUCKER</h4>
-      <p>
-        Legt eine benannte Kopie des gewählten Maschinenprofils an. Bauraum und
-        Maschinenbefehle bleiben erhalten.
-      </p>
-      <button id="clone" type="button">Drucker hinzufügen</button>
-      <button id="drop" type="button">Kopie entfernen</button>
-      <p id="count"></p>
-    </form>
-  </dialog>
-  <dialog id="monitor">
-    <button class="close" id="close">Schließen ×</button>
-    <h2>K1 · Live</h2>
-    <img id="cam" alt="Kein Kamerabild verfügbar" />
-    <div id="live"></div>
-    <progress max="100" id="progress"></progress>
-    <p id="remaining"></p>
-    <button id="panel">Druckersteuerung anzeigen</button
-    ><iframe
-      title="Gerätesteuerung"
-      sandbox="allow-scripts allow-same-origin allow-forms"
-      hidden
-      id="controlPanel"
-      style="border: 0; width: 100%; height: 65vh"
-    ></iframe>
-  </dialog>
-  <script type="module" src="app.js"></script>
+  <section id="page" hidden></section>
+  <footer id="foot"></footer>
+ </div>
+ <div id="splash"><img src="/assets/mark.svg" alt="" width="58" height="58"><strong>Slicer</strong><span>Profile werden geladen …</span><div class="rail-loading"></div></div>
+ <div id="notifications" role="status" aria-live="polite"></div>
+ <div id="tip" role="tooltip" hidden></div>
+ <div id="drop" hidden><div class="drop-target"><span id="drop-icon"></span><strong>Hier ablegen</strong><span>Modelle, Projekte oder eine Druckdatei</span></div></div>
+ <input id="hidden-file" type="file" multiple hidden>
+ <script type="module" src="/app.js"></script>
+</body>
 </html>
-

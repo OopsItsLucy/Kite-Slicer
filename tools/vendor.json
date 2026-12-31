@@ -1,0 +1,115 @@
+{
+  "three": {
+    "version": "0.170.0",
+    "url": "https://registry.npmjs.org/three/-/three-0.170.0.tgz",
+    "file": "three-0.170.0.tgz",
+    "sha256": "4a608a355dcaba72e0e5383cdc814303f5b6060b43c238cdf6932dceb699238d",
+    "files": {
+      "LICENSE": "lib/three-LICENSE",
+      "build/three.module.min.js": "lib/three.js",
+      "examples/jsm/loaders/OBJLoader.js": "lib/OBJLoader.js",
+      "examples/jsm/loaders/STLLoader.js": "lib/STLLoader.js",
+      "examples/jsm/controls/OrbitControls.js": "lib/OrbitControls.js",
+      "examples/jsm/libs/fflate.module.js": [
+        "lib/fflate.js",
+        "lib/libs/fflate.module.js"
+      ],
+      "examples/jsm/loaders/AMFLoader.js": "lib/loaders/AMFLoader.js",
+      "examples/jsm/loaders/FontLoader.js": "lib/loaders/FontLoader.js",
+      "examples/jsm/loaders/GLTFLoader.js": "lib/loaders/GLTFLoader.js",
+      "examples/jsm/loaders/PLYLoader.js": "lib/loaders/PLYLoader.js",
+      "examples/jsm/loaders/SVGLoader.js": "lib/loaders/SVGLoader.js",
+      "examples/jsm/controls/TransformControls.js": "lib/controls/TransformControls.js",
+      "examples/jsm/utils/BufferGeometryUtils.js": "lib/utils/BufferGeometryUtils.js",
+      "examples/jsm/geometries/TextGeometry.js": "lib/geometries/TextGeometry.js",
+      "examples/fonts/gentilis_bold.typeface.json": "assets/fonts/gentilis_bold.typeface.json",
+      "examples/fonts/helvetiker_bold.typeface.json": "assets/fonts/helvetiker_bold.typeface.json",
+      "examples/fonts/helvetiker_regular.typeface.json": "assets/fonts/helvetiker_regular.typeface.json",
+      "examples/fonts/LICENSE": "assets/fonts/LICENSE",
+      "examples/fonts/optimer_regular.typeface.json": "assets/fonts/optimer_regular.typeface.json",
+      "examples/fonts/README.md": "assets/fonts/README.md"
+    }
+  },
+  "fflate": {
+    "version": "0.8.2",
+    "url": "https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz",
+    "file": "fflate-0.8.2.tgz",
+    "sha256": "61fd5061e2fc8e5e3e3129f7f2fec7bd78a313e1bf4becbf1cc1cc9998d141dc",
+    "files": {
+      "LICENSE": "lib/fflate-LICENSE"
+    }
+  },
+  "manifold-3d": {
+    "version": "4.0.0",
+    "url": "https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz",
+    "file": "manifold-3d-4.0.0.tgz",
+    "sha256": "156cb8f8e693d1b13bf3702618cd17ba0e3779133584d1160d4b3295ef4bfa65",
+    "files": {
+      "manifold.js": "lib/manifold/manifold.js",
+      "manifold.wasm": "lib/manifold/manifold.wasm",
+      "LICENSE": "lib/manifold/LICENSE"
+    }
+  },
+  "occt-import-js": {
+    "version": "0.0.23",
+    "url": "https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz",
+    "file": "occt-import-js-0.0.23.tgz",
+    "sha256": "eaab9ca7bf02799360d8fc70468dc8bf78eb2073c3fafb1ff982006e558fc1f3",
+    "files": {
+      "dist/license.occt-import-js.txt": "lib/occt/license.occt-import-js.txt",
+      "dist/license.occt.txt": "lib/occt/license.occt.txt",
+      "dist/occt-import-js.js": "lib/occt/occt-import-js.js",
+      "dist/occt-import-js.wasm": "lib/occt/occt-import-js.wasm"
+    }
+  },
+  "@fontsource-variable/inter": {
+    "version": "6.0.2",
+    "url": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-6.0.2.tgz",
+    "file": "inter-6.0.2.tgz",
+    "sha256": "3fa936849087750ab15a02fdae8989e925dad262d02ccd70edea46e82452a2fb",
+    "files": {
+      "LICENSE": "assets/fonts/inter-LICENSE",
+      "files/inter-latin-ext-wght-normal.woff2": "assets/fonts/inter-latin-ext.woff2",
+      "files/inter-latin-wght-normal.woff2": "assets/fonts/inter-latin.woff2"
+    }
+  },
+  "jsqr": {
+    "version": "1.4.0",
+    "url": "https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz",
+    "file": "jsqr-1.4.0.tgz",
+    "sha256": "b5299b37917a1fe7a8cab9dd5cc6b8accf82663add80abe5bf7761a921cc6602",
+    "files": {
+      "LICENSE": "lib/jsQR-LICENSE",
+      "dist/jsQR.js": "lib/jsQR.js"
+    }
+  },
+  "three-mesh-bvh": {
+    "version": "0.10.1",
+    "url": "https://registry.npmjs.org/three-mesh-bvh/-/three-mesh-bvh-0.10.1.tgz",
+    "file": "three-mesh-bvh-0.10.1.tgz",
+    "sha256": "0bcfcc96c1cf613cc4f2094d83a7c7239b12b5a733b92ff04a1fcf1e95c2408b",
+    "files": {
+      "LICENSE": "lib/bvh-LICENSE",
+      "build/index.module.js": "lib/bvh.js"
+    }
+  },
+  "qrcode-generator": {
+    "version": "2.0.4",
+    "url": "https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-2.0.4.tgz",
+    "file": "qrcode-generator-2.0.4.tgz",
+    "sha256": "02e2e18a99a90b02dad940851f59b7c3c5fd1ab79cbdece8595cb06328878159",
+    "files": {
+      "dist/qrcode.mjs": "lib/qrcode.mjs"
+    }
+  },
+  "lucide-static": {
+    "version": "1.98.0",
+    "url": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.98.0.tgz",
+    "file": "lucide-static-1.98.0.tgz",
+    "sha256": "1a9a1321e3653a2638814ca49aaa6923479e37f2f39aa02c7515b06e63d9ad26",
+    "files": {
+      "LICENSE": "assets/lucide-LICENSE",
+      "sprite.svg": "assets/icons.svg"
+    }
+  }
+}

@@ -1,0 +1,303 @@
+'use strict'
+// Network adapters expose typed observations. Only explicit, confirmed commands can change a device.
+const net=require('node:net'),path=require('node:path')
+const {randomUUID}=require('node:crypto')
+const {readJSON,writeJSON}=require('./storage.cjs')
+const finite=(value,fallback=0)=>value!=null&&value!==''&&Number.isFinite(+value)?+value:fallback
+const clean=(value,n=160)=>String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,n).trim()
+const basename=f=>clean(String(f||'').split(/[\\/]/).pop())
+function local(ip){
+ if(!net.isIPv4(ip))return false
+ let [a,b]=ip.split('.').map(Number)
+ return a===10||a===192&&b===168||a===172&&b>=16&&b<=31
+}
+function port(v,defaultPort){
+ if(v==null||v==='')return defaultPort
+ if(!Number.isInteger(+v)||+v<1||+v>65535)throw Error('Port zwischen 1 und 65535 wählen.')
+ return +v
+}
+function deviceConfig(item,prior={}){
+ const type=item.type,ip=clean(item.ip,45)
+ if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
+ if(!['creality','moonraker','octoprint'].includes(type))throw Error('Unbekannter Gerätetyp.')
+ const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':'/webcam/?action=stream'):clean(item.cameraPath,260)
+ if(rawCamera&&(!/^\/(?!\/)/.test(rawCamera)||/[\s\\#]|(?:^|\/)\.\./.test(rawCamera)))throw Error('Kamerapfad muss mit einem einfachen Schrägstrich beginnen.')
+ const cameraPort=port(item.cameraPort,type==='creality'?8080:80)
+ return {id:prior.id||randomUUID(),type,ip,name:clean(item.name,60)||ip,profile:clean(item.profile,255),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,secret:ip===prior.ip&&type===prior.type&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
+}
+function display(d){const {secret,...data}=d;return {...data,hasKey:!!secret}}
+function boxes(info){
+ const rows=[]
+ for(let b of (Array.isArray(info?.materialBoxs)?info.materialBoxs:[]).slice(0,8)){
+  if(!Array.isArray(b?.materials))continue
+  for(let m of b.materials.slice(0,16)){
+   if(!m||!Number.isInteger(+m.id)||!Number.isInteger(+b.id))continue
+   const external=+b.type===1
+   const rgb=String(m.color||'').replace(/^#/,'').slice(-6)
+   rows.push({box:+b.id,index:+m.id,key:b.id+'.'+m.id,slot:external?0:Math.max(0,+b.id-1)*4+(+m.id)+1,
+    external,selected:+m.selected===1,loaded:+m.state===1&&!!(m.type||m.name),type:clean(m.type,24),name:clean(m.name,70),vendor:clean(m.vendor,40),
+    color:/^[a-f0-9]{6}$/i.test(rgb)?'#'+rgb.toUpperCase():null,reported:finite(m.percent,null),
+    humidity:finite(b.humidity,null),temperature:finite(b.temp,null),low:finite(m.minTemp),high:finite(m.maxTemp),tagged:!!m.rfid&&!/^0+$/.test(m.rfid)})
+  }
+ }
+ return rows.sort((a,b)=>a.external-b.external||a.slot-b.slot)
+}
+const k1keys=('model state printProgress nozzleTemp bedTemp0 boxTemp layer TotalLayer printLeftTime realTimeSpeed cfsConnect targetBedTemp0 targetNozzleTemp usedMaterialLength printJobTime printStartTime printId printFileName lightSw fan fanCase fanAuxiliary modelFanPct realTimeFlow totalUsageTime totalUsageMaterial maxNozzleTemp maxBedTemp nozzleMoveSnapshot err').split(' ')
+const k1states=['idle','printing','finished','failed','cancelled','paused']
+const active=s=>s==='printing'||s==='paused'
+function parseK1(raw){
+ const state=k1states[+raw.state]||'unknown'
+ const a=raw.slots||[]
+ const selected=a.filter(x=>x.selected&&x.loaded)
+ return {state,model:clean(raw.model,80),active:active(state),percent:finite(raw.printProgress),nozzle:finite(raw.nozzleTemp),bed:finite(raw.bedTemp0),chamber:finite(raw.boxTemp,null),
+  targetBed:finite(raw.targetBedTemp0),targetNozzle:finite(raw.targetNozzleTemp),layer:finite(raw.layer),layers:finite(raw.TotalLayer),left:finite(raw.printLeftTime),elapsed:finite(raw.printJobTime),
+  speed:finite(raw.realTimeSpeed),flow:finite(raw.realTimeFlow),fan:finite(raw.modelFanPct),light:+raw.lightSw===1,
+  cfs:+raw.cfsConnect===1,slots:a,slot:selected.length===1?selected[0].slot:null,slotKey:selected.length===1?selected[0].key:null,mm:finite(raw.usedMaterialLength,null),boxSeen:raw.boxSeen||0,lengthSeen:raw.lengthSeen||0,
+  file:basename(raw.printFileName),start:finite(raw.printStartTime),jobId:clean(raw.printStartTime||raw.printId,50),error:finite(raw.err?.errcode),totalSeconds:finite(raw.totalUsageTime),totalMM:finite(raw.totalUsageMaterial)}
+}
+function parseK1history(items,current){
+ return (Array.isArray(items)?items:[]).slice(0,500).filter(Boolean).map(x=>{
+  const id=clean(x.starttime||x.id,60)
+  return {id,start:finite(x.starttime||x.ctime),file:basename(x.filename),seconds:finite(x.usagetime),mm:finite(x.usagematerial),
+   state:current?.active&&id===current.jobId?current.state:+x.printfinish===1?'finished':'unfinished',multi:+x.ismulticolor===1||x.ismulticolor===true}
+ }).filter(x=>x.id&&x.start>0)
+}
+class Creality{
+ constructor(config,send,connect=address=>new WebSocket(address)){
+  this.config=config;this.emit=send;this.connect=connect;this.raw={}
+  this.retry=2000;this.closed=false;this.last=0;this.nextBox=0;this.latest={}
+  this.start()
+  this.timer=setInterval(()=>this.tick(),2000)
+ }
+ start(){
+  const s=this.socket=this.connect('ws://'+this.config.ip+':9999')
+  const born=Date.now();this.born=born
+  s.onopen=()=>{this.retry=2000;this.askBoxes()}
+  s.onmessage=e=>{
+   if(s!==this.socket||this.closed||typeof e.data!=='string'||e.data.length>16e6)return
+   try{
+    const msg=JSON.parse(e.data)
+    if(!msg||typeof msg!=='object')return
+    const now=Date.now()
+    this.last=now
+    for(let k of k1keys)if(Object.hasOwn(msg,k))this.raw[k]=msg[k]
+    if(msg.boxsInfo?.materialBoxs){this.raw.slots=boxes(msg.boxsInfo);this.raw.boxSeen=now}
+    if(Object.hasOwn(msg,'usedMaterialLength'))this.raw.lengthSeen=now
+    if(+this.raw.state===1&&this.nextBox>now+7000)this.nextBox=now+6000
+    this.latest={...parseK1(this.raw),online:true,seen:now}
+    if(msg.historyList&&this.waitHistory)this.waitHistory(parseK1history(msg.historyList,this.latest))
+    if(msg.boxsInfo||msg.state!=null||now-(this.sent||0)>800){this.emit(this.latest);this.sent=now}
+   }catch{}
+  }
+  s.onerror=()=>{try{s.close()}catch{}}
+  s.onclose=()=>{
+   if(this.closed||s!==this.socket)return
+   this.last=0;this.emit(this.latest={...this.latest,online:false});this.raw={}
+   clearTimeout(this.reconnect)
+   this.reconnect=setTimeout(()=>{if(!this.closed)this.start()},this.retry)
+   this.retry=Math.min(60000,this.retry*1.6)
+  }
+ }
+ askBoxes(){
+  if(this.socket.readyState!==1)return
+  this.socket.send(JSON.stringify({method:'get',params:{boxsInfo:1}}))
+  this.nextBox=Date.now()+(this.latest.active?6000:16000)
+ }
+ tick(){
+  if(this.closed)return
+  const dt=Date.now()-(this.last||this.born)
+  if(dt>36000&&this.socket.readyState<2){this.socket.close();return}
+  if(Date.now()>this.nextBox&&this.socket.readyState===1)this.askBoxes()
+ }
+ history(){
+  if(!this.isFresh())return Promise.reject(Error('Drucker ist offline.'))
+  if(this.pending)return this.pending
+  this.pending=new Promise((resolve,reject)=>{
+   let timeout=setTimeout(()=>reject(Error('Der Drucker hat keinen Verlauf gesendet.')),10000)
+   this.waitHistory=data=>{clearTimeout(timeout);resolve(data)}
+   this.socket.send(JSON.stringify({method:'get',params:{reqHistory:1}}))
+  }).finally(()=>{this.waitHistory=null;this.pending=null})
+  return this.pending
+ }
+ isFresh(){return this.socket?.readyState===1&&this.last>0&&Date.now()-this.last<18000}
+ async command(cmd){
+  if(!this.isFresh())throw Error('Status veraltet. Bitte erneut verbinden.')
+  const params=crealityCommand(cmd,this.latest)
+  this.socket.send(JSON.stringify({method:'set',params}))
+  return true
+ }
+ close(){
+  this.closed=true;clearTimeout(this.reconnect);clearInterval(this.timer)
+  try{this.socket.close()}catch{}
+ }
+}
+function allowed(cmd,s){
+ if(!s?.online)throw Error('Keine aktuelle Verbindung.')
+ if(cmd==='pause'&&s.state==='printing'||cmd==='resume'&&s.state==='paused'||cmd==='cancel'&&s.active||['lightOn','lightOff'].includes(cmd))return
+ throw Error('Die Aktion passt nicht zum aktuellen Druckerstatus.')
+}
+function crealityCommand(cmd,s){
+ allowed(cmd,s)
+ return {pause:{pause:1},resume:{pause:0},cancel:{stop:1},lightOn:{lightSw:1},lightOff:{lightSw:0}}[cmd]
+}
+function parseMoon(status={}){
+ const p=status.print_stats||{},file=status.virtual_sdcard||{},e=status.extruder||{},bed=status.heater_bed||{}
+ const state=({printing:'printing',paused:'paused',complete:'finished',error:'failed',cancelled:'cancelled',standby:'idle'})[p.state]||'unknown'
+ const elapsed=finite(p.total_duration),progress=finite(file.progress||status.display_status?.progress)
+ return {state,active:active(state),percent:progress*100,elapsed,left:progress>.001?elapsed*(1-progress)/progress:0,nozzle:finite(e.temperature),targetNozzle:finite(e.target),bed:finite(bed.temperature),targetBed:finite(bed.target),fan:finite(status.fan?.speed)*100,
+ layer:finite(p.info?.current_layer),layers:finite(p.info?.total_layer),mm:finite(p.filament_used,null),file:basename(p.filename),slots:[],slot:null,flow:null,speed:finite(status.motion_report?.live_velocity,null)}
+}
+function parseOcto(job={},printer={}){
+ const t=printer.temperature||{},st=printer.state?.flags||{},p=job.progress||{}
+ const state=st.paused?'paused':st.printing?'printing':st.error?'failed':st.operational?'idle':'unknown'
+ return {state,active:active(state),percent:finite(p.completion),elapsed:finite(p.printTime),left:finite(p.printTimeLeft),nozzle:finite(t.tool0?.actual),targetNozzle:finite(t.tool0?.target),bed:finite(t.bed?.actual),targetBed:finite(t.bed?.target),mm:null,file:basename(job.job?.file?.name),slots:[],slot:null}
+}
+function httpAddress(d){return 'http://'+d.ip+':'+d.port}
+async function request(d,endpoint,options={},key='',timeout=5500){
+ const headers={Accept:'application/json',...options.headers}
+ if(key)headers['X-Api-Key']=key
+ const r=await fetch(httpAddress(d)+endpoint,{...options,headers,redirect:'error',signal:AbortSignal.timeout(timeout)})
+ if(!r.ok)throw Error('Drucker antwortet mit HTTP '+r.status)
+ if(r.status===204)return {}
+ if(Number(r.headers.get('content-length'))>12e6)throw Error('Antwort des Geräts zu groß.')
+ const response=await r.text()
+ if(response.length>12e6)throw Error('Antwort des Geräts zu groß.')
+ if(!response)return {}
+ try{return JSON.parse(response)}catch{throw Error('Gerät antwortet in einem unbekannten Format.')}
+}
+class HttpDevice{
+ constructor(d,send,key){this.config=d;this.emit=send;this.latest={};this.key=key;this.poll()}
+ async poll(){
+  try{
+   const get=k=>request(this.config,k,{},this.key())
+   let a
+   if(this.config.type==='moonraker'){
+    let data=await get('/printer/objects/query?print_stats&virtual_sdcard&extruder&heater_bed&fan&display_status&motion_report')
+    if(!data.result?.status?.print_stats)throw Error('Klipper meldet keinen Druckstatus.')
+    a=parseMoon(data.result.status)
+   }else{
+    let [job,printer]=await Promise.all([get('/api/job'),get('/api/printer')])
+    if(!printer.state)throw Error('Druckstatus fehlt.')
+    a=parseOcto(job,printer)
+   }
+   if(this.closed)return
+   const prev=this.latest
+   if(a.active){
+    a.start=Math.round(Date.now()/1000-a.elapsed)
+    if(prev.active&&prev.file===a.file&&a.elapsed>=prev.elapsed-2)a.start=prev.start
+    a.jobId=String(a.start)
+   }else if(prev.active&&prev.jobId){
+    a.jobId=prev.jobId;a.start=prev.start
+   }
+   this.emit(this.latest={...a,online:true,seen:Date.now()})
+  }catch(e){if(!this.closed)this.emit(this.latest={...this.latest,online:false,message:clean(e.message)})}
+  if(!this.closed)this.timer=setTimeout(()=>this.poll(),this.latest.online?3500:15000)
+ }
+ close(){this.closed=true;clearTimeout(this.timer)}
+ isFresh(){return this.latest.online&&Date.now()-this.latest.seen<15000}
+ async history(){
+  if(this.config.type!=='moonraker')throw Error('Aufträge dieses Geräts werden während des Betriebs lokal erfasst.')
+  const data=await request(this.config,'/server/history/list?limit=250&order=desc',{},this.key())
+  return (data.result?.jobs||[]).map(x=>({id:String(Math.round(x.start_time)),start:finite(x.start_time),seconds:finite(x.total_duration),file:basename(x.filename),mm:finite(x.filament_used),state:x.status==='completed'?'finished':x.status==='in_progress'?'printing':x.status==='cancelled'?'cancelled':'unfinished'}))
+ }
+ async command(cmd){
+  if(!this.isFresh())throw Error('Status veraltet. Verbindung prüfen.')
+  allowed(cmd,this.latest)
+  if(!['pause','resume','cancel'].includes(cmd))throw Error('Aktion nicht unterstützt.')
+  if(this.config.type==='moonraker')await request(this.config,'/printer/print/'+cmd,{method:'POST'},this.key())
+  else await request(this.config,'/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd==='cancel'?{command:'cancel'}:{command:'pause',action:cmd})},this.key())
+  return true
+ }
+}
+
+function uploadName(name){
+ const base=clean(name,58).replace(/\.gcode$/i,'').normalize('NFD').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[.-]+|[.-]+$/g,'').slice(0,40)||'Platte'
+ return base+'-'+randomUUID().slice(0,8)+'.gcode'
+}
+async function upload(item,key,name,code){
+ if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{1,78}\.gcode$/.test(name))throw Error('Dateiname ungültig.')
+ const body=new FormData()
+ body.append('file',new Blob([code],{type:'application/octet-stream'}),name)
+ let endpoint
+ if(item.type==='creality')endpoint='/upload/'+encodeURIComponent(name)
+ else if(item.type==='moonraker'){endpoint='/server/files/upload';body.append('root','gcodes');body.append('print','false')}
+ else if(item.type==='octoprint'){endpoint='/api/files/local';body.append('select','false');body.append('print','false')}
+ else throw Error('Gerät empfängt keine Dateien.')
+ const reply=await request(item,endpoint,{method:'POST',body},key,180000)
+ if(item.type==='creality'&&+reply.code!==200||item.type==='moonraker'&&!reply.item?.path||item.type==='octoprint'&&!reply.files?.local)throw Error('Die Übertragung wurde nicht durch das Gerät bestätigt.')
+ return name
+}
+class DeviceHub{
+ constructor(folder,defaults,notify,secrets){
+  this.file=path.join(folder,'devices.json');this.notify=notify;this.secrets=secrets;this.links=new Map();this.data=[]
+  const raw=readJSON(this.file,defaults?.ip?[defaults]:[])
+  for(let d of raw.slice(0,24)){
+   try{this.data.push(deviceConfig(d,d))}catch{}
+  }
+  if(!this.data.length&&defaults?.ip)try{if(!require('node:fs').existsSync(this.file))this.data=[deviceConfig(defaults)]}catch{}
+  if(this.data.length){if(!require('node:fs').existsSync(this.file))this.persist();for(let d of this.data)this.start(d)}
+ }
+ persist(){writeJSON(this.file,this.data,100000,false)}
+ start(d){
+  if(!d.enabled)return
+  const send=status=>this.notify({id:d.id,status})
+  const link=d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
+  this.links.set(d.id,link)
+ }
+ key(d){
+  if(!d.secret)return ''
+  try{return this.secrets.decryptString(Buffer.from(d.secret,'base64'))}
+  catch{throw Error('Den API-Schlüssel auf diesem Gerät neu eingeben.')}
+ }
+ list(){return this.data.map(d=>({...display(d),status:this.links.get(d.id)?.latest||{online:false}}))}
+ get(id){
+  const item=this.data.find(d=>d.id===id)
+  if(!item)throw Error('Drucker nicht eingerichtet.')
+  return item
+ }
+ link(id){
+  const link=this.links.get(id)
+  if(!link)throw Error('Verbindung deaktiviert.')
+  return link
+ }
+ save(value){
+  if(!value.id&&this.data.length>=24)throw Error('Höchstens 24 lokale Verbindungen.')
+  const prior=value.id?this.get(value.id):undefined
+  const d=deviceConfig(value,prior)
+  if(this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
+  if(value.clearKey||d.type==='creality')delete d.secret
+  else if(value.apiKey){
+   if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
+   if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('API-Schlüssel prüfen.')
+   d.secret=this.secrets.encryptString(value.apiKey.trim()).toString('base64')
+  }
+  if(prior){
+   this.links.get(d.id)?.close();this.links.delete(d.id)
+   this.data[this.data.indexOf(prior)]=d
+  }else this.data.push(d)
+  this.persist();this.start(d);return {id:d.id,list:this.list()}
+ }
+ remove(id){
+  this.get(id)
+  this.links.get(id)?.close();this.links.delete(id);this.data=this.data.filter(d=>d.id!==id)
+  this.persist();return this.list()
+ }
+ history(id){return this.link(id).history()}
+ async camera(id,signal){
+  const d=this.get(id)
+  if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
+  const source='http://'+d.ip+':'+d.cameraPort+d.cameraPath
+  const ctrl=new AbortController()
+  const timer=setTimeout(()=>ctrl.abort(),9000)
+  try{
+   const result=await fetch(source,{signal:signal?AbortSignal.any([ctrl.signal,signal]):ctrl.signal,redirect:'error',headers:{Accept:'multipart/x-mixed-replace, image/jpeg, image/png'}})
+   const mime=result.headers.get('content-type')||''
+   if(!result.ok||! /^(multipart\/x-mixed-replace|image\/(?:jpeg|png))(?:[;\s]|$)/i.test(mime)){
+    ctrl.abort();throw Error('Kein kompatibles Kamerabild.')
+   }
+   return new Response(result.body,{headers:{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+  }finally{clearTimeout(timer)}
+ }
+ close(){for(let c of this.links.values())c.close();this.links.clear()}
+}
+module.exports={DeviceHub,Creality,parseK1,parseK1history,parseMoon,parseOcto,local,deviceConfig,display,boxes,allowed,crealityCommand,upload,uploadName}

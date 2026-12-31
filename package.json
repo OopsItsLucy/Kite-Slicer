@@ -1,20 +1,19 @@
 {
   "name": "slicer-desktop",
-  "version": "0.1.0",
+  "type": "module",
+  "version": "0.8.1-preview.1",
   "private": true,
-  "description": "Local FDM frontend for Creality Print 7.3",
+  "description": "Open desktop slicer, printer dashboard and filament inventory for FFF printing",
   "license": "AGPL-3.0-only",
-  "engines": {
-    "node": ">=24"
-  },
+  "engines": {"node": ">=24"},
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests.cjs",
-    "smoke": "node smoke.cjs"
+    "test": "node --test test/*.test.cjs",
+    "verify:profiles": "node tools/matrix.cjs",
+    "verify:features": "node tools/features.cjs",
+    "assemble": "node tools/assemble.cjs"
   },
   "productName": "Slicer",
   "main": "desktop.cjs",
-  "devDependencies": {
-    "electron": "45.8.3"
-  }
+  "devDependencies": {"electron":"45.8.3"}
 }

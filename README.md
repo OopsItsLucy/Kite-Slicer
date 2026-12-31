@@ -1,34 +1,72 @@
-# Slicer · Desktop-Alpha 0.1
+# Slicer
 
-Vorläufiger, neutraler Projekttitel. Lokale FDM-Oberfläche mit 3D-Arbeitsbereich, profilabhängigen Bedienmodi, Mehrfarbenprojekten, G-Code-Vorschau, Materiallager und Buchungsverlauf. Im persönlichen Windows-Build sind Electron, eine CLI-Engine und ein Profilpaket enthalten. Das öffentliche Quellpaket enthält nur die App und ihre frei mitgeführten JavaScript-Bibliotheken. Es enthält keine Benutzerdaten oder vorgefertigten nativen Engine-Binärdateien.
+Open-source desktop preview for FFF and FDM printing. The application currently speaks German. **Slicer** is a working title. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
-## Architektur
+[Deutscher Einstieg](docs/EINSTIEG.md) · [Component sources](docs/COMPONENTS.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
-- desktop.cjs startet ein isoliertes Electron-Fenster. server.cjs bedient die App auf 127.0.0.1 und startet die Engine für den einzelnen Auftrag in einem temporären Verzeichnis.
-- engine.cjs löst Profilvererbung und Vorlagen auf, erzeugt ein 3MF-Projekt und trennt Einzelmaterial- und K1-CFS-Profile. Der XML-Generator verwendet eine kompatible Versionskennung, damit der CLI-Importer die Anordnung beibehält.
-- app.js enthält 3D-Ansicht, Überhanganalyse, Grundorientierungen, Vorschau, Profile und Materialverwaltung. Der angezeigte Name steht im Element brand in index.html. Für eine Umbenennung auch productName in package.json sowie den Paketnamen prüfen.
-- Lokale Daten liegen im Electron-Profil und optional in local/. Das Gerät kommuniziert über WebSocket und MJPEG. Kein Cloud-Konto. Die integrierte K1-Geräteansicht kann echte Befehle an das Gerät auslösen.
+## From a model to a job
 
-## Entwicklung
+1. Choose a machine, the actual nozzle, a plate and a material. Use an easy preset or show the advanced and expert settings.
+2. Load a model, arrange a batch, paint materials and supports, inspect the mesh or cut and modify parts. The local project format keeps multiple plates and their individual processes.
+3. Slice and inspect layer paths, extrusion, tool changes, overhangs and estimated costs. Compare alternative settings and material usage on the same geometry before accepting a change.
+4. Save G-code, a supported print packet or a ZIP with a plate schedule. Store prepared jobs locally. Connecting a compatible LAN printer is optional. No print is started automatically.
+5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 
-Benötigt Node.js 24 und npm für den Entwicklungsaufbau. Der Windows-Test verwendete Electron 45.8.3 und die CLI von Creality Print 7.3.2.6412. Als Build-Eingaben dienen eine passende Engine und die zugehörigen Ressourcen. Die offizielle Quelle liegt unter [CrealityPrint](https://github.com/CrealityOfficial/CrealityPrint). Eine reproduzierbare Übersetzung und der Abgleich der exakt passenden Upstream-Revision sind vor einem öffentlichen Binärrelease noch offen.
+## What has been tested
 
-1. npm install im Quellordner ausführen.
-2. Die selbst gebaute oder bereitgestellte CLI mit ihren nativen Bibliotheken in runtime/ einbetten. Der Standardpfad ist runtime/CrealityPrint.exe unter Windows oder runtime/CrealityPrint auf dem Mac. SLICER_ENGINE kann für Entwicklung auf einen anderen kompatiblen Build zeigen. Der Adapter erwartet die Schalter --cli --slice 0 --need-gcode-file --outputdir und das Ergebnis plate_1.gcode.
-3. Mit node bundle-profiles.cjs PFAD_ZUM_PROFILORDNER die Datei profiles.gz erzeugen. Das Eingabeverzeichnis enthält Herstellerordner mit machine, process und filament. Für einen unkomprimierten Profilbaum gibt es SLICER_PROFILES.
-4. npm test und npm start ausführen. Für einen Windows-Ordnerbuild die App-Dateien samt lib/, runtime/ und profiles.gz als resources/app in eine passende Electron-Distribution kopieren. Die voreingestellte Demo der Distribution weglassen. Der macOS-Build ist ungetestet. Seine Bibliothekspfade, Signierung und Notarisierung bleiben offen.
-5. node smoke.cjs erzeugt je verfügbarem Systemprofil einen Würfel. Optional mit einem Namensfilter wie node smoke.cjs MINI starten. Die Tests senden nichts an einen Drucker. smoke-results.json enthält die Resultate. Nur einen vollständigen Lauf als compatibility.json übernehmen. Die vier strukturellen Tests benötigen ebenfalls die Profile.
+The checked-in [compatibility matrix](compatibility.json) describes **1,224 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,210. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
-## Stand und Grenzen
+The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 
-149 von 180 mitgelieferten Profilen erzeugten in einem Windows-Durchlauf Würfel-G-Code mit Profilkennung, Schichten und Extrusionsbefehlen. Getestet wurden rechteckige Betten mit Ursprung in der Ecke, 0,4-mm-Düse und PLA-Varianten. Andere Düsengrößen, runde Betten, Harzdrucker sowie echte Hardwarevalidierungen sind offen. Die Statusdatei ist eine Momentaufnahme. Bei abweichenden Profilpaketen neu testen. Beispiele mit Fehlern sind Bambu A1, Prusa MK4 und Snapmaker A350. Für angepasste Maschinenprofile sind die Prüfungen erneut nötig.
+## Build a standalone copy
 
-Ein Profil mit vier Farben und Spülmatrix wird bisher nur für den K1 als Mehrfarbprofil behandelt. Pro Objekt ist ein Farbplatz möglich, mit gemeinsamem Materialprofil. Die Varianten der einzelnen Hersteller für AMS, MMU und CFS sind nicht austauschbar. Der Gerätestatus und die Kamera sind K1-spezifisch. Der Restbestand folgt bestätigten Buchungen. Derzeit gibt es keine universelle automatische Auftragsübernahme.
+Use Node.js 24 and Python 3.11 or newer. The packaging script fetches the pinned inputs in [tools/artifacts.json](tools/artifacts.json) and checks their digests. Network access is required once for the build cache. No npm install is needed for packaging or the unit tests. Use an empty target path. On Windows set `PYTHON` to the path to python.exe if it is unavailable on PATH.
 
-Für die Überhangfunktionen siehe die [OrcaSlicer-Dokumentation](https://github.com/OrcaSlicer/OrcaSlicer/wiki/quality_settings_overhangs). Die aktuelle automatische Lagesuche minimiert die projizierte Fläche kritischer Dreiecke. Sie bewertet weder Tragfähigkeit noch die Verankerung einzelner Brücken. Die Schichtdarstellung approximiert Kreisbögen über ihre Endpunkte. Fremde 3MF-Dateien werden als Geometrie eingelesen. Eigene Projekte übertragen Modelle und Einstellungen, keine fremden Startskripte.
+```sh
+node --test "test/*.test.cjs"
+node tools/assemble.cjs --platform win-x64
+python tools/verify_build.py dist/Slicer-win-x64
+```
 
-## Beiträge und Veröffentlichung
+On macOS use the native disk image tools and select the target processor. On other build hosts add `--sevenzip` and the path to a suitable 7-Zip executable for macOS packages. On macOS installations with only `python3` use that command in place of `python`.
 
-Pull Requests sollten ein kleines reproduzierbares Modell, verwendete Profilnamen, erwartetes Verhalten und Testergebnisse beschreiben. Keine Geräteadressen, Kontodaten oder privaten Druckdateien hochladen. Für weitere Hersteller sind separate Geräteadapter, Tests für Profilvererbung, ein Materialprofil je Werkzeug und eine vollständige Werkzeugwegdarstellung die nächsten Aufgaben.
+```sh
+node tools/assemble.cjs --platform mac-arm64
+python3 tools/verify_build.py dist/Slicer-mac-arm64.zip
+node tools/assemble.cjs --platform mac-x64
+python3 tools/verify_build.py dist/Slicer-mac-x64.zip
+```
 
-Eigener Anwendungscode unter AGPL-3.0-only. Three.js 0.170.0 und fflate 0.8.2 unter MIT, siehe lib/. Der persönliche Programmordner ist kein öffentliches Release. Für eine Weitergabe der nativen Pakete müssen alle enthaltenen Komponenten, Lizenzen und zugehörigen Quellstände separat erfasst werden. Veröffentliche nur den bereinigten Quellbaum, bis diese Arbeit abgeschlossen ist.
+Run `Slicer.exe` in the Windows folder, keeping the files together. A local macOS development build requires an appropriate signing setup for distribution. Keep the platform's security protections enabled.
+
+## Development and verification
+
+For a live source checkout install the exact Electron version in [package.json](package.json) with `npm install`. Point the checkout at the resources in a **generic** assembled build. A Windows PowerShell example follows.
+
+```powershell
+$bundle = (Resolve-Path .\dist\Slicer-win-x64\resources\app).Path
+$env:SLICER_RUNTIME = Join-Path $bundle "runtime"
+$env:PROFILE_PACK = Join-Path $bundle "profiles.gz"
+$env:SLICER_COVERS = Join-Path $bundle "covers"
+node tools/features.cjs
+node tools/matrix.cjs --all
+npm start
+```
+
+The corresponding resources on macOS are in `Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
+
+## Design
+
+- `desktop.cjs` owns the sandboxed renderer, native file dialogs and typed IPC commands. The app uses a private local scheme. No web server is required.
+- `core/catalog.cjs` and `core/config.cjs` resolve profile inheritance. `core/project.cjs` serializes a controlled intermediate project from geometry and validated settings. `core/native.cjs` invokes a packaged engine in a fresh working directory.
+- `core/motion.mjs` parses toolpaths. `core/support.mjs` estimates bead overlap. `core/overhang.mjs` plans adaptive layer heights. `core/production.mjs` and `core/schedule.mjs` evaluate multi-material alternatives and multi-plate estimates.
+- `ui/` contains the viewport, model tools, profile editors, preview, printer panel, material ledger, history and workshop. Geometry and analysis jobs use workers.
+- `core/devices.cjs` communicates with configured LAN devices. `core/ledger.mjs` accounts for observed material changes. `core/plates.cjs` holds transient print results separately from project files and saved jobs.
+
+## Privacy and release status
+
+Keep personal builds, devices, backups, user presets, camera frames and job files private. The `--personal` argument creates a local build that can contain a LAN address, profile names and machine adjustments. Never include these in a public release. The source checkout works without any personal folder. Connecting a device is an explicit choice in a generic build.
+
+This is an independent preview. Check dimensions, nozzle, material limits, start and end sequences, first-layer clearance and the actual tool order on your own hardware. A path analysis is an estimate, and automated checks cannot certify a physical print. Commands that change a printer require confirmation.
+
+The application source uses [GNU AGPL v3](LICENSE). Upstream components retain their own notices. Review the [source inventory and distribution checklist](docs/COMPONENTS.md) before publishing binaries.
