@@ -81,6 +81,11 @@ export function adjust(inv,spool,delta,method,fields={},now=Date.now()){
  const next=round(clamp(s.remaining+delta,0,200000))
  const effective=round(next-s.remaining)
  let entry={id:id(),spool,method,at:now,delta:effective,balance:next,...fields}
+ // Keep the material identity at the time of use. Later edits to the spool
+ // must not recolour a finished print or move it to another material group.
+ if(['auto','manual','plan','use'].includes(method)){
+  entry.type=s.type;entry.color=s.color;entry.diameter=s.diameter
+ }
  if(delta<-s.remaining)entry.uncovered=round(-delta-s.remaining)
  s.remaining=next;s.updated=now
  inv.entries.push(entry)
@@ -93,8 +98,8 @@ export function assignUsage(inv,job,spool,mm,method='manual',now=Date.now()){
  const grams=round(massFromLength(mm,s.diameter,s.density))
  const price=round(grams*s.price/1000)
  const prev=method==='auto'&&inv.entries.findLast(e=>e.spool===spool)
- const cursor=job.mm||0
- if(prev&&prev.job===job.id&&prev.method===method&&!prev.void&&prev.price===s.price&&prev.diameter===s.diameter&&prev.density===s.density){
+ if(prev&&prev.job===job.id&&prev.method===method&&!prev.void&&prev.price===s.price&&prev.diameter===s.diameter&&prev.density===s.density&&
+  prev.type===s.type&&prev.color===s.color&&new Date(prev.at).toDateString()===new Date(now).toDateString()){
   const next=round(Math.max(0,s.remaining-grams))
   prev.uncovered=round((prev.uncovered||0)+Math.max(0,grams-s.remaining))
   prev.delta=round(prev.delta+next-s.remaining);prev.grams=round(prev.grams+grams)

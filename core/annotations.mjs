@@ -53,6 +53,43 @@ export function remapMask(tree,convert){
  if(parts.every(n=>n===parts[0]))return parts[0]
  return {...tree,parts}
 }
+export function maskTree(paint,kind,face){
+ const raw=paint.detail?.[kind]?.[face]
+ return raw?readMask(raw,32).root:paint[kind]?.[face]||0
+}
+export function leafCount(tree){
+ if(typeof tree==='number')return 1
+ let n=0
+ for(const child of tree.parts)n+=leafCount(child)
+ return n
+}
+// Return the actual sub-triangle under the pointer. The index follows leaves()
+// and remapMask(), which also makes mixed native 1/2/3-edge trees editable.
+export function locateMask(vertices,tree,point){
+ let index=0
+ while(typeof tree!=='number'){
+  const tris=children(vertices,tree.splits,tree.side)
+  let winner=0,best=-Infinity
+  for(let i=0;i<tris.length;i++){
+   const [a,b,c]=tris[i]
+   let uu=0,vv=0,uv=0,pu=0,pv=0
+   for(let j=0;j<a.length;j++){
+    const u=b[j]-a[j],v=c[j]-a[j],p=point[j]-a[j]
+    uu+=u*u;vv+=v*v;uv+=u*v;pu+=p*u;pv+=p*v
+   }
+   const det=uu*vv-uv*uv
+   if(det<=0)continue
+   const s=(pu*vv-pv*uv)/det,t=(pv*uu-pu*uv)/det
+   const score=Math.min(s,t,1-s-t)
+   if(score>best){winner=i;best=score}
+   if(score>=-1e-10)break
+  }
+  for(let i=0;i<winner;i++)index+=leafCount(tree.parts[i])
+  vertices=tris[winner]
+  tree=tree.parts[winner]
+ }
+ return {index,value:tree}
+}
 export function vertexTriplet(p,idx){
  let i=idx*9
  return [[p[i],p[i+1],p[i+2]],[p[i+3],p[i+4],p[i+5]],[p[i+6],p[i+7],p[i+8]]]
@@ -66,8 +103,9 @@ export function annotate(paint,k,i,tree){
   if(tree===0)delete flat[i];else flat[i]=tree
  }else{
   let encoded=writeMask(tree)
-  dict[i]=encoded
+  if(encoded.length>262144)throw Error('Eine bemalte Fläche enthält zu viele Details. Gröbere Auflösung oder ein kleineres Motiv wählen.')
   const {dominant}=readMask(encoded,32)
+  dict[i]=encoded
   if(dominant)flat[i]=dominant;else delete flat[i]
  }
 }

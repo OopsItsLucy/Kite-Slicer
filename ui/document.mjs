@@ -312,6 +312,30 @@ export function nextPlate(name){
  const p=newPlate(name||'Druckplatte '+(S.plates.length+1));S.plates.push(p)
  return p
 }
+// Place only the new groups. Preserve the active process on overflow plates
+// and leave all pre-existing objects, including locked objects, in place.
+export function distributeNew(models,{limit=48,selectAll=false}={}){
+ if(!models.length)throw Error('Keine neuen Körper vorhanden.')
+ const original=S.plate
+ appendModels(models,{keep:true})
+ let page=original,moved=0
+ for(;;){
+  const left=arrange(page,{only:models,gap:S.config.spacing??6,rotate:S.config.allowTurn!==false}).flat()
+  S.previews.delete(page.id)
+  if(!left.length)break
+  if(left.length===page.models.length||moved>=limit-1||S.plates.length>=96)throw Error('Ein Teil passt nicht auf die freie Druckfläche. Abmessungen, Rand und Spülturm prüfen.')
+  const set=new Set(left)
+  page.models=page.models.filter(x=>!set.has(x))
+  page=nextPlate();page.models=left
+  if(original.processProfile)page.processProfile=clone(original.processProfile)
+  moved++
+ }
+ if(!original.models.some(m=>models.includes(m)))S.current=S.plates.length-moved
+ const onPlate=S.models.filter(x=>models.includes(x)),first=onPlate[0]
+ if(!first)throw Error('Kein Bauteil konnte angeordnet werden.')
+ select(selectAll?onPlate:groupOf(first),false)
+ return moved
+}
 export function autoPlates(){
  let p=S.plate,overflow=arrange(p)
  for(let i=0;overflow.length&&i<24;i++){

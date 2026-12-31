@@ -64,10 +64,10 @@ export function processInput(data,meta,tools,scope='process',portableOnly=false)
  return {settings,ignored}
 }
 export const isSpeed=key=>key.endsWith('_speed')&&!key.startsWith('enable_')
-export function filterObject(m,meta,count,includeSpeed=false){
+export function filterObject(m,meta,count,includeSpeed=false,portableOnly=true){
  let ignored=0
  const fields=(items,scope)=>{
-  const normalized=processInput(items,meta,count,scope,true)
+  const normalized=processInput(items,meta,count,scope,portableOnly)
   ignored+=normalized.ignored.length
   return Object.fromEntries(Object.entries(normalized.settings).filter(([k])=>includeSpeed||!isSpeed(k)))
  }

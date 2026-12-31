@@ -305,6 +305,7 @@ export class Stage{
   this.content.add(g)
  }
  selection(){
+  if(S.tool!=='paint')call('paintHover',null,this)
   const models=S.chosen.filter(x=>!x.hidden)
   this.outline()
   if(!this.trans.dragging){
@@ -469,6 +470,7 @@ export class Stage{
  hover(hit){
   if(this.brush)this.brush.visible=false
   if(this.face){dispose(this.face);this.face=null}
+  if(call('paintHover',hit,this)){this.request();return}
   if(hit&&S.tool==='paint'){
    if(!this.brush){
     const c=new T.Group()

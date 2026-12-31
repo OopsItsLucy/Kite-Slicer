@@ -36,6 +36,8 @@ Der Vergleich **Material sparen** slict mehrere Varianten und zeigt Zeit, Wechse
 
 ## 5. Spulen und Verlauf
 
+[Die Lageranleitung](LAGER.md) erklärt Inventur, Rollen in Serie, Materialplan, Lieferzeiten und die Einkaufsliste.
+
 Registriere eine Spule mit Nettogewicht oder wiege die volle Rolle und ziehe die Tara ab. Weise sie einem tatsächlich beladenen Platz zu. Die App kann bei passender Telemetrie aufeinanderfolgende Messungen des verbrauchten Filaments in Gramm umrechnen. Dafür müssen die App verbunden und der aktive Platz eindeutig sein. Ein Prozentwert am Feeder kann ungenau sein.
 
 Nach einer Trennung, einem Spulenwechsel oder bei uneindeutigen Meldungen wird kein unbekannter Verbrauch nachgebucht. Prüfe die Differenz im Verlauf, wiege nach und korrigiere den Bestand bei Bedarf. Der Import älterer Aufträge allein mindert den Vorrat nicht. Kosten und Reichweite beruhen auf den hinterlegten Dichten, Preisen und Restmengen.
@@ -74,6 +76,18 @@ Unter **Aufnahmen** wählst du den ersten und letzten Frame und die Wiedergabege
 5. Für einen QR-Code sollte das Motiv dunkel und die Grundfläche hell sein. Verwende ausreichend große Module und lasse den freien Rand stehen. Der Code und seine Unterschrift sind Teil der sichtbaren Geometrie. Bearbeitbare Inhalte liegen zusätzlich als Klartext im Projekt.
 6. Slice das Schild. Öffne in der Vorschau die **Schichtlupe** über das Mikroskop. Wähle die sichtbare Deckschicht und bringe einen einzelnen Code mit etwas Rand ins Bild. **QR-Code prüfen** liest eine Projektion der extrudierten Bahnen in mehreren Auflösungen und wiederholt den Test mit 0,06 mm schmaleren und breiteren Bahnen. Die Druckdatei bleibt unverändert. Prüfe zusätzlich den fertigen Druck mit der Kamera.
 
-## 10. Privat und öffentlich trennen
+## 10. Modelle teilen und wieder zusammenfügen
+
+Markiere einen einzelnen druckbaren Körper. Öffne über die Suche **Schnitt und Verbinder**. Prüfe den Vorschlag für die Schnittfläche und steuere ihn über Achse, Neigung und Höhe nach. Unter **Lose Passstifte** erhältst du eigene Druckteile für die Verbindung. Bei **Zapfen an A** sind die Stifte bereits Teil der ersten Hälfte. **Nur Bohrungen** und **Magnettaschen** bilden Vertiefungen für vorhandene Teile. Kontrolliere die Schnittfläche auf schmale Wände. Ziehe die Markierungen, um Positionen zu korrigieren.
+
+Das eingestellte Spiel bezieht sich auf die gesamte Breite. Ein runder Stift mit 4 mm Durchmesser und 0,3 mm Spiel bekommt eine Bohrung mit 4,3 mm Durchmesser. Der Passungstest in der Werkstatt gibt das radiale Spiel an. Verdopple diesen Wert für die Eingabe am Verbinder. Eine Probe mit der gewünschten Druckrichtung und dem tatsächlichen Filament hilft, Maßabweichungen zu erkennen.
+
+**Drucklagen vergleichen** berechnet den einzelnen Körper in drei Varianten. Entscheide anhand der tatsächlichen Bahnen, ob Drehen genügt oder eine Naht bei der Montage vertretbar ist. Die Vorauswahl berücksichtigt freie Wandabschnitte, die gewählte Brückengrenze, Stützen, Zeit und Material. Sie beurteilt weder Belastbarkeit noch Oberflächenqualität. Male Stützen und Farben an den Kopien bei Bedarf neu. Prüfe auch die Schichtaktionen. Diese Daten werden für den Vergleich entfernt.
+
+## 11. Dateien öffnen und teilen
+
+Unter **Drucker → Dateien** kannst du [gespeicherte Druckdateien ansehen](DRUCKERSPEICHER.md). Im Projektmenü findest du [3MF zum Teilen](MULTIPLATE.md). Für ein eigenes vollständig bearbeitbares Projekt ist das Slicer-Format vorgesehen.
+
+## 12. Privat und öffentlich trennen
 
 Einstellungen, letzte Dateien, Materiallager und Aufträge liegen im lokalen App-Profil. Der Menüpunkt Datensicherung hilft beim Wechsel auf einen anderen Rechner. Eine Sicherung kann private Daten enthalten. Bewahre Druckdateien, Projekte, persönliche Programmpakete und Datensicherungen getrennt vom öffentlichen Quellcode auf.

@@ -73,13 +73,15 @@ export function summarize(code){
  const duration=code.match(/^;\s*estimated printing time \(normal mode\)\s*=\s*(.+)/im)?.[1]||code.match(/total estimated time:\s*([^\r\n;]+)/i)?.[1]
  const seconds=parseDuration(duration)||Number(code.match(/^;TIME\s*:\s*(\d+)/m)?.[1]||0)
  const total=Number(code.match(/^;\s*total filament used \[g\]\s*=\s*([\d.]+)/im)?.[1])||sum(grams)
- const colors=(code.match(/^;\s*filament_colou?r\s*=\s*(.+)/im)?.[1]||'').split(/[;,]/).map(s=>s.trim()).filter(s=>/^#[0-9a-f]{6}$/i.test(s))
+ const swatches=code.match(/^;[ \t]*filament_colou?r[ \t]*=[ \t]*(.+)/im)?.[1]
+ const colors=swatches?swatches.split(/[;,]/,64).map(s=>/^#[0-9a-f]{6}$/i.test(s.trim())?s.trim():null):[]
+ const types=(code.match(/^;[ \t]*filament_type[ \t]*=[ \t]*(.+)/im)?.[1]||'').split(/[;,]/,64).map(s=>s.replaceAll('"','').trim().slice(0,40))
  const slots=(code.match(/^;\s*filament_settings_id\s*=\s*(.+)/im)?.[1]||'').split(';').map(s=>s.replaceAll('"','').trim())
  const nozzle=Number.parseFloat(code.match(/^;\s*nozzle_diameter\s*=\s*(.+)/im)?.[1]||'.4')
  const printer=code.match(/^;\s*printer_settings_id\s*=\s*(.+)/im)?.[1]
  const layerCount=Number(code.match(/^;\s*(?:total layer number|LAYER_COUNT)\s*:\s*(\d+)/im)?.[1]||0)
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
- return {grams,lengths,density,diameter,seconds,total:round(total),colors,slots,nozzle,printer,layerCount,changes}
+ return {grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes}
 }
 export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip}={}){
  const summary=summarize(code)

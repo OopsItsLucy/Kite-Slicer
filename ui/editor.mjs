@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {registerJoints} from './joint.mjs'
 import {designCaption,editDesign} from './recipes.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon} from './base.mjs'
 import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,roles,hasTower,arrange,canUndo,canRedo,undo,edit,flipAxis,rotate,copyModels,newPlate,fit,grouped,makeModel,appendModels,orientBy,layFlat,process,allPoints,blankPaint,activeProcess} from './document.mjs'
@@ -86,7 +87,7 @@ function cutInspector(){
  (cutMode.keep==='both'?'<div class="mt">'+toggle('pin',cutMode.pin,'Loser Passstift')+'</div>':'')+
  (cutMode.pin&&cutMode.keep==='both'?'<div class="grid2 mt">'+axes.map((x,i)=>i===a?'':field('Mitte '+x,numberInput('pin'+x,real([b.x,b.y,b.z][i]),-1000,2500,.001,'mm','required'))).join('')+field('Durchmesser',numberInput('diameter',4,1.1,50,.1,'mm'))+field('Tiefe je Seite',numberInput('depth',5,1,80,.1,'mm'))+field('Spiel Ø',numberInput('fit',.3,0,3,.05,'mm'))+'</div>':'')+
  '<div class="mt">'+hint('Schnittflächen werden geschlossen. Bemalung und lokale Höhenverläufe am neuen Netz erneut prüfen.')+'</div>'+
- btn('applyCut','Schneiden','scissors','primary full mt')
+ btn('applyCut','Schneiden','scissors','primary full mt')+btn('jointSetup','Winkel und Verbinder …','blocks','full mt')
 }
 function measureBody(){
  const d=ruler.length===2?ruler[0].distanceTo(ruler[1]):null
@@ -182,7 +183,7 @@ function context(anchor,hit){
  const n=S.chosen.length,m=S.picked
  const item=(a,t,i,v='',kbd='',off=false)=>menuItem(a,t,i,v,kbd,off)
  const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
- item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('tool','Oberfläche beschriften','type','stamp','T')+
+ item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('tool','Oberfläche beschriften','type','stamp','T')+
  item('roleMenu','Teilart und Modifikatoren','blocks')+item('boolean','Körper kombinieren','combine','','',n<2)+item('inspectMesh','Netz prüfen und reparieren','scan')+
  item('objectSettings','Objekteinstellungen','sliders-horizontal')+item('tool','Variable Schichten','chart-spline','layers','V')+'<hr>'+
  (n>1?item('group','Gruppieren','group','','Strg+G'):'')+(groupedSelection()?item('ungroup','Gruppe auflösen','ungroup'):'')+
@@ -494,7 +495,8 @@ function remove(){
  })
 }
 export function registerEditor(){
- use({editDesign,
+ registerJoints()
+ use({editDesign,jointSetup:()=>call('joints',{axis:cutMode.axis,value:cutMode.value}),
   inspector,tree,tool:setTool,leaveTool,context,contextActive:(v,b)=>context(b),
   layFace:hit=>{
    let items=groupOf(hit.m)

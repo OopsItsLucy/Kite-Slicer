@@ -3,6 +3,7 @@
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
 const {fetchPrusa,uploadPrusa,queryPrusa,prusaAction,forget}=require('./prusalink.cjs')
+const {deviceFiles,kRows,limitedBytes}=require('./device-files.cjs')
 const {readJSON,writeJSON}=require('./storage.cjs')
 const finite=(value,fallback=0)=>value!=null&&value!==''&&Number.isFinite(+value)?+value:fallback
 const clean=(value,n=160)=>String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,n).trim()
@@ -89,6 +90,7 @@ class Creality{
     if(Object.hasOwn(msg,'usedMaterialLength'))this.raw.lengthSeen=now
     if(+this.raw.state===1&&this.nextBox>now+7000)this.nextBox=now+6000
     this.latest={...parseK1(this.raw),online:true,seen:now}
+    if(this.waitFiles){const rows=kRows(msg);if(rows!==null)this.waitFiles(rows)}
     if(msg.historyList&&this.waitHistory)this.waitHistory(parseK1history(msg.historyList,this.latest))
     if(msg.boxsInfo||msg.state!=null||now-(this.sent||0)>800){this.emit(this.latest);this.sent=now}
    }catch{}
@@ -122,6 +124,16 @@ class Creality{
    this.socket.send(JSON.stringify({method:'get',params:{reqHistory:1}}))
   }).finally(()=>{this.waitHistory=null;this.pending=null})
   return this.pending
+ }
+ files(){
+  if(!this.isFresh())return Promise.reject(Error('Drucker ist offline.'))
+  if(this.pendingFiles)return this.pendingFiles
+  this.pendingFiles=new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Der Drucker hat keine Dateiliste gesendet.')),12000)
+   this.waitFiles=rows=>{clearTimeout(timer);resolve(rows)}
+   try{this.socket.send(JSON.stringify({method:'get',params:{reqGcodeFile:1}}))}catch(e){clearTimeout(timer);reject(e)}
+  }).finally(()=>{this.waitFiles=null;this.pendingFiles=null})
+  return this.pendingFiles
  }
  isFresh(){return this.socket?.readyState===1&&this.last>0&&Date.now()-this.last<18000}
  async command(cmd){
@@ -166,7 +178,7 @@ async function request(d,endpoint,options={},key='',timeout=5500){
  if(!r.ok)throw Error('Drucker antwortet mit HTTP '+r.status)
  if(r.status===204)return {}
  if(Number(r.headers.get('content-length'))>12e6)throw Error('Antwort des Geräts zu groß.')
- const response=await r.text()
+ const response=(await limitedBytes(r,12e6)).toString('utf8')
  if(response.length>12e6)throw Error('Antwort des Geräts zu groß.')
  if(!response)return {}
  try{return JSON.parse(response)}catch{throw Error('Gerät antwortet in einem unbekannten Format.')}
@@ -296,6 +308,11 @@ class DeviceHub{
   this.persist();return this.list()
  }
  history(id){return this.link(id).history()}
+ files(args){
+  const link=this.link(args.id),config=link.config
+  const key=()=>this.key(config)
+  return deviceFiles(link,args,endpoint=>request(config,endpoint,{},key(),15000),key)
+ }
  cameraFresh(id){
   const d=this.get(id)
   const age=Date.now()-(this.cameraSeen.get(d)||0)

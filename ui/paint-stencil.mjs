@@ -1,0 +1,231 @@
+import {$,ic,field,clamp} from './base.mjs'
+import {imageEditor} from './paint-image.mjs'
+import {button,selectField,numeric,round,picker,resolutionChoice} from './paint-form.mjs'
+import {fonts,typeface} from './fonts.mjs'
+import {planarBounds,textArtwork} from '../core/artwork.mjs'
+import {stencilFrame,stencilLoops} from '../core/paint-stencil.mjs'
+
+const sides=[['front','Vorne'],['back','Hinten'],['left','Links'],['right','Rechts'],['top','Oben'],['bottom','Unten']]
+const shapes=[['star','Stern'],['heart','Herz'],['ellipse','Ellipse'],['rect','Rechteck'],['text','Schriftzug'],['lasso','Lasso'],['image','Bild oder Logo']]
+const faces=[['visible','Nur sichtbare Flächen'],['front','Auch verdeckte Vorderseiten'],['through','Durch das gesamte Modell']]
+const span=(axis,b)=>Math.abs(axis[0])*b.w+Math.abs(axis[1])*b.d+Math.abs(axis[2])*b.h
+const center=(axis,b)=>axis[0]*b.x+axis[1]*b.y+axis[2]*b.z
+const tidy=t=>+t.toFixed(2)
+export function stencilEditor(ctx){
+ const {fields,kind,stage,view,queue,box,selected,reframe,toolbar,caption}=ctx
+ const initial=box.h<=Math.min(box.w,box.d)?'top':box.w>=box.d?'front':'right'
+ fields.innerHTML='<div class="grid2">'+selectField('shape','Motiv',shapes,'star')+field(kind==='color'?'Filament':'Markierung',picker(kind,'mark',selected))+'</div>'+
+ '<div class="paint-picture" hidden></div>'+
+ '<div class="paint-letter" hidden>'+field('Schriftzug','<input name="lettering" maxlength="48" value="ABC" required>')+
+  selectField('font','Schrift',Object.entries(fonts),'inter_extrabold')+'</div>'+
+ '<div class="paint-freehand" hidden>'+button('redraw','lasso','Neue Kontur zeichnen','outline small')+'</div>'+
+ '<div class="paint-bounds">'+numeric('width','Breite',16,.1,5000)+numeric('height','Höhe',16,.1,5000)+button('ratio','link','','outline active','Seitenverhältnis beibehalten')+'</div>'+
+ '<div class="paint-bounds">'+numeric('offsetX','Versatz X',0,-5000,5000)+numeric('offsetY','Versatz Y',0,-5000,5000)+button('center','scan','','outline','Motiv zentrieren')+'</div>'+
+ '<div class="grid2">'+numeric('rotation','Drehung',0,-360,360,'°')+selectField('side','Blickrichtung',sides,initial)+'</div>'+
+ '<div class="paint-turn"><span>−180°</span><input type="range" min="-180" max="180" step="1" value="0" name="turn" aria-label="Motiv drehen"><span>180°</span></div>'+
+ selectField('exposure','Projektion',faces,'visible')+resolutionChoice()+
+ '<p class="paint-note">Der Versatz bezieht sich auf die Mitte der Auswahl in der gewählten Ansicht. Die Sichtprüfung berücksichtigt alle ausgewählten Bauteile.</p>'
+ const by=name=>$('[name="'+name+'"]',fields)
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.classList.add('paint-sketch')
+ svg.setAttribute('aria-label','Motiv im Modell platzieren')
+ stage.append(svg)
+ toolbar.insertAdjacentHTML('beforeend',button('orbit','rotate-3d','3D prüfen','outline small'))
+ const orbit=$('[data-paint-cmd=orbit]',toolbar)
+ const ratioButton=$('[data-paint-cmd=ratio]',fields)
+ let locked=true,placing=true,freehand=false,drag=null,lasso=null,letters=null,generation=0,textError=''
+ const picture=imageEditor($('.paint-picture',fields),{kind,selected,change:reset=>{if(reset)fit();update()}})
+ function frame(){return stencilFrame(by('side').value)}
+ function baseline(){
+  const {u,v}=frame()
+  return [center(u,box),center(v,box)]
+ }
+ function position(){
+  return [+by('offsetX').value,+by('offsetY').value]
+ }
+ function setPosition(x,y){
+  by('offsetX').value=round(x);by('offsetY').value=round(y)
+ }
+ function setSize(w,h){
+  by('width').value=round(clamp(w,.1,5000))
+  by('height').value=round(clamp(h,.1,5000))
+ }
+ function shape(){return by('shape').value}
+ let ratio=1
+ function updateRatio(){ratio=+by('width').value/+by('height').value||1}
+ function fit(){
+  const {u,v}=frame()
+  const w=Math.max(.4,span(u,box)*.56),h=Math.max(.4,span(v,box)*.56)
+  const aspect=shape()==='image'?picture.ratio():shape()==='text'&&letters?letters.box.w/letters.box.h:shape()==='lasso'&&lasso?lasso.w/lasso.h:shape()==='rect'?1.5:1
+  const size=Math.min(w,aspect*h)
+  setSize(size,size/aspect);setPosition(0,0);updateRatio()
+ }
+ function options(local=false){
+  const [x,y]=position(),[a,b]=local?[0,0]:baseline()
+  if(shape()==='text'&&!letters)throw Error(textError||'Schrift wird geladen …')
+  if(shape()==='lasso'&&(!lasso||freehand))throw Error('Mit gedrückter Maustaste eine Kontur zeichnen.')
+  return {shape:shape(),side:by('side').value,exposure:by('exposure').value,x:x+a,y:y+b,
+   width:+by('width').value,height:+by('height').value,rotation:+by('rotation').value,
+   resolution:+by('resolution').value,value:+by('mark').value,
+   loops:shape()==='text'?letters.loops:shape()==='lasso'?[lasso.points]:undefined,
+   ...(shape()==='image'?picture.options():{})}
+ }
+ const scale=()=>stage.clientHeight*view.camera.zoom/((view.scale||1)*2)
+ function toScreen(p){
+  const s=scale()
+  return [tidy(stage.clientWidth*.5+p[0]*s),tidy(stage.clientHeight*.5-p[1]*s)]
+ }
+ function toWorld(e){
+  const rect=svg.getBoundingClientRect(),s=scale()
+  return [(e.clientX-rect.left-rect.width*.5)/s,(rect.top+rect.height*.5-e.clientY)/s]
+ }
+ const path=ring=>'M'+ring.map(p=>toScreen(p).join(',')).join('L')+'Z'
+ function draw(){
+  if(!placing||!view.n)return
+  svg.setAttribute('viewBox','0 0 '+stage.clientWidth+' '+stage.clientHeight)
+  if(freehand){
+   svg.innerHTML=drag?.points?'<path class="paint-lasso" d="'+path(drag.points)+'"/>':''
+   return
+  }
+  let o,outline
+  try{o=options(true);outline=stencilLoops(o)}catch{svg.replaceChildren();return}
+  const s=scale(),w=o.width*s,h=o.height*s
+  const [x,y]=toScreen([o.x,o.y])
+  const poses=[[-1,-1],[1,-1],[1,1],[-1,1]]
+  const box='<g transform="translate('+x+' '+y+') rotate('+(-o.rotation)+')">'+
+   '<rect class="paint-boundary" data-drag="move" x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'"/>'+
+   '<path class="paint-guide" d="M0 '+(-h/2)+'v-23"/>'+
+   '<circle data-drag="rotate" class="paint-knob" cx="0" cy="'+(-h/2-23)+'" r="6"/>'+
+   poses.map(([a,b])=>'<circle data-drag="scale" class="paint-knob" cx="'+a*w/2+'" cy="'+b*h/2+'" r="5"/>').join('')+
+   '<path class="paint-cross" d="M-5 0h10 M0 -5v10"/></g>'
+  svg.innerHTML='<path class="paint-outline '+(o.shape==='text'?'letters':'')+'" d="'+outline.map(path).join('')+'"/>'+box
+ }
+ function mode(){
+  view.controls.enabled=!placing
+  svg.hidden=!placing
+  svg.style.display=placing?'':'none'
+  svg.classList.toggle('freehand',freehand)
+  orbit.innerHTML=ic(placing?'rotate-3d':'move',16)+(placing?'3D prüfen':'Platzieren')
+  orbit.setAttribute('aria-label',placing?'3D prüfen':'Platzieren')
+  caption.textContent=!placing?'Drehen und zoomen · Zum Verschieben auf „Platzieren“ klicken':freehand?
+   'Kontur mit der Maus zeichnen · Loslassen zum Schließen':'Ziehen zum Verschieben · Ecken skalieren · Oberer Punkt dreht'
+  draw()
+ }
+ function setView(reset=false){
+  if(placing&&reset&&view.n)view.reset(true)
+  mode()
+ }
+ function update(){draw();queue()}
+ async function loadLetters(reset=false){
+  const ticket=++generation
+  textError='';letters=null
+  update()
+  try{
+   const face=await typeface(by('font').value)
+   if(ticket!==generation||!fields.isConnected)return
+   letters=textArtwork(face,by('lettering').value)
+   if(reset)fit()
+   else if(locked){setSize(+by('width').value,+by('width').value*letters.box.h/letters.box.w);updateRatio()}
+  }catch(error){textError=error.message}
+  if(ticket===generation&&fields.isConnected)update()
+ }
+ function selectShape(){
+  const isText=shape()==='text'
+  $('.paint-picture',fields).hidden=shape()!=='image'
+  by('mark').closest('label').hidden=shape()==='image'
+  by('shape').closest('label').classList.toggle('paint-full',shape()==='image')
+  $('.paint-letter',fields).hidden=!isText
+  by('lettering').disabled=!isText
+  $('.paint-freehand',fields).hidden=shape()!=='lasso'
+  freehand=shape()==='lasso'&&!lasso
+  placing=true
+  by('rotation').value=by('turn').value=0
+  setView(true)
+  if(isText)loadLetters(true)
+  else{generation++;fit();update()}
+ }
+ fields.addEventListener('input',e=>{
+  const key=e.target.name
+  if(key==='shape'){selectShape();return}
+  if(key==='lettering'||key==='font'){loadLetters();return}
+  if(key==='turn')by('rotation').value=by('turn').value
+  if(key==='rotation')by('turn').value=by('rotation').value
+  if(key==='width'&&locked&&+by('width').value>0)by('height').value=round(Math.max(.1,+by('width').value/ratio))
+  if(key==='height'&&locked&&+by('height').value>0)by('width').value=round(Math.max(.1,+by('height').value*ratio))
+  if(key==='side'){
+   placing=true;fit();reframe()
+  }
+  update()
+ })
+ fields.addEventListener('click',e=>{
+  const command=e.target.closest('[data-paint-cmd]')?.dataset.paintCmd
+  if(command==='center'){setPosition(0,0);update()}
+  if(command==='ratio'){
+   locked=!locked;ratioButton.classList.toggle('active',locked)
+   ratioButton.setAttribute('aria-pressed',String(locked));updateRatio()
+  }
+  if(command==='redraw'){
+   freehand=true;placing=true;setView(true);update()
+  }
+ })
+ orbit.addEventListener('click',()=>{
+  placing=!placing
+  if(!placing)view.reset(false)
+  setView(placing)
+ })
+ svg.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!view.n||!placing)return
+  const p=toWorld(e)
+  svg.setPointerCapture(e.pointerId);e.preventDefault()
+  if(freehand){drag={id:e.pointerId,points:[p]};draw();return}
+  const action=e.target.dataset.drag||'move'
+  if(!e.target.dataset.drag)setPosition(...p)
+  drag={id:e.pointerId,p,action,position:position(),angle:+by('rotation').value*Math.PI/180,
+   w:+by('width').value,h:+by('height').value}
+  update()
+ })
+ svg.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const p=toWorld(e)
+  if(drag.points){
+   const last=drag.points.at(-1)
+   if(Math.hypot(last[0]-p[0],last[1]-p[1])*scale()>1.4&&drag.points.length<5000)drag.points.push(p)
+   draw();return
+  }
+  const [x,y]=drag.position,dx=p[0]-x,dy=p[1]-y
+  if(drag.action==='rotate'){
+   let angle=Math.atan2(-dx,dy)*180/Math.PI
+   if(e.shiftKey)angle=Math.round(angle/15)*15
+   by('turn').value=by('rotation').value=tidy(angle)
+  }else if(drag.action==='scale'){
+   const c=Math.cos(drag.angle),s=Math.sin(drag.angle)
+   const w=Math.abs(c*dx+s*dy)*2,h=Math.abs(c*dy-s*dx)*2
+   if(locked||e.shiftKey){
+    const t=Math.max(w/drag.w,h/drag.h)
+    setSize(drag.w*t,drag.h*t)
+   }else setSize(w,h)
+  }else setPosition(x+p[0]-drag.p[0],y+p[1]-drag.p[1])
+  update()
+ })
+ function finish(e){
+  if(!drag||drag.id!==e.pointerId)return
+  if(drag.points&&e.type==='pointerup'){
+   try{
+    const b=planarBounds([drag.points])
+    if(b.w>.1&&b.h>.1){
+     lasso={...b,points:drag.points}
+     setPosition(b.x,b.y);setSize(b.w,b.h);updateRatio()
+     by('turn').value=by('rotation').value=0
+     freehand=false
+    }
+   }catch{}
+  }
+  drag=null;mode();update()
+ }
+ svg.addEventListener('pointerup',finish)
+ svg.addEventListener('pointercancel',finish)
+ const resize=new ResizeObserver(draw)
+ resize.observe(stage)
+ fit();mode()
+ return {options:()=>options(),frame,setView,dispose(){picture.dispose();resize.disconnect();generation++}}
+}

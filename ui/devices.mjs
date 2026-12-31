@@ -1,4 +1,5 @@
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,date,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon,color,err,empty} from './base.mjs'
+import {deviceShelf} from './device-shelf.mjs'
 import {registerAlerts} from './alerts.mjs'
 import {registerWatch,parkCameras,syncCameras,watchTools} from './watch.mjs'
 import {registerTransfers,attachTransferOptions,afterTransfer} from './transfers.mjs'
@@ -44,7 +45,7 @@ function devices(){
  parkCameras()
  const d=S.currentDevice,online=S.devices.filter(d=>d.status?.online).length
  const root=$('#page')
- const bar='<div class="page-title"><div><h1>Drucker</h1><p id="online-count">'+(d?online+' von '+S.devices.length+' verbunden':'Geräte im lokalen Netzwerk')+'</p></div><div class="row">'+btn('openDesk','Druckmonitor','monitor','',d?.id||'','Eigenes Statusfenster öffnen',!d)+btn('reels','Aufnahmen','film')+btn('navigate','Verlauf','history','','history')+btn('addDevice','Drucker hinzufügen','plus','primary')+'</div></div>'
+ const bar='<div class="page-title"><div><h1>Drucker</h1><p id="online-count">'+(d?online+' von '+S.devices.length+' verbunden':'Geräte im lokalen Netzwerk')+'</p></div><div class="row">'+(d?btn('deviceShelf','Dateien','hard-drive','',d.id,'Druckerspeicher öffnen'):'')+btn('openDesk','Druckmonitor','monitor','',d?.id||'','Eigenes Statusfenster öffnen',!d)+btn('reels','Aufnahmen','film')+btn('navigate','Verlauf','history','','history')+btn('addDevice','Drucker hinzufügen','plus','primary')+'</div></div>'
  const side='<div class="device-list"><div class="column">'+pickerCards()+'</div><div class="device-notice">'+ic('shield-check',17)+'<p>Lokale Verbindung<br>Geräte und Schlüssel bleiben auf diesem Computer.</p></div></div>'
  const start='<div class="page-card">'+empty('printer','Deinen Drucker verbinden','Füge einen Netzwerkdrucker mit seiner lokalen IP-Adresse hinzu. Du kannst auch offline slicen und Druckdateien speichern.',btn('addDevice','Verbindung einrichten','plus','primary'))+'</div>'
  const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small')+'<div class="grow"><h2 class="clip">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+' · '+h(d.ip)+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile','Profil laden','box','small',d.id):tag('Profil aktiv','good'))+ib('editDevice','settings-2','Verbindung bearbeiten',d.id)+ib('deviceMenu','ellipsis','Gerätemenü',d.id)+'</div></div>':''
@@ -123,7 +124,7 @@ function paintDevice(force=false){
 }
 function deviceMenu(id,b){
  const d=target(id)
- menu(b,menuItem('editDevice','Verbindung bearbeiten','settings-2',d.id)+menuItem('reconnect','Neu verbinden','refresh-cw',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+menuItem('deviceHistory','Verlauf abrufen','history',d.id,'',!d.status?.online||!hasHistory(d))+'<hr>'+menuItem('unlink','Verbindung entfernen','unlink',d.id),244)
+ menu(b,menuItem('editDevice','Verbindung bearbeiten','settings-2',d.id)+menuItem('reconnect','Neu verbinden','refresh-cw',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+menuItem('deviceShelf','Druckerspeicher','hard-drive',d.id)+menuItem('deviceHistory','Verlauf abrufen','history',d.id,'',!d.status?.online||!hasHistory(d))+'<hr>'+menuItem('unlink','Verbindung entfernen','unlink',d.id),244)
 }
 async function applyDevice(value){
  const prev=value.id?target(value.id):null
@@ -369,7 +370,7 @@ function observe({d,status:s,was}){
 }
 export function registerDevices(){
  registerTransfers();registerWatch();registerAlerts()
- use({devices,addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
+ use({devices,deviceShelf,addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
   chooseDevice:id=>{if(S.config.device!==id){S.config.device=id;saveSoon();deviceChanged()}},
   reconnect:id=>applyDevice({...target(id),enabled:true}),
   useDeviceProfile:async id=>{

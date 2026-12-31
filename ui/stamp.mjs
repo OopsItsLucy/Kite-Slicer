@@ -2,7 +2,7 @@ import {SVGLoader} from '../lib/loaders/SVGLoader.js'
 import {cleanLoop,planarBounds,serialLabels} from '../core/artwork.mjs'
 import {extent} from '../core/inspect.mjs'
 import {S,api,$,$$,uid,h,ic,ib,chip,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,btn,ask,clamp,fmt,use,call,toast,err,clone,color,shortMat} from './base.mjs'
-import {world,makeModel,edit,appendModels,ground,groupOf,center,arrange,combined,bed,select,nextPlate,process,checkPlate} from './document.mjs'
+import {world,makeModel,edit,distributeNew,ground,groupOf,combined,select,nextPlate,process} from './document.mjs'
 import {PartView} from './part-view.mjs'
 import {fonts} from './fonts.mjs'
 import {labelRecipe} from '../core/recipe.mjs'
@@ -90,25 +90,6 @@ function optionsPanel({badge,hit,m,kind,width,baseSlot,inkSlot,revision}){
   '<div class="grid2 mt" data-section="shape-extra">'+number('stretch','Vertikal',100,15,500,'%')+number('weight','Konturversatz',0,-6,6)+'</div>'+
   '<div class="mt">'+toggle('mirror',false,'Motiv spiegeln')+'</div></details>'+
   (badge?'<div class="label-block" data-section="recipe">'+toggle('editable',true,'Text im Projekt bearbeitbar speichern')+'<p class="small mt">Inhalt und Einstellungen liegen im .slicer-Projekt im Klartext vor. Eigene Schriftdateien und SVG werden nur als Geometrie übernommen.</p></div>':'')+'</div>'
-}
-function batchPlace(models){
- const original=S.plate
- appendModels(models,{keep:true})
- let page=original,moved=0
- for(let run=0;run<=48;run++){
-  const left=arrange(page,{only:models,gap:S.config.spacing??6,rotate:S.config.allowTurn!==false}).flat()
-  if(!left.length)break
-  if(left.length===page.models.length||run>=47||S.plates.length>=96)throw Error('Schild passt nicht auf die freie Druckfläche. Abmessungen oder Spülturm prüfen.')
-  const set=new Set(left)
-  page.models=page.models.filter(x=>!set.has(x))
-  page=nextPlate();page.models=left
-  moved++
- }
- if(!original.models.some(m=>models.includes(m)))S.current=S.plates.length-moved
- const onPlate=S.models.filter(x=>models.includes(x)),first=onPlate[0]
- if(!first)throw Error('Es konnte kein Schild angeordnet werden.')
- select(groupOf(first),false)
- return moved
 }
 function keepModel(m){return m.locked||m.hidden||!m.printable||m.role!=='part'}
 const annotated=m=>Object.values(m.paint||{}).some(v=>v&&Object.keys(v).length)
@@ -336,7 +317,7 @@ async function openStamp({picked,hit,badge=false,kind='text',spools=null,revisio
       nextPlate(spools?'Spulenanhänger':'Schilder')
       S.current=S.plates.length-1
      }
-     moved=batchPlace(created)
+     moved=distributeNew(created)
     }
     else{
      const index=S.models.indexOf(m)

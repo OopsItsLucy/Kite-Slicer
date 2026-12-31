@@ -39,6 +39,10 @@ async function request(method,data,progress){
  if(method==='compare'){return parseMotion(data,{geometry:false}).stats}
  if(method==='abort'){active?.abort();return true}
  if(active)throw Error('Aktuelle Berechnung bitte abschließen oder abbrechen.')
+ if(method==='project'&&Array.isArray(data?.plates)){
+  for(const plate of data.plates)validateJob(plate)
+  return compile(catalog,data,{exporting:true}).data
+ }
  validateJob(data)
  if(method==='project')return compile(catalog,data,{exporting:true}).data
  if(method==='slice'||method==='study'||method==='estimate'){

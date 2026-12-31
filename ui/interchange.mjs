@@ -5,7 +5,7 @@ import {options} from '../core/options.mjs'
 import {copyProcess,process} from './document.mjs'
 import {task} from './tasks.mjs'
 
-const imgURL=bytes=>{
+export const imgURL=bytes=>{
  if(!bytes)return ''
  let data=''
  for(let i=0;i<bytes.length;i+=16384)data+=String.fromCharCode(...bytes.subarray(i,i+16384))
@@ -48,36 +48,39 @@ function optionLines(values,base,fields){
  rows.map(([k,v])=>'<div><span>'+h(fields[k].label)+'</span><span>'+h(label(k,base[k]))+'</span><span>'+h(label(k,v))+'</span></div>').join('')+'</div></details>'
 }
 export async function importProcess(collections,plan){
- const current=process()
+ const separate=collections.some(c=>c.newPlates)
+ const base=separate?null:S.plate
+ const current=process(base)
  const count=plan.tools?.length||S.tools.length
- let total=0,speeds=0,candidate=null,skipped=0,local=0
+ let total=0,speeds=0,skipped=0,local=0
+ const differences=[]
  const fields=options(S.meta.engine).byKey
  for(let entry of collections){
   const {data,plates,destination}=entry
   for(let p of plates){
-   if(data.setup){p.models.forEach(clearLocal);continue}
+   if(data.setup&&!entry.newPlates){p.models.forEach(clearLocal);continue}
    local+=p.models.filter(locals).length
-   if(!data.scheme||collections.length>1)continue
+   if(!data.scheme||collections.length>1&&!entry.newPlates)continue
    const source={...data.scheme.settings,...(data.plateSettings?.[p.index]||{})}
    slotFields(source,destination)
    const {settings,ignored}=processInput(source,S.meta,count,'process',true)
    skipped+=ignored.length
    // Only carry differences into a plate override. Preserve the active preset.
    const values=Object.fromEntries(Object.entries(settings).filter(([k,v])=>current[k]!==v))
-   if(!candidate)candidate={values,data,plates}
+   if(Object.keys(values).length)differences.push({name:p.name,values,data})
    p.importedSettings=values
    for(let k in values)if(isSpeed(k))speeds++;else total++
   }
  }
  if(!local&&!total&&!speeds)return true
- const scheme=candidate?.data.scheme
+ const scheme=differences[0]?.data.scheme
  const label=[readLabel(scheme?.printer),readLabel(scheme?.process)].filter(Boolean).join(' · ')
- const existing=!S.showcase&&S.models.length>0
+ const existing=!separate&&!S.showcase&&S.models.length>0
  const changed=total+speeds
  const body='<div class="choice-list">'+(local?'<div>'+toggle('objectValues',true,'Lokale Einstellungen')+'<small>'+(local===1?'Ein Teil':local+' Teile')+' mit eigenen Werten, Höhenbereichen oder Schichthöhen.</small></div>':'')+
- (total?'<div>'+toggle('printValues',false,'Druckeinstellungen der Datei')+'<small>'+(total===1?'Ein abweichender Wert':total+' abweichende Werte')+' auf '+(candidate.plates.length===1?'einer Platte':candidate.plates.length+' Platten')+'. '+(existing?'Die Werte gelten auch für die vorhandenen Objekte der aktiven Platte.':'Das Standardprofil bleibt erhalten.')+'</small></div>':'')+
+ (total?'<div>'+toggle('printValues',false,'Druckeinstellungen der Datei')+'<small>'+(total===1?'Ein abweichender Wert':total+' abweichende Werte')+' auf '+(differences.length===1?'einer Platte':differences.length+' Platten')+'. '+(existing?'Die Werte gelten auch für die vorhandenen Objekte der aktiven Platte.':'Das Standardprofil bleibt erhalten.')+'</small></div>':'')+
  (speeds?'<div>'+toggle('speeds',false,'Geschwindigkeiten')+'<small>'+(speeds===1?'Eine abweichende Geschwindigkeit':speeds+' abweichende Geschwindigkeiten')+'. Vorher mit deinem Drucker und Material abgleichen.</small></div>':'')+'</div>'+
- (changed?optionLines(candidate.values,current,fields):'')+
+ (changed?differences.map(row=>(separate?'<div class="mt"><b>'+h(row.name)+'</b></div>':'')+optionLines(row.values,current,fields)).join(''):'')+
  '<div class="mt">'+hint('Für Start, Ende und Filamentwechsel gilt dein Druckerprofil. Zusätzliche Skripte und Gerätebefehle der Datei bleiben außen vor.'+(skipped===1?' Ein inkompatibler Prozesswert wird übersprungen.':skipped?' '+skipped+' inkompatible Prozesswerte werden übersprungen.':''),'shield-check')+'</div>'
  const choices=await new Promise(resolve=>{
   let values=null
@@ -94,7 +97,7 @@ export async function importProcess(collections,plan){
   }
   const values=Object.fromEntries(Object.entries(p.importedSettings||{}).filter(([k])=>isSpeed(k)?choices.speeds:choices.global))
   if(Object.keys(values).length){
-   p.processProfile=copyProcess()
+   p.processProfile=copyProcess(base)
    Object.assign(p.processProfile.settings,values)
    p.processProfile.intent=null;p.processProfile.processUid=null
   }

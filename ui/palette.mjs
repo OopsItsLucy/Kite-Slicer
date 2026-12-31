@@ -2,7 +2,7 @@ import {S,h,$,$$,clone,toast,ask,modal,confirmFoot,opt,ic,chip,color,shortMat,fm
 import {shownSlots,edit,matchesCurrent} from './document.mjs'
 import {binding,signature} from '../core/ledger.mjs'
 import {growMatrix} from '../core/channels.mjs'
-import {matchPalette,difference,mismatch,mappingSummary,remapModel,remapPlate} from '../core/palette.mjs'
+import {matchPalette,difference,mismatch,mappingSummary,remapPlate} from '../core/palette.mjs'
 import {slotFields} from '../core/interchange.mjs'
 
 const typeOf=tool=>S.meta.materials.find(t=>t.name===tool?.material)?.type||''
@@ -124,8 +124,21 @@ export async function planPalette(collections){
  const rows=[],keyed=new Map()
  for(let item of collections){
   const models=item.plates.flatMap(p=>p.models)
-  const slots=[...shownSlots(models)].sort((a,b)=>a-b)
   const data=item.data
+  const visible=shownSlots(models)
+  const collect=fields=>slotFields({...fields},n=>{visible.add(n);return n})
+  if(item.newPlates){
+   collect(data.scheme?.settings)
+   for(const p of item.plates){
+    for(const ev of p.events||[])if(ev.type==='tool')visible.add(ev.tool)
+    collect(data.plateSettings?.[p.index])
+    for(const m of p.models){
+     collect(m.settings);collect(m.volumeSettings)
+     for(const r of m.ranges||[])collect(r.settings)
+    }
+   }
+  }
+  const slots=[...visible].sort((a,b)=>a-b)
   const indices=new Map()
   item.destination=n=>indices.has(n)?choice[indices.get(n)]:n>=1&&n<=S.tools.length?n:S.slot
   for(let slot of slots){
@@ -152,7 +165,7 @@ export async function planPalette(collections){
 export function translateCollection(item){
  const fn=item.destination
  for(let p of item.plates){
-  for(let m of p.models)remapModel(m,fn)
+  remapPlate(p,fn)
   slotFields(p.importedSettings,fn)
  }
 }

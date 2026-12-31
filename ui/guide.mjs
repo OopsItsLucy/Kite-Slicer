@@ -20,7 +20,14 @@ const topics=[
   ['Ein Teil oder eine Baugruppe','Mit Umschalt wählst du mehrere Objekte aus. Alt wählt ein einzelnes Teil innerhalb einer Gruppe. Ein Rechtsklick öffnet das Objektmenü. Die Objektliste zeigt auch ausgeblendete Teile. Ausblenden allein nimmt ein Teil nicht aus dem Druck.','Objektliste zeigen','objectList'],
   ['Exakte Maße','Wähle ein Objekt und dann Verschieben, Drehen oder Skalieren. Du kannst direkt am Modell ziehen oder Zahlen eingeben. Beim Messen rastet Umschalt am nächsten Eckpunkt ein. „Auf Fläche legen“ richtet die angeklickte Fläche nach unten aus.','Messen','tool','measure'],
   ['Modelle mit Funktion','Ein negatives Teil schneidet Material aus der zugehörigen Gruppe. Modifikatoren ändern Einstellungen in der Schnittmenge. Mit „Körper kombinieren“ kannst du die Geometrie dauerhaft vereinigen, abziehen oder schneiden. Prüfe das Ergebnis in der Vorschau.'],
+  ['3MF weitergeben','Wähle über „3MF zum Teilen“ eine oder mehrere Platten. Ohne Profil enthält die Datei Formen, Namen und Markierungen. Entferne persönliche Beschriftungen im Modell selbst. Sichere eine bearbeitbare Fassung zusätzlich als Slicer-Projekt.','3MF zum Teilen','export3MFOptions'],
   ['Mehrere Platten','Verteile eine Serie automatisch oder nutze das Plus an der Plattenleiste. Über das Plattenmenü kannst du für jede Platte einen eigenen Prozess abzweigen. Filament, Gerät und Spülmatrix gelten im ganzen Projekt.','Prozess für die Platte','processScope']
+ ]},
+ {id:'joint',icon:'scissors',title:'Teilen und verbinden',lead:'Überhänge und Nähte vor dem Schnitt vergleichen',items:[
+  ['Schnittfläche wählen','Wähle ein einzelnes Druckteil aus. Lege die Achse, die Höhe und zwei Neigungswinkel fest oder probiere eine vorgeschlagene Fläche. Die Schnittansicht und die 3D-Montage zeigen, welche Bereiche erhalten bleiben.','Schnitt und Verbinder','joints'],
+  ['Passung und Taschen','Lose Stifte, feste Zapfen und Vertiefungen verbinden die Hälften. Bei runden Stiften ist das Spiel die Differenz der Durchmesser. Die Restwand schützt die Flanken und den Boden des Lochs. Teste die Passung zuerst mit einem kleinen Muster und dem vorgesehenen Material.','Passung testen','trial','fit'],
+  ['Positionen korrigieren','Ziehe die Markierungen auf dem Querschnitt. Mit Umschalt rastet die Bewegung in Millimetern ein. Bei Konflikten mit Hohlräumen, Kanten oder anderen Verbindern musst du die Lage, Größe oder Anzahl ändern. Prüfe bei Magneten die Polung vor dem Einsetzen.'],
+  ['Drucklagen vergleichen','Lass das Teil einzeln in der bestehenden und einer gedrehten Lage und dann mit Schnitt berechnen. Achte auf Brücken, freie Abschnitte, Zeit und Filament. Das Ergebnis bewertet die erkannten Bahnen ohne Festigkeitsprüfung. Beim Übernehmen einer Vergleichsvariante bleibt das Original erhalten.']
  ]},
  {id:'label',icon:'type',title:'Schrift und Schilder',lead:'Von der Kontur bis zur persönlichen Serie',items:[
   ['Auf die Oberfläche schreiben','Drücke T und klicke direkt auf das Modell. Wähle eine ebene Fläche, „Oberfläche folgen“ für eine Wölbung oder „Rund um Z“ für einen aufrechten Zylinder. Der Radius 0 nutzt die Modellmitte. Prüfe bei dünnen Wänden, dass die Gravur innen genug Material lässt.'],
@@ -42,6 +49,8 @@ const topics=[
   ['Strategie wählen','Probiere langsamere Überhänge und zusätzliche Wandlinien. Die Option zur Formanpassung kann Maße und Konturen ändern. Kontrolliere sie an Bohrungen und Passflächen. Bei frei beginnenden Inseln lieber neu ausrichten, teilen oder lokal stützen.','Profile vergleichen','compare']
  ]},
  {id:'multi',icon:'palette',title:'Mehrfarbig',lead:'Plätze, Wechsel und Spülturm',items:[
+  ['Malen und korrigieren','Wähle ein Objekt und drücke P. Links malst du, rechts löschst du. Alt nimmt eine vorhandene Markierung auf. Unter „Insel füllen“ bleibt die Farbe auf den verbundenen Bereich begrenzt. Die Werkzeuge funktionieren auch mit Stütz- und Nahtmarkierungen.','Bemalen','tool','paint'],
+  ['Schablone und Farbbänder','Öffne im Malwerkzeug eine Schablone. Probiere einen Schriftzug, ein Lasso oder ein eigenes Bild. Ordne die Farben verfügbaren Plätzen zu. Prüfe bei verdeckten Flächen die 3D-Ansicht und nach dem Slicen die tatsächlichen Wechsel. Sehr kleine Details können schmaler als eine Druckbahn sein.'],
   ['Filamentplätze einrichten','Über das Palettensymbol wählst du die Platzanzahl sowie Material, Farbe und Spule. Bei unterstützten Vorlagen sind bis zu vier Einheiten mit je vier Plätzen möglich. Verwende nur die tatsächlich montierte Ausstattung. Das Würfelsymbol markiert Plätze, die im Projekt verwendet werden.','Plätze einrichten','channels'],
   ['Plätze verschieben','Die Pfeile verschieben das Filament zusammen mit Bauteilen, Pinselmarkierungen, Höhenwechseln und gespeicherten Spülwerten. Vor dem Entfernen verwendeter Plätze bekommst du einen Hinweis. Kontrolliere danach die reale Zuordnung am Gerät.'],
   ['Wechsel auswerten','Öffne nach dem Slicen in der Vorbereitung die Spülmatrix. Markierte Felder zeigen die auf dieser Platte verwendeten Wechsel. Die Schätzung multipliziert die Wechselzahl mit den Volumina und dem Prozessfaktor. Zum Vergleich der ganzen Druckdatei mit Spülturm und Filamentresten erneut slicen.'],
@@ -63,6 +72,8 @@ const topics=[
   ['Zeit und Kosten','Material, Laufzeit und Kosten sind Schätzungen. Strompreis, Leistungsaufnahme und Maschinenkosten kannst du im Kostenrechner hinterlegen. Eine importierte G-Code-Datei lässt sich analysieren. Die Übertragung ist für hier berechnete Aufträge vorgesehen.','Kostenrechner','costDialog']
  ]},
  {id:'devices',icon:'printer',title:'Drucker und Kamera',lead:'Geräte im lokalen Netz',items:[
+  ['Druckerspeicher','„Dateien“ öffnet den Speicher des gewählten Geräts. Suche nach Namen, Material oder Farbe. Beim K1 zeigt der CFS-Abgleich die frühere Zuordnung und einen Vorschlag für die aktuelle Belegung. Prüfe vor jedem Druck jede echte Spule.','Dateien ansehen','deviceShelf'],
+  ['Bestand für frühere Drucke','Mit „Bedarf je Farbe lesen“ wertest du eine gespeicherte G-Code-Datei aus. Bei passender Spulenverknüpfung wird der Bedarf einschließlich Reserve mit dem Rest verglichen. Das Lesen ändert keinen Bestand. Über „Schichten ansehen“ öffnest du die Bahnen.'],
   ['Plan und Druckverlauf','Nach der Bestätigung einer Übertragung ordnet die App Aufträge mit demselben Dateinamen auf dem Zielgerät zu. Die Detailansicht zeigt die geplante und gemeldete Länge und Dauer. Bei erfolgreichen Drucken kannst du fehlende Buchungen nach den berechneten Anteilen aufteilen.','Übertragungen ansehen','receipts'],
   ['Laufzeit aus Erfahrung','Nach mindestens drei erkannten erfolgreichen Drucken zeigt die Vorschau zusätzlich eine Schätzung für das verbundene Gerät. Sie nutzt den Median der Zeitverhältnisse der letzten passenden Drucke. Starke Abweichungen und erkannte Pausen werden ausgelassen.'],
   ['PrusaLink','Nutze Benutzername und Passwort des Geräts oder bei unterstützter Firmware den API-Schlüssel. Die App nutzt die lokale Schnittstelle v1. Einzelbilder lassen sich in festen Abständen laden. Schicke keine Zugangsdaten über fremde Netzwerke. Ein Drucker ohne Verbrauchsmessung kann nur Schätzungen liefern.'],
@@ -77,6 +88,8 @@ const topics=[
   ['Druck überwachen','Die App fragt vor Steuereingriffen noch einmal nach. Warte auf die Rückmeldung des Druckers. Wenn die Anzeige verzögert ist oder der Druck unsicher wirkt, prüfe die Maschine direkt.']
  ]},
  {id:'stock',icon:'spool',title:'Filament und Verlauf',lead:'Nachvollziehbare Bestände führen',items:[
+  ['Materialplan','Wähle Drucke und einen Zeitraum. Der Plan prüft die verfügbaren Mengen und ob einzelne Rollen den Bedarf pro Platz abdecken. Eine Zielmenge und eine Lieferzeit helfen dir bei der Einkaufsliste.','Materialplan öffnen','stockTab','supply'],
+  ['Mehrere Spulen wiegen','Nutze die Inventur, um gemessene Netto- oder Bruttogewichte zu prüfen und gemeinsam zu buchen. Für Bruttowerte braucht jede Rolle ihr Leergewicht. Spulen im laufenden Einsatz bleiben gesperrt.','Inventur','stocktake'],
   ['Spule registrieren','Hinterlege Material, Farbe, Masse und auf Wunsch den Preis. Bei einer angebrochenen Rolle wiegst du sie und ziehst das Leergewicht des Spulenkörpers ab. Über das Etikett lässt sich die Rolle später wiederfinden.','Spulen öffnen','navigate','filaments'],
   ['Mit dem Gerät verbinden','Verknüpfe die Spule mit dem realen Platz. Für die automatische Buchung werden verwertbare, aufeinanderfolgende Messungen bei bekanntem Platz benötigt. Wechsle beim Umstecken auch die Zuordnung in der App.'],
   ['Restbestand korrigieren','Mengen aus gemeldeter Länge, Durchmesser und Dichte sind Schätzungen. Wenn Messwerte fehlen, der Platz wechselt oder die App geschlossen war, können Anteile offen bleiben. Wiege nach und ordne offene Mengen im Verlauf zu.'],
@@ -121,7 +134,7 @@ async function legal(v){
 async function guideJump(value,b){
  const [id,v]=value.split('|')
  b.closest('dialog').close()
- if(['keyHelp','search','welcome','about','backup','help','costDialog'].includes(id))return call(id)
+ if(['keyHelp','search','welcome','about','backup','help','costDialog','deviceShelf','stocktake'].includes(id))return call(id)
  return call('performCommand',{id,value:v,section:id==='trial'||id==='navigate'?'Allgemein':'Vorbereiten'})
 }
 export function registerGuide(){use({help,about,guideJump,legal})}

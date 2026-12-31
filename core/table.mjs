@@ -30,7 +30,11 @@ export function readCSV(text,{max=10000}={}){
   }else cell+=c
  }
  if(quoted)throw Error('Unvollständige CSV-Zeile.')
- if(row.length||cell)rows.push([...row,cell])
+ if(row.length||cell){
+  if(row.length>=300)throw Error('Zu viele Spalten.')
+  if(rows.length>max)throw Error('Für den Import bis zu '+max+' Zeilen auf einmal wählen.')
+  rows.push([...row,cell])
+ }
  if(!rows[0]||rows.length<2)throw Error('Spaltennamen und mindestens eine Zeile erforderlich.')
  return rows
 }

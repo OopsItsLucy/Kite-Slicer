@@ -5,12 +5,16 @@ import {realSlots,channelLabel} from './devices.mjs'
 import {fileOf} from './io.mjs'
 import {massFromLength,lengthFromMass} from '../core/cost.mjs'
 import {spoolTable,spoolCSV} from '../core/table.mjs'
+import {addSpools,spoolSeries,lockedSpools} from '../core/stocktake.mjs'
+import {stocktake} from './stocktake.mjs'
+import {drawSupply,registerSupply} from './supply.mjs'
 import {materialDensities,normalize,putSpool,binding,channel,signature,assign,assignedTo,unbind,spoolBy,adjust,reverse,usageFor,isActive,normalizeSpool} from '../core/ledger.mjs'
 import qrcode from '../lib/qrcode.mjs'
 
 const by=id=>spoolBy(S.inventory,id)
 const live=id=>S.devices.find(x=>x.id===id)
-const st={query:'',material:'',show:'open',sort:'new'}
+const st={query:'',material:'',show:'open',sort:'new',tab:'rolls'}
+const opened=s=>s.remaining>0&&(!!s.opened||s.remaining<s.total)
 const methods={initial:'Erfasst',auto:'Live erfasst',plan:'Geschätzt aus Druckdatei',manual:'Druck zugeordnet',use:'Manueller Verbrauch',weight:'Gewogen',correction:'Bestand korrigiert',reversal:'Storno'}
 const base=(extra={})=>({name:'',brand:'',type:'PLA',color:'#69CFA2',total:1000,remaining:1000,tare:0,threshold:100,price:S.config.rates?.price??22,diameter:1.75,density:materialDensities[extra.type]||1.24,...extra})
 const focusMore=()=>{call('materialsSection');call('refreshDevice');if(S.view==='filaments')filaments();if(S.view==='history')call('history')}
@@ -47,7 +51,6 @@ function stockSummary(){
  const kg=total/1000
  const value=all.reduce((a,s)=>a+s.price*s.remaining/1000,0)
  const low=all.filter(x=>x.remaining<=x.threshold).length
- const busy=all.filter(x=>linked(x)?.active).length
  const pairs=[['Spulen',String(all.length),'spool','open'],['Restbestand',kg>=1?fmt(kg,2)+' kg':grams(total),'scale','open'],['Materialwert',money(value),'coins','open'],['Knapp oder leer',String(low),'battery-low','low']]
  return '<div class="page-card roll-stats">'+pairs.map(([label,n,icon,mode])=>'<button type="button" class="stock-stat '+(mode==='low'&&low?'low':'')+'"'+act('spoolFilter',mode)+'><span class="icon-tile">'+ic(icon,20)+'</span><span><small>'+label+'</small><b>'+n+'</b></span></button>').join('')+'</div>'
 }
@@ -68,11 +71,11 @@ function slotStrip(){
 function optionBar(){
  const types=[...new Set(S.inventory.spools.map(s=>s.type))].sort()
  if(!types.includes(st.material))st.material=''
- const filters=[['open','Alle'],['linked','Verknüpft'],['low','Knapp'],['archived','Archiv']]
+ const filters=[['open','Alle'],['linked','Verknüpft'],['partial','Angebrochen'],['low','Knapp'],['archived','Archiv']]
  return '<div class="stock-toolbar"><div class="segment">'+filters.map(([id,l])=>'<button type="button" '+act('spoolFilter',id)+' class="'+(st.show===id?'active':'')+'">'+l+'</button>').join('')+'</div><div class="grow"></div>'+
-  '<div class="search-entry">'+ic('search',16)+'<input type="search" placeholder="Spulen durchsuchen" aria-label="Spulen durchsuchen" data-f="spoolQuery" value="'+h(st.query)+'"></div>'+
+  '<div class="search-entry">'+ic('search',16)+'<input type="search" placeholder="Spule, Ort, Charge …" aria-label="Spulen durchsuchen" data-f="spoolQuery" value="'+h(st.query)+'"></div>'+
   '<select data-f="spoolType" aria-label="Material">'+opt('','Alle Materialien',st.material)+types.map(t=>opt(t,t,st.material)).join('')+'</select>'+
-  '<select data-f="spoolSort" aria-label="Sortierung">'+[['new','Zuletzt erfasst'],['edit','Zuletzt geändert'],['name','Name A – Z'],['less','Wenig Bestand'],['more','Viel Bestand'],['price','Preis pro kg']].map(([id,l])=>opt(id,l,st.sort)).join('')+'</select></div>'
+  '<select data-f="spoolSort" aria-label="Sortierung">'+[['new','Zuletzt erfasst'],['edit','Zuletzt geändert'],['name','Name A – Z'],['less','Wenig Bestand'],['more','Viel Bestand'],['price','Preis pro kg'],['location','Lagerort'],['lot','Charge']].map(([id,l])=>opt(id,l,st.sort)).join('')+'</select></div>'
 }
 function card(s){
  const link=linked(s),low=s.remaining<=s.threshold
@@ -91,17 +94,22 @@ function pool(){
  const set=S.inventory.spools.filter(s=>{
   if((st.show==='archived')!==!!s.archived)return false
   if(st.show==='low'&&s.remaining>s.threshold||st.show==='linked'&&!linked(s))return false
+   if(st.show==='partial'&&!opened(s))return false
   if(st.material&&st.material!==s.type)return false
   const source=[s.id,s.type,s.name,s.code,s.location,s.lot,s.brand,s.notes,s.color].join(' ').toLowerCase()
   return q.every(k=>source.includes(k))
  })
- set.sort((a,b)=>({name:a.name.localeCompare(b.name,'de'),less:a.remaining-b.remaining,more:b.remaining-a.remaining,price:a.price-b.price,edit:b.updated-a.updated})[st.sort]??b.created-a.created)
+ set.sort((a,b)=>['name','location','lot'].includes(st.sort)?
+  String(a[st.sort]||'').localeCompare(b[st.sort]||'','de',{numeric:true}):
+  ({less:a.remaining-b.remaining,more:b.remaining-a.remaining,price:a.price-b.price,edit:b.updated-a.updated})[st.sort]??b.created-a.created)
  return set
 }
 function grid(){
  const grid=$('#roll-grid')
  if(!grid)return
  const items=pool()
+ const take=$('.stock-title [data-a=stocktake]')
+ if(take)take.disabled=!items.length||st.show==='archived'
  grid.innerHTML=items.map(card).join('')
  if(!items.length){
   const first=!S.inventory.spools.length
@@ -113,12 +121,22 @@ function filaments(){
  if(S.view!=='filaments')return
  normalize(S.inventory)
  const n=S.inventory.spools.filter(s=>linked(s)?.active).length
- $('#page').innerHTML='<div class="page-wrap spool-page"><div class="page-title"><div><h1>Filament</h1><p>'+h(n?n+' Spule'+(n===1?'':'n')+' in Gebrauch':'Bestand, Verbrauch und Zuordnungen')+'</p></div><div class="row">'+ib('stockMenu','ellipsis','Bestand verwalten','','outline')+btn('readLabel','QR-Code lesen','scan-qr-code')+btn('addSpool','Spule hinzufügen','plus','primary')+'</div></div><div id="stock-numbers">'+stockSummary()+'</div><div id="linked-strip">'+slotStrip()+'</div><div id="stock-tools">'+optionBar()+'</div><div id="roll-grid"></div></div>'
- grid()
+ const plan=st.tab==='supply'
+ const tabs=[['rolls','Bestand','spool'],['supply','Materialplan','chart-no-axes-combined']].map(([key,title,icon])=>
+  '<button type="button" class="'+(st.tab===key?'active':'')+'" aria-pressed="'+(st.tab===key)+'"'+act('stockTab',key)+'>'+ic(icon,16)+title+'</button>').join('')
+ const tools=plan?
+  ib('supplyHelp','circle-help','Materialplanung erklärt','','outline')+btn('supplySettings','Planung','sliders-horizontal')+btn('supplyGoal','Ziel hinzufügen','plus','primary'):
+  ib('stockMenu','ellipsis','Bestand verwalten','','outline')+btn('stocktake','Inventur','clipboard-check','','','Sichtbare Spulen wiegen')+btn('readLabel','QR-Code lesen','scan-qr-code')+btn('addSpool','Spule hinzufügen','plus','primary')
+ const body=plan?'<div id="supply-root"></div>':
+  '<div id="stock-numbers">'+stockSummary()+'</div><div id="linked-strip">'+slotStrip()+'</div><div id="stock-tools">'+optionBar()+'</div><div id="roll-grid"></div>'
+ $('#page').innerHTML='<div class="page-wrap spool-page"><div class="page-title stock-title"><div class="row stock-headline"><div><h1>Filament</h1>'+
+  (n?'<p>'+n+' Spule'+(n===1?'':'n')+' in Gebrauch</p>':'')+'</div><div class="segment stock-tabs">'+tabs+'</div></div><div class="row">'+tools+'</div></div>'+body+'</div>'
+ if(plan)drawSupply();else grid()
 }
 function spoolFilter(v){
  st.show=v
  if(S.view!=='filaments')return
+ if(st.tab!=='rolls'){st.tab='rolls';filaments();return}
  $('#stock-tools').innerHTML=optionBar()
  grid()
 }
@@ -139,8 +157,10 @@ function editor(id=null,seed={},slot=null){
  const dateField=(label,k)=>field(label,'<input type="date" name="'+k+'" value="'+h(s[k])+'">')
  const body='<div class="roll-form"><div class="roll-pic" id="roll-pic">'+swatchIcon(s.color,128,percent(s))+'</div><div class="grow">'+
   '<div class="row">'+field('Spulenname',text('name',90,'required autofocus placeholder="z. B. Terrakotta matt"'))+field('Farbe','<input type="color" name="color" value="'+color(s.color)+'">')+'</div>'+paletteHTML('color')+'</div></div>'+
-  '<div class="grid2 mt">'+field('Hersteller',text('brand',80,'placeholder="Optional"'))+
-   field('Material','<input name="type" list="fil-types" required maxlength="32" value="'+h(s.type)+'"><datalist id="fil-types">'+matList.map(v=>opt(v,v)).join('')+'</datalist>')+'</div>'+
+  '<div class="grid2 mt '+(!old&&!slot?'series-grid':'')+'">'+field('Hersteller',text('brand',80,'placeholder="Optional"'))+
+   field('Material','<input name="type" list="fil-types" required maxlength="32" value="'+h(s.type)+'"><datalist id="fil-types">'+matList.map(v=>opt(v,v)).join('')+'</datalist>')+
+   (!old&&!slot?field('Anzahl',numberInput('copies',1,1,100,1,'','required')):'')+'</div>'+
+  (!old&&!slot?'<div class="series-note mt" hidden>'+field('Startnummer',numberInput('first',1,1,999999,1,'','required'))+'<div class="grow"><p class="small" id="series-example"></p>'+toggle('seriesLabels',false,'Etiketten danach öffnen')+'</div></div>':'')+
   '<div class="grid3 mt">'+field('Nenngewicht',num('total',1,200000,'g'))+field('Rest ohne Spule',num('remaining',0,200000,'g'))+field('Leerspule',num('tare',0,30000,'g'))+'</div>'+
   '<div class="grid3 mt">'+field('Durchmesser',num('diameter',.5,5,'mm'))+field('Dichte',num('density',.1,10,'g/cm³'))+field('Preis je kg',num('price',0,9999,'€'))+'</div>'+
   '<div id="roll-est" class="line mt muted small"></div><details class="more-fields mt20" '+(old?'open':'')+'><summary>Aufbewahrung, Warnung und Notizen</summary>'+
@@ -160,10 +180,13 @@ function editor(id=null,seed={},slot=null){
    const fresh=realSlots(slot.d).find(t=>t.key===slot.x.key)
    if(!fresh?.loaded||signature(fresh)!==signature(slot.x)||fresh.type&&fresh.type.toUpperCase()!==data.type.toUpperCase())throw Error('Belegung oder Material hat sich geändert. Zuordnung prüfen.')
   }
-  const saved=putSpool(S.inventory,data,id)
+  let created
+  if(!old&&!slot)created=addSpools(S.inventory,spoolSeries(data,data.copies,data.first))
+  const saved=created?.[0]||putSpool(S.inventory,data,id)
   if(slot&&f.has('auto'))assign(S.inventory,slot.d.id,slot.x,saved.id,true)
   if(!old)Object.assign(st,{query:'',material:'',show:'open'})
-  commit();toast(old?'Spule aktualisiert.':'Spule erfasst.')
+  commit();toast(old?'Spule aktualisiert.':created?.length>1?created.length+' Spulen erfasst.':'Spule erfasst.')
+  if(created?.length>1&&f.has('seriesLabels'))spoolLabels(created)
  }})
  const get=k=>$('[name='+k+']',d)
  function drawProfile(){
@@ -179,6 +202,18 @@ function editor(id=null,seed={},slot=null){
   cached=key
   const rest=lengthFromMass(weight,+get('diameter').value,+get('density').value)
   $('#roll-est',d).innerHTML='<span>'+fmt(rest,1)+' m verbleibend</span><span>Brutto '+grams(weight+ +get('tare').value)+'</span><span>'+money(weight* +get('price').value/1000)+'</span>'
+  if(get('copies')){
+   const several=+get('copies').value>1
+   $('.series-note',d).hidden=!several
+   get('first').disabled=!several
+   if(several){
+    const example=$('#series-example',d)
+    try{
+     const set=spoolSeries({name:get('name').value||'Spule',code:get('code').value},get('copies').value,get('first').value)
+     example.textContent=set[0].name+' bis '+set.at(-1).name+' · '+(set[0].code?set[0].code+' bis '+set.at(-1).code:'Gewichte gelten je Spule.')
+    }catch(e){example.textContent=err(e)}
+   }
+  }
  }
  let auto=!old
  get('density').oninput=()=>auto=false
@@ -203,9 +238,10 @@ function spoolDetail(id){
   '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id):'')+'</div><hr><h3>Buchungen</h3>'+
  '<div class="stock-entries">'+entries.slice(0,350).map(v=>{
   const j=v.job&&S.inventory.jobs.find(x=>x.id===v.job)
-  const title=j?.file||v.note||''
+  const measurement=v.method==='weight'&&v.observed!=null?(v.mode==='gross'?'Brutto '+fmt(v.observed,3)+' g − '+fmt(v.tare,3)+' g Tara':'Netto '+fmt(v.observed,3)+' g'):''
+  const title=[j?.file||v.note,measurement].filter(Boolean).join(' · ')
   const row=methods[v.method]||v.method
-  const undo=!s.archived&&!v.void&&['auto','plan','manual','use','weight','correction'].includes(v.method)&&!isActive(j)
+  const undo=!s.archived&&!v.void&&['auto','plan','manual','use','weight','correction'].includes(v.method)&&!isActive(j)&&(v.method!=='weight'||v.delta!==0)
   return '<div class="ledger-row '+(v.void?'void':'')+'"><div class="grow"><b class="clip">'+h(row)+'</b><small class="clip" data-tip="'+h(title)+'">'+date(v.at,true)+(title?' · '+h(title):'')+'</small>'+(v.uncovered>.001?'<small class="warn">Mehrverbrauch · '+grams(v.uncovered)+'</small>':'')+'</div><div class="column">'+(v.delta>0?'+':'')+grams(v.delta)+'<small>'+grams(v.balance)+' übrig</small></div>'+(undo?ib('undoEntry','undo-2','Buchung stornieren',v.id,'tiny'):'<span style="width:24px"></span>')+'</div>'
  }).join('')+'</div>'
  const d=modal({title:s.name,subtitle:[s.type,s.brand,s.color].filter(Boolean).join(' · '),icon:'spool',width:649,body,cls:'spool-view',foot:btn('dismiss','Fertig')+(!s.archived?btn('useSpool','Verwenden','box','primary',s.id):'')})
@@ -213,13 +249,20 @@ function spoolDetail(id){
 }
 function measureSpool(id,weight=false){
  const s=by(id)
+ if(!s||s.archived)throw Error('Spule nicht verfügbar.')
+ const initial=s.remaining
+ const busy=()=>weight&&lockedSpools(S.inventory,S.devices).has(id)
+ if(busy())throw Error('Die Spule gehört zu einem laufenden Druck. Bitte nach dem Druck wiegen.')
  const body=weight?'<div class="grid2">'+field('Auf der Waage',numberInput('gross','',0,300000,'any','g','required autofocus'))+field('Gewicht der leeren Spule',numberInput('tare',s.tare,0,30000,'any','g','required'))+'</div>':'<div class="grid2">'+field('Verbrauch',numberInput('qty','',.001,200000,'any','','required autofocus'))+field('Einheit','<select name="unit">'+opt('g','Gramm')+opt('m','Meter')+'</select>')+'</div>'
  const dialog=modal({title:weight?'Spule wiegen':'Verbrauch eintragen',subtitle:s.name+' · '+grams(s.remaining)+' verfügbar',icon:weight?'scale':'minus',width:462,
  body:body+'<div class="mt">'+field('Notiz','<input name="note" maxlength="140" placeholder="Optional">')+'</div><div id="net-weight" class="mt20"></div>',foot:confirmFoot('Buchen'),submit:f=>{
   const delta=calc(f)
-  if(!Number.isFinite(delta)||s.remaining+delta<-.001)throw Error('Menge und Leergewicht prüfen.')
+  if(busy()||s.remaining!==initial)throw Error('Der Bestand hat sich geändert. Bitte erneut prüfen.')
+  if(!Number.isFinite(delta)||s.remaining+delta<0||s.remaining+delta>200000)throw Error('Menge und Leergewicht prüfen.')
   if(Math.abs(delta)<.00001&&!weight)throw Error('Menge eingeben.')
-  const record=adjust(S.inventory,id,delta,weight?'weight':'use',{note:f.get('note')})
+  const details=weight?{observed:+f.get('gross'),mode:'gross',tare:+f.get('tare')}:
+   {grams:-delta,price:s.price,cost:-delta*s.price/1000}
+  const record=adjust(S.inventory,id,delta,weight?'weight':'use',{note:f.get('note'),...details})
   if(weight)s.tare=+f.get('tare')
   commit();toast('Neuer Bestand · '+grams(record.balance))
  }})
@@ -232,17 +275,20 @@ function measureSpool(id,weight=false){
  }
 }
 import {growChannels} from './channels.mjs'
-function useSpool(id){
- const s=by(id),target=assignedTo(S.inventory,s.id)
+function useSpool(id,{planned=false,slot:preferred=0}={}){
+ const s=by(id)
+ if(!s||s.archived)throw Error('Spule nicht verfügbar.')
+ const target=assignedTo(S.inventory,s.id)
  const choices=S.meta.materials.filter(p=>p.type.toUpperCase()===s.type.toUpperCase()&&Math.abs((S.setup.machine?.feed||p.diameter)-s.diameter)<.05)
  if(!choices.length)throw Error('Für '+s.type+' mit '+fmt(s.diameter,2)+' mm gibt es im aktiven Druckerprofil kein passendes Materialprofil.')
- const n=target?.slot&&S.tools[target.slot-1]?target.slot:S.slot
+ const n=preferred&&S.tools[preferred-1]?preferred:target?.slot&&S.tools[target.slot-1]?target.slot:S.slot
  const body='<div class="row gap16">'+swatchIcon(s.color,105,percent(s))+'<div class="grow"><h3>'+h(s.name)+'</h3><p>'+h(s.type)+' · '+grams(s.remaining)+' verfügbar</p></div></div>'+
  field('Filamentplatz','<select name="slot">'+S.tools.map((t,i)=>opt(i+1,(i+1)+' · '+shortMat(t.material),n)).join('')+(S.tools.length<S.meta.cap?opt(S.tools.length+1,'Neuen Platz hinzufügen'):'')+'</select>')+
  '<div class="mt">'+field('Druckprofil','<select name="material">'+choices.map(t=>opt(t.name,shortMat(t.name),s.profile||S.tools[n-1]?.material)).join('')+'</select>')+'</div>'+
- '<div class="mt20">'+hint('Farbe, Dichte und Preis gelten für die Planung. Die physische Zuordnung am Drucker bleibt unverändert.')+'</div>'
+ '<div class="mt20">'+hint(planned?'Der Filamentplatz im aktuellen Projekt wird geändert. Bitte danach neu slicen. Vormerkungen, Objektzuordnungen und der Drucker bleiben unverändert.':'Farbe, Dichte und Preis gelten für die Planung. Die physische Zuordnung am Drucker bleibt unverändert.')+'</div>'
  modal({title:'Auf Druckplatte verwenden',icon:'box',width:480,body,foot:confirmFoot('Verwenden'),submit:async f=>{
   const slot=+f.get('slot')
+   for(const dialog of $$('dialog.supply-detail[open],dialog.supply-orders[open]'))dialog.close()
   await call('navigate','prepare')
   edit('Spule übernehmen',()=>{
    S.slot=slot
@@ -250,7 +296,7 @@ function useSpool(id){
    let adjust=prior?.material===material?prior.overrides:{}
    const tool={material,color:s.color,overrides:{...adjust,price:s.price,density:s.density},spool:s.id}
    if(!prior)growChannels(slot-1,tool);else S.tools[slot-1]=tool
-   for(let m of S.chosen)if(m.role==='part')m.slot=slot
+   if(!planned)for(let m of S.chosen)if(m.role==='part')m.slot=slot
   },'settings')
  }})
 }
@@ -337,7 +383,7 @@ function labelSVG(s){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="72mm" height="32mm" viewBox="0 0 720 320" role="img" aria-label="Etikett"><rect width="720" height="320" rx="14" fill="#ffffff"/><g transform="translate(40 40) scale('+(240/n)+')"><path d="'+dots.join('')+'" fill="#000"/></g><g font-family="Inter, Arial, sans-serif" fill="#15222a"><rect x="323" y="46" width="54" height="19" rx="6" fill="'+color(s.color)+'" stroke="#828996" stroke-width="1"/><text x="390" y="64" font-size="24">'+h(s.color)+'</text><text x="321" y="119" font-size="34" font-weight="700">'+h(short(s.name,17))+'</text><text x="321" y="158" font-size="24">'+h(short(data,24))+'</text><text x="321" y="197" font-size="24">'+h(grams(s.total))+' · Tara '+h(grams(s.tare))+'</text><text x="321" y="236" font-size="22">'+h(short(s.brand||s.location||'Filament',24))+'</text><text x="321" y="276" font-size="21" font-family="monospace">'+h(short(s.code||s.id.slice(0,8).toUpperCase(),25))+'</text></g></svg>'
 }
 function spoolLabels(id){
- const set=id?[by(id)]:pool()
+ const set=Array.isArray(id)?id:id?[by(id)]:pool()
  if(!set.length)return
  if(set.length>300)throw Error('Höchstens 300 Etiketten gleichzeitig. Auswahl über die Suche eingrenzen.')
  const tags=set.map(labelSVG)
@@ -355,7 +401,7 @@ function spoolLabels(id){
  }
  if(set.length===1)$('#label-svg',d).onclick=async()=>{if(await api.saveFile({name:'Etikett – '+set[0].name,format:'svg',data:tags[0]}))toast('Etikett gespeichert.')}
 }
-async function scanLabel(){
+async function decodeLabel(){
  const result=await api.chooseFiles('image')
  if(!result?.files?.length)return
  const bmp=await createImageBitmap(new Blob([result.files[0].data]))
@@ -369,7 +415,11 @@ async function scanLabel(){
  const text=res.decoded.trim(),id=text.replace(/^slicer-spool:/,'')
  const sp=by(id)||S.inventory.spools.find(s=>s.code&&s.code===text)
  if(!sp)throw Error('Zu diesem Code gibt es keine Spule im lokalen Bestand.')
- spoolDetail(sp.id)
+ return sp
+}
+async function scanLabel(){
+ const sp=await decodeLabel()
+ if(sp)spoolDetail(sp.id)
 }
 
 async function spoolImport(){
@@ -389,12 +439,14 @@ async function spoolImport(){
  if(!list.length)throw Error('Keine gültigen Spulen.')
  const info=list.slice(0,30).map(s=>'<div class="row">'+chip(s.color)+'<b class="grow clip">'+h(s.name)+'</b><span>'+h(s.type)+'</span><span>'+grams(s.remaining)+'</span></div>').join('')
  modal({title:'Bestand ergänzen',subtitle:file.name+' · '+list.length+' Spulen',icon:'upload',width:550,body:'<div class="column">'+info+'</div><div class="mt">'+hint('Jede Zeile wird als neue Spule hinzugefügt. Fehlende Angaben wie Dichte und Durchmesser werden vorbelegt. Prüfe sie nach dem Import.')+'</div>',foot:confirmFoot('Importieren'),submit:()=>{
-  for(let sp of list)putSpool(S.inventory,sp)
+  addSpools(S.inventory,list)
   st.show='open';st.query='';st.material='';commit()
  }})
 }
 function refreshStock(detail){
  if(S.view!=='filaments')return
+ if(st.tab==='supply'){drawSupply(true);return}
+ if(!$('#stock-numbers'))return
  $('#stock-numbers').innerHTML=stockSummary()
  $('#linked-strip').innerHTML=slotStrip()
  if(detail?.entry){
@@ -403,8 +455,16 @@ function refreshStock(detail){
  }
 }
 export function registerSpools(){
- use({filaments,spoolMenu,stockMenu:menuStock,spoolFilter,spoolDetail,linkSlot,spoolLink,registerBox,useSpool,
+ registerSupply({add:seed=>editor(null,seed),apply:(id,slot)=>useSpool(id,{planned:true,slot})})
+ use({filaments,spoolMenu,stockMenu:menuStock,spoolFilter,spoolDetail,linkSlot,spoolLink,registerBox,useSpool:id=>useSpool(id),
+  stockTab:async v=>{
+   st.tab=v==='supply'?'supply':'rolls'
+   if(S.view!=='filaments')await call('navigate','filaments')
+   else filaments()
+   $('#page').scrollTop=0
+  },
   addSpool:()=>editor(),spoolEdit:id=>editor(id),
+  stocktake:()=>stocktake(S.view==='filaments'&&st.tab==='rolls'?pool():S.inventory.spools,commit,decodeLabel),
   copySpool:id=>{
    const s=by(id)
    editor(null,{...s,name:s.name+' · 2',remaining:s.total,code:'',opened:'',dried:'',notes:''})
@@ -428,6 +488,9 @@ export function registerSpools(){
   undoEntry:async id=>{
    const e=S.inventory.entries.find(x=>x.id===id)
    if(!e||!await ask('Buchung stornieren?','Der Bestand wird um '+grams(-e.delta)+' korrigiert. Das Storno bleibt im Verlauf sichtbar.','Stornieren'))return
+   const s=by(e.spool)
+   if(!s||s.remaining-e.delta<-.000001||s.remaining-e.delta>200000.000001)throw Error('Das Storno überschreitet den verfügbaren Bestand. Bitte die Spule neu wiegen.')
+   if(e.job&&isActive(S.inventory.jobs.find(j=>j.id===e.job)))throw Error('Erst nach Druckende stornieren.')
    reverse(S.inventory,e);commit();toast('Buchung storniert.')
   },
   spoolExport:async()=>{if(await api.saveFile({name:'Spulenbestand',format:'csv',data:spoolCSV(pool())}))toast('CSV gespeichert.')},
@@ -441,6 +504,6 @@ export function registerSpools(){
   if(S.view!=='filaments')return
   if(s.online!==was?.online||s.slotKey!==was?.slotKey||s.cfs!==was?.cfs||s.active!==was?.active||s.slots?.length!==was?.slots?.length){
    refreshStock();grid()
-  }else if(s.boxSeen!==was?.boxSeen)$('#linked-strip').innerHTML=slotStrip()
+  }else if(s.boxSeen!==was?.boxSeen&&$('#linked-strip'))$('#linked-strip').innerHTML=slotStrip()
  })
 }

@@ -13,6 +13,18 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
+## Print orientation, cutting and exchange
+
+- Compare the current orientation, a rotated copy and a split with the actual slicer. Review support paths, free spans, time and mass. Copy the chosen layout onto new plates.
+- Place round, hexagonal or square connectors in the cross section, with total clearance, additional depth and a minimum wall. Compare the assembled and printable views. Only a physical fit test can establish a suitable tolerance.
+- [Multi-plate 3MF](docs/MULTIPLATE.md) can retain per-plate data for reimport. The sharing command omits the print profile by default. Names and geometry, including visible text, are still part of the file.
+- The [printer file browser](docs/DRUCKERSPEICHER.md) reads stored jobs on demand. On CFS-equipped machines it separates historical tool routing, current colors and linked spools. Text G-code is opened in inspection mode.
+
+## Material planning and painting
+
+- [Inventory and forecasting](docs/LAGER.md) covers serialised rolls, scale measurements, reconciliation, local CSV exchange, replenishment goals, planned jobs and per-slot shortages. The journal preserves the material and swatch on new transactions.
+- The [painting workspace](docs/MALEN.md) includes surface sampling, mirrored strokes, connected regions, stripes, visible-surface projection, lettering and image stencils. Inspect the sliced result to see which painted details remain printable.
+
 ## Surface lettering and inspection
 
 - Press T and select a face or create a label from the add menu. Flat, ray-projected and radial mapping are supported. A cut, raised face or flush inlay is computed as a solid. Choose a built-in font, a local TTF or OTF, filled SVG outlines, or a QR payload. A batch can use one line per item or a numbering pattern.

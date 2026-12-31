@@ -1,6 +1,6 @@
-import {illustrated} from './thumbnails.mjs'
+import {exportPlates} from './plate-exchange.mjs'
 import {api,$,$$,S,use,h,fmt,uid,err,field,btn,ic,hint,ask,modal,toast,call,run,emit,on,saveSoon,clone,confirmFoot,opt} from './base.mjs'
-import {startDoc,job,changed,record,putSetup,defaultSetup,edit,resetHistory,snapshot,process,activeProcess} from './document.mjs'
+import {startDoc,changed,record,putSetup,defaultSetup,edit,resetHistory,snapshot,process,activeProcess} from './document.mjs'
 import {task,working,progress} from './tasks.mjs'
 import {incoming,restoreDoc,stl} from './import.mjs'
 import {header,repaint} from './shell.mjs'
@@ -169,11 +169,8 @@ export function registerIO(){
   },
   open:async()=>{const f=await api.chooseFiles('model');if(f)await incoming(f)},
   recent:async id=>incoming(await api.openRecent(id)),
-  export3MF:async()=>{
-   if(!S.models.some(m=>m.printable))throw Error('Keine druckbaren Objekte.')
-   let result=await working('3MF erstellen',async()=>api.export3MF({name:S.name,job:await illustrated(job(),true)}))
-   if(result)toast('3MF gespeichert · '+result.name)
-  },
+  export3MF:()=>exportPlates(),
+  export3MFOptions:()=>exportPlates(true),
   exportSTL:async()=>{
    const models=(S.chosen.length?S.chosen:S.models).filter(x=>x.role==='part'&&x.printable)
    if(!models.length)throw Error('Mindestens ein druckbares Bauteil auswählen.')

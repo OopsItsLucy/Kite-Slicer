@@ -27,11 +27,11 @@ const labels={Ctrl:mod,Shift:mac?'⇧':'Umschalt',Alt:mac?'⌥':'Alt',Space:'Lee
 const binding=(key,split=false)=>key.split('+').map(k=>split?'<kbd>'+h(labels[k]||k)+'</kbd>':labels[k]||k).join(split||mac?'':'+')
 const records=shortcuts.flatMap(([section,items])=>items.map(([key,id,title,icon,value])=>({section,key,id,title,icon,value})))
 const any=new Set(['Projekt','Seiten','Allgemein'])
-const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit'])
+const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit','joints'])
 function availability(r){
  if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
  if(r.section==='Vorschau'&&S.view!=='preview')return false
- if(['slice','exportSTL','export3MF','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
+ if(['slice','exportSTL','export3MF','export3MFOptions','arrange','tool','orient','analysis','guideOverhang','compare'].includes(r.id)&&!S.models.length&&!(r.id==='slice'&&r.value==='all'))return false
  if(r.id==='export'&&!S.previews.has(S.plate.id)&&S.view!=='preview')return false
  if(r.id==='boolean'&&S.chosen.length<2)return false
  if(r.id==='group'&&S.chosen.length<2)return false
@@ -57,6 +57,7 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
+ newCommand('joints','Schnitt und Verbinder','scissors','Vorbereiten',undefined,'Schneiden Winkel Trennen Passstift Magnettaschen Zapfen Dübel Stütze'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
  newCommand('imprint','Schichtlupe','microscope','Vorschau',undefined,'Abstand messen QR-Code lesen Bahnen Unterseite Bild PNG'),
  newCommand('analyzeBearing','Auflage und Brücken prüfen','layers-2','Vorschau'),
@@ -65,6 +66,12 @@ const extra=[
  newCommand('openDesk','Druckmonitor auf dem Schreibtisch öffnen','monitor','Drucker'),
  newCommand('plaque','Schilder, Gravur und Serien erstellen','tags','Vorbereiten'),
  newCommand('plaque','QR-Schild erstellen','qr-code','Vorbereiten','qr'),
+ newCommand('stockTab','Materialplan und Bestandsprognose','chart-no-axes-combined','Seiten','supply','Lager Filament Bedarf Vorrat Nachkauf pro Farbe'),
+ newCommand('stockTab','Spulenbestand','spool','Seiten','rolls','Lager Mengen'),
+ newCommand('stocktake','Inventur · mehrere Spulen wiegen','scale','Seiten',undefined,'Lager Menge Restgewicht CSV'),
+ newCommand('supplyShopping','Einkaufsliste für Filament','shopping-cart','Seiten',undefined,'Lager Rollen Nachkauf'),
+ newCommand('supplyOrders','Drucke für den Materialplan wählen','list-checks','Seiten'),
+ newCommand('deviceShelf','Druckerspeicher und Dateien','hard-drive','Seiten'),
  newCommand('reels','Zeitraffer und Kameraaufnahmen','film','Drucker'),
  newCommand('cameraPin','Druckerkamera anheften oder lösen','pin','Drucker'),
  newCommand('receipts','Übertragene Druckdateien vergleichen','send','Verlauf'),
@@ -79,7 +86,7 @@ const extra=[
   ['reassign','Filamente neu zuordnen und Farben abgleichen','palette'],
   ['optimizeMaterial','Material sparen und Druckvarianten vergleichen','repeat-2'],
   ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['exportSettings','Druckprofil exportieren','download'],
-  ['export3MF','Platte als 3MF speichern','package'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus']
+  ['export3MF','3MF-Projekt speichern …','package'],['export3MFOptions','3MF zum Teilen …','share-2'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus']
  ].map(x=>newCommand(...x)),
  ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['about','Über Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
  ...[['cube','Quader','box'],['sphere','Kugel','circle'],['cylinder','Zylinder','cylinder'],['torus','Ring','torus'],['text','Text','type'],['ripple','Spiralbecher','cylinder'],['gear','Zahnrad','cog'],['tray','Ablageschale','square']].map(([v,t,i])=>newCommand('shape',t+' einfügen',i,'Formen',v)),

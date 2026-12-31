@@ -1,0 +1,28 @@
+.grid2.series-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 95px}
+.series-note{display:flex;gap:16px;align-items:center;border-radius:10px;padding:12px 14px;background:var(--rail)}
+.series-note>.field{width:100px}
+.series-note p{overflow-wrap:anywhere;line-height:1.55}
+.series-note .toggle{font-size:.92em;margin-top:8px}
+.count-dialog .dialog-body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:15px}
+.count-tools{margin-bottom:10px;flex:none}
+.count-tools select{max-width:155px}
+.count-table{margin:18px 0 12px;min-height:110px;height:min(46vh,505px);overflow:auto;background:var(--rail);border:1px solid var(--line);border-radius:11px}
+.count-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 104px 78px 218px 142px;gap:14px;padding:12px 17px;border-bottom:1px solid var(--line)}
+.count-line:last-child{border-bottom:0}
+.count-line:hover,.count-line:focus-within{background:color-mix(in srgb,var(--hover) 38%,transparent)}
+.count-line:focus-within{box-shadow:inset 3px 0 var(--accent)}
+.count-line.count-head{color:var(--muted);background:var(--panel);position:sticky;top:0;z-index:1;font-size:.897em;font-weight:550;padding-block:10px}
+.count-line>div:not(.row),.count-name,.count-summary>div{display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+.count-table input,.count-table select{border-radius:6px;min-height:34px}
+.count-line select{width:92px}
+.count-table input[aria-invalid=true]{border-color:var(--bad)}
+.count-result,.count-head>span:last-child{text-align:right}
+.count-result .tag{justify-self:end}
+.count-table>div>p{padding:30px}
+.count-summary{padding:16px 18px;background:var(--rail);border-radius:11px}
+.count-summary b{font-size:1.33em;letter-spacing:-.03em}
+.count-review>.line{display:grid;grid-template-columns:minmax(0,1fr) 180px 100px 100px;gap:12px;padding:12px 3px;border-bottom:1px solid var(--line)}
+.count-review>.line>:not(:first-child){text-align:right}
+.count-foot{flex:none}
+@media(max-height:760px){.count-dialog .dialog-body{padding-top:14px}.count-table{margin-top:12px}.count-line{padding-block:10px}}
+@media(max-width:980px){.count-line{grid-template-columns:minmax(0,1fr) 86px 64px 204px 110px;gap:10px;padding-inline:12px}.count-tools select{max-width:128px}.count-foot>span{display:none}}

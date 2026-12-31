@@ -14,6 +14,10 @@ const actions={
  inspect:({points,angle})=>scan(points,angle,true),
  adaptive:({points,opts})=>adaptive(points,opts),
  boolean:async({op,points,opts})=>(await import('../core/solid.mjs')).booleanOp(op,points,opts),
+ readFileStats:({code})=>{
+  const {stats,layers}=parseMotion(code,{geometry:false,progress})
+  return {stats,layers:layers.length}
+ },
  motion:({code,limit})=>parseMotion(code,{geometry:true,limit,progress}),
  bearing:data=>supportMap(data,progress),
  adaptJob:({models,opts})=>adaptJob(models,opts)

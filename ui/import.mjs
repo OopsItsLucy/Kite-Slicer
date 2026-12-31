@@ -1,6 +1,9 @@
 import {normalizePreset} from '../core/options.mjs'
 import {planPalette,applyTargets,translateCollection} from './palette.mjs'
 import {choosePacket,importProcess,scaleLocal} from './interchange.mjs'
+import {importPlates} from './plate-exchange.mjs'
+import {MAX_PLATES} from '../core/plate-exchange.mjs'
+import {filterObject} from '../core/interchange.mjs'
 import * as T from 'three'
 import {STLLoader} from '../lib/STLLoader.js'
 import {OBJLoader} from '../lib/OBJLoader.js'
@@ -14,7 +17,7 @@ import {readMask,remapSlots} from '../core/annotations.mjs'
 import {S,h,api,$,uid,clamp,clone,toast,err,call,run,emit,ask,modal,field,numberInput,confirmFoot,opt,ic,cleanName} from './base.mjs'
 import {working,task,progress} from './tasks.mjs'
 import {plateLabel} from './sidebar.mjs'
-import {normalizeMachine} from '../core/machine.mjs'
+import {normalizeMachine,materialOptions} from '../core/machine.mjs'
 import {customBed} from '../core/bed.mjs'
 import {bed,makeModel,newPlate,fit,ground,center,shift,combined,grouped,world,allPoints,select,appendModels,edit,changed,record,putSetup,defaultSetup,meta,transformed,shownSlots} from './document.mjs'
 const decode=bytes=>new TextDecoder().decode(bytes)
@@ -192,7 +195,7 @@ function giveIds(models){
  }
  return models
 }
-export async function restoreDoc(doc,{recovered=false}={}){
+export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  let id=doc.setup.id
  const present=S.boot.catalog.find(x=>x.id===id&&!x.block)
  if(!present){
@@ -201,6 +204,18 @@ export async function restoreDoc(doc,{recovered=false}={}){
  }
  const e=await meta(id)
  let issues=present?setupAllowed(e,doc.setup):['Druckerprofil']
+ if(exchange){
+  for(const tool of doc.setup.tools){
+   const material=e.materials.find(t=>t.name===tool.material)
+   const limits=materialOptions(e.machineData.bedTypes[doc.setup.bed],material?.low||140,material?.high||320)
+   for(const [key,value] of Object.entries(tool.overrides||{})){
+    const rule=Object.hasOwn(limits,key)&&limits[key]
+    if(!material||!rule||typeof value==='boolean'||String(value).trim()===''||!Number.isFinite(+value)||+value<rule[1]||+value>rule[2]){
+     delete tool.overrides[key];issues.push('Filamentwerte')
+    }
+   }
+  }
+ }
  if(present&&!recovered&&(doc.setup.machine?.size||doc.setup.machine?.sequence||doc.setup.machine?.keepOut?.length)){
   const custom=customBed(e,doc.setup.machine)
   if(!await ask('Maschinendaten prüfen',e.machine+' · '+custom.W+' × '+custom.D+' × '+custom.H+' mm, Ursprung '+(custom.cx===0&&custom.cy===0?'in der Mitte':'laut Vorlage')+'. Das Projekt enthält eigene Maschineneinstellungen. Vor dem Drucken mit der Hardware abgleichen.','Projekt öffnen'))return false
@@ -209,11 +224,17 @@ export async function restoreDoc(doc,{recovered=false}={}){
  const ignored=putSetup(e,present?doc.setup:{})
  const plates=doc.plates.map(p=>({...p,id:uid(),models:giveIds(p.models)}))
  for(let p of plates)if(p.processProfile){
-  if(!e.processes.some(x=>x.name===p.processProfile.process))p.processProfile.process=e.proc
+  if(!e.processes.some(x=>x.name===p.processProfile.process)){p.processProfile.process=e.proc;issues.push('Plattenprofil')}
   const {settings,ignored:unset}=normalizePreset(p.processProfile.settings,e,S.tools.length)
   p.processProfile.settings=settings;ignored.push(...unset)
  }
  const lost=convertSlots(plates.flatMap(p=>p.models))
+ if(exchange)for(const p of plates){
+  for(const m of p.models)if(filterObject(m,e,S.tools.length,true,false))issues.push('Objektwerte')
+  const valid=p.events.filter(ev=>ev.z<=bed().H&&(ev.type!=='tool'||ev.tool<=S.tools.length))
+  if(valid.length!==p.events.length)issues.push('Schichtaktionen')
+  p.events=valid
+ }
  S.plates=plates;S.name=doc.name;S.current=doc.current;S.tool='select';S.showcase=false;S.serial++
  S.analysis=false;S.tree=false;select([],false);S.previews.clear()
  S.renderer.measure([]);S.renderer.cutPlane(null)
@@ -228,11 +249,11 @@ function fmtNumber(n){return Number(n).toLocaleString('de-DE',{maximumFractionDi
 async function resolveParts(data){
  const incoming=data.parts,plates=new Map(),assignments=new Map()
  if(!incoming.length)return []
- const root=uid()
  for(let m of incoming){
-  if(m.group&&!assignments.has(m.group))assignments.set(m.group,uid())
   const {points,name,group,plate=0,...rest}=m
-  const obj=makeModel(points,name||data.name,{...rest,placed:true,group:group?assignments.get(group):null,slot:m.slot||S.slot})
+  const key=plate+':'+group
+  if(group&&!assignments.has(key))assignments.set(key,uid())
+  const obj=makeModel(points,name||data.name,{...rest,placed:true,group:group?assignments.get(key):null,slot:m.slot||S.slot})
   if(!plates.has(plate))plates.set(plate,[])
   plates.get(plate).push(obj)
  }
@@ -260,22 +281,32 @@ export async function incoming(list,skipPrompt=false){
   return
  }
  const native=decoded.length===1&&first.setup
+ const canRestore=native&&S.boot.catalog.some(e=>e.id===native.id&&!e.block)
+ const separate=decoded.some(d=>d.sheets?.length>1||d.sheets?.some(s=>s.events.length))||!!native
  let replace=false
- if(native&&S.boot.catalog.some(e=>e.id===native.id&&!e.block)){
-  replace=await ask('Druckprojekt erkannt','Mit dem gespeicherten Druckprofil und der ursprünglichen Position öffnen? „Zurück“ fügt nur die Geometrie in die aktuelle Platte ein.','Projekt öffnen')
-  if(replace&&S.dirty&&!await call('confirmReplace'))return
- }
  const collections=[]
  for(let data of decoded){
+  if(data.recommended?.length&&!await ask('Empfohlene 3MF-Erweiterung fehlt','„'+data.name+'“ empfiehlt '+data.recommended.join(', ')+'. Zusätzliche Eigenschaften können verloren gehen. Möchtest du die unterstützten Inhalte öffnen?','Unterstützte Inhalte öffnen'))return
   const plates=await resolveParts(data)
-  if(plates.length)collections.push({data,plates})
+  if(!plates.length)continue
+  if(separate&&data.sheets){
+   const choice=await importPlates(data,plates,canRestore)
+   if(!choice)return
+   replace=choice.replace
+   collections.push({data,...choice,newPlates:!replace})
+  }else collections.push({data,plates,newPlates:separate})
  }
  if(!collections.length)throw Error('Keine Modelle gefunden.')
  await call('navigate','prepare')
  if(replace){
-  const doc={setup:native,plates:collections[0].plates.map((p,i)=>({...p,events:first.events||[],tower:first.tower&&Number.isFinite(first.tower.x)&&Number.isFinite(first.tower.y)?first.tower:null})),name:first.name,current:0}
-  const ok=await restoreDoc(doc)
-  if(ok){call('resetHistory');emit('loaded',true);toast('3MF-Projekt geladen.')}
+  if(!skipPrompt&&S.dirty&&!await call('confirmReplace'))return
+  const {plates,current}=collections[0]
+  const doc={setup:native,plates:plates.map(({index,...p})=>p),name:first.name,current}
+  const ok=await restoreDoc(doc,{exchange:true})
+  if(ok){
+   call('resetHistory');emit('loaded',true);toast('3MF-Projekt geladen · '+plates.length+(plates.length===1?' Platte':' Platten'))
+   for(const warning of first.warnings)toast(warning,'warn')
+  }
   return
  }
  const all=collections.flatMap(c=>c.plates.flatMap(p=>p.models))
@@ -284,12 +315,29 @@ export async function incoming(list,skipPrompt=false){
  for(let c of collections)translateCollection(c)
  if(!await importProcess(collections,plan))return
  let asGroup=false
- if(files.length>1)asGroup=await ask('Gemeinsame Baugruppe?','Bei einer Baugruppe bleiben die relativen Positionen aller Dateien erhalten. „Zurück“ ordnet sie als einzelne Objekte an.','Als Baugruppe')
+ if(!separate&&files.length>1)asGroup=await ask('Gemeinsame Baugruppe?','Bei einer Baugruppe bleiben die relativen Positionen aller Dateien erhalten. „Zurück“ ordnet sie als einzelne Objekte an.','Als Baugruppe')
  const oversized=collections.some(({plates})=>plates.some(p=>{const b=combined(p.models),e=bed();return b.w>e.W||b.d>e.D||b.h>e.H}))
  const scale=oversized&&await ask('Modell größer als Bauraum','Proportional verkleinern, damit es auf das Bett passt? „Zurück“ lässt die Originalmaße unverändert.','Einpassen')
  edit('Dateien öffnen',()=>{
   applyTargets(plan)
   convertSlots(all)
+  if(separate){
+   const blank=S.plates.length===1&&(S.showcase||!S.models.length&&!S.plate.events?.length&&!S.plate.processProfile&&!S.plate.tower&&!S.plate.note)
+   if(blank){S.plates=[];S.name=first.name.slice(0,170)}
+   const firstIndex=S.plates.length
+   for(const entry of collections)for(const p of entry.plates){
+    if(S.plates.length>=MAX_PLATES)throw Error('Dieses Projekt hätte mehr als '+MAX_PLATES+' Platten.')
+    let ratio=1
+    if(scale){ratio=fit(p.models,bed(),4);scaleLocal(p.models,ratio)}
+    else if(!entry.exact)center(p.models)
+    const events=(p.events||[]).map(ev=>({...ev,z:ev.z*ratio})).filter(ev=>ev.z>=.01&&ev.z<=bed().H&&(ev.type!=='tool'||S.tools.length>1&&ev.tool<=S.tools.length))
+    if(events.length<(p.events?.length||0))entry.data.warnings.push('Unpassende Schichtaktionen wurden ausgelassen.')
+    S.plates.push({...newPlate(p.name),models:p.models,events,processProfile:p.processProfile||null})
+   }
+   S.current=firstIndex+(collections[0].current||0)
+   S.tool='select';S.showcase=false;select(S.models,false)
+   return
+  }
   let current=[]
   for(let [index,entry] of collections.entries()){
    for(let [i,v] of entry.plates.entries()){

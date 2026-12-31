@@ -262,6 +262,7 @@ function registerIPC(){
  })
  expose('unlink',id=>hub.remove(id))
  expose('history',id=>hub.history(id))
+ expose('deviceFiles',args=>hub.files(args))
  expose('action',async({id,cmd})=>{
   const link=hub.link(id),d=hub.get(id)
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')

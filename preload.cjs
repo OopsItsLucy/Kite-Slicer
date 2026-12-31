@@ -8,7 +8,7 @@ if(process.isMainFrame){
  api.estimate=job=>ipcRenderer.invoke('desktop:estimate',job)
  for(const name of ['plateCode','releasePlates','archivePlates'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
  api.packet=data=>ipcRenderer.invoke('desktop:packet',data)
- for(const name of ['boot','meta','slice','cancel','export3MF','chooseFiles','saveFile','saveCode','saveState','checkpoint','recover','enqueue','dequeue','openQueue','hub','setDevice','unlink','history','action','upload','close','openRecent','forgetRecent','snapshot']){
+ for(const name of ['boot','meta','slice','cancel','export3MF','chooseFiles','saveFile','saveCode','saveState','checkpoint','recover','enqueue','dequeue','openQueue','hub','setDevice','unlink','history','deviceFiles','action','upload','close','openRecent','forgetRecent','snapshot']){
   api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
  }
  for(const evt of ['progress','printer','opening','closing','command','desk']){

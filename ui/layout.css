@@ -18,6 +18,9 @@
 @import url("/ui/watch.css");
 @import url("/ui/stamp.css");
 @import url("/ui/imprint.css");
+@import url("/ui/joint.css");
+@import url("/ui/device-shelf.css");
+@import url("/ui/paint.css");
 #frame{height:100%;width:100%;display:grid;grid-template-rows:var(--nav) minmax(0,1fr) var(--foot);background:var(--base)}
 #head,#foot{display:flex;align-items:center;justify-content:space-between;background:var(--panel);min-width:0}
 #head{border-bottom:1px solid var(--line);padding:0 16px;z-index:16;gap:12px}
