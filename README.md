@@ -55,6 +55,8 @@ npm start
 
 The corresponding resources on macOS are in `Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
 
+The extended suite exercises round and rectangular custom beds, centred origins, limits, 2.85 mm filament, exclusions and START_PRINT temperatures. For selected CFS and AMS templates it verifies eight and sixteen active colours as well as a job with only channels 1 and 16. The channel count is a software ceiling for an equipped printer. Ensure the specific feeder system, firmware and extensions match the job. See the [AMS description](https://blog.bambulab.com/ams/), [CFS configuration](https://wiki.creality.com/zh/cfs/configure-k2-plus) and [Creality Hi comparison](https://store.creality.com/eu/blogs/buying-guides/sparkx-i7-vs-creality-hi-vs-ender-v3-se).
+
 ## Design
 
 - `desktop.cjs` owns the sandboxed renderer, native file dialogs and typed IPC commands. The app uses a private local scheme. No web server is required.

@@ -6,6 +6,12 @@ Wähle beim ersten Start Hersteller, Modell und **die eingebaute Düse**. Ein St
 
 Unter **Einfach** findest du vorbereitete Druckziele. **Fortgeschritten** zeigt die häufigsten Parameter und **Experte** öffnet die vollständige Auswahl für das gewählte Rechenmodul. Das Zahnrad führt zur Darstellung, einschließlich Hell, Dunkel und Nacht. Mit **F1** erreichst du die Anleitung, mit **Strg+K** die Suche. Auf dem Mac dient die Befehlstaste für die üblichen Tastenkürzel.
 
+Öffne **Drucker wählen → Eigener Drucker**, falls das Modell fehlt. Für eine eigene Maschine gibt es Vorlagen mit unterschiedlichen Düsen. Stelle zuerst Firmware und Düse, danach die Bettform, den Arbeitsbereich, eventuelle Sperrflächen sowie die vom Hersteller vorgegebenen Grenzen ein. Der Nullpunkt einer runden Platte kann in der Mitte liegen. Auf einem solchen Drucker sind negative X- und Y-Werte normal. Die Zeichnung zeigt Ursprung und gesperrte Bereiche. Prüfe Makrobewegungen, Leerfahrten und die Abmessungen des Druckkopfs gesondert.
+
+**Profil testen** berechnet einen versetzten kleinen Würfel mit dem ersten Material. Die App prüft die Lage und Breite seiner erzeugten Wände. Für einen Versuch am Gerät müssen Startsequenz, Homing, Nivellierung, Temperaturgrenzen und Mechanik stimmen. Über **Profil exportieren** kannst du eine Variante einer öffentlichen Vorlage als JSON-Datei mitnehmen. **Profil laden** öffnet sie zum Prüfen. Verbindungen, Schlüssel und Spulennummern bleiben lokal.
+
+Weise deiner Verbindung unter **Drucker** genau die verwendete Variante zu. Bei geänderten Maschineneinstellungen fordert die App einen neuen Abgleich. Gespeicherte Druckdateien behalten die ursprünglichen Einstellungen.
+
 ## 2. Einen ersten Druck vorbereiten
 
 Probier zunächst das enthaltene Beispielmodell. Ziehe eine eigene Datei in den Arbeitsbereich, um das Beispiel zu ersetzen. Auf einer freien Stelle dreht die linke Maustaste die Kamera. Mit der rechten verschiebst du die Ansicht, mit dem Mausrad zoomst du. Zusammengehörige Teile lassen sich gruppieren. Ein ausgeblendetes Objekt kann weiterhin zum Druck freigegeben sein.
@@ -19,6 +25,10 @@ Richte das Objekt zunächst auf einer tragfähigen Fläche aus. Die Analyse mark
 Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt auf einer vorherigen Schicht. Der Vergleich berücksichtigt die berechneten Bahnen. Abkühlung, Materialfeuchte, tatsächliche Haftung und Schwingungen lassen sich daraus nicht zuverlässig vorhersagen. Miss die erreichbaren Grenzen mit Winkel- und Brückenproben. Bei kritischen Stellen stehen auch Drehen, Teilen und gezielt gemalte Stützen zur Verfügung.
 
 ## 4. Mehrfarbig drucken und Material sparen
+
+Über das Palettensymbol kannst du mehrere Plätze auf einmal einrichten. Für ausgewählte Profile sind mit passender Hardware bis zu 16 Farben möglich. Bewege einen Platz mit den Pfeilen, damit Markierungen und gespeicherte Spülmengen der Farbe folgen. Das verändert die physische Reihenfolge der Spulen am Gerät nicht.
+
+Öffne nach dem Slicen in der Vorbereitung **Filament → Spülmatrix**. Die Zeile gibt die bisherige Farbe und die Spalte die nächste Farbe an. Die Markierung am unteren Rand kennzeichnet in dieser Platte verwendete Übergänge. Beim Anpassen siehst du die rechnerische Änderung anhand der Wechselzahl. Der tatsächliche Gesamtverbrauch berücksichtigt weitere Faktoren wie Mindestmengen und Spülturm. Vergleiche dafür die neu geslicten Platten und teste das Ergebnis mit deinen Filamenten.
 
 Prüfe, welche Mehrfarbhardware für dein Modell eingerichtet ist. Verbinde einen kompatiblen Drucker unter **Drucker**. Bei einer unterstützten CFS-Verbindung lassen sich die gemeldeten Plätze mit den Projektfarben abgleichen. Prüfe bei ähnlichen Farben die vorgeschlagene Zuordnung. Öffne den Filamentplatz für Material, Temperatur, Kühlung und die Zuordnung zu einer realen Spule.
 

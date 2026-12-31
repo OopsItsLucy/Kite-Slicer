@@ -5,8 +5,11 @@ import {customBed,bedCheck,box,rect,corners,planBed,towerPosition,towerSize} fro
 import {effective,normalizePreset} from '../core/options.mjs'
 import {ripple} from '../core/shapes.mjs'
 import {readMask,flipPaint} from '../core/annotations.mjs'
+import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
 
 const RAD=Math.PI/180
+export const matchesCurrent=d=>fitsDevice(d,S.meta.id,machineKey(S.meta,S.setup.machine))
+export const linkedDevice=()=>matchesCurrent(S.currentDevice)?S.currentDevice:S.devices.find(d=>matchesCurrent(d)&&d.status?.online)||S.devices.find(matchesCurrent)
 export const bed=()=>customBed(S.meta,S.setup.machine)
 export const activeProcess=(plate=S.plate)=>plate?.processProfile||S.setup
 export function process(plate=S.plate){
@@ -90,7 +93,6 @@ export function defaultSetup(e){
 export async function meta(id){if(id===S.meta?.id)return S.meta;return api.meta(id)}
 export function putSetup(e,values={}){
  const setup=defaultSetup(e)
- S.meta=e
  if(values.process&&e.processes.some(x=>x.name===values.process))setup.process=values.process
  if(values.bed&&Object.hasOwn(e.machineData.bedTypes,values.bed))setup.bed=values.bed
  if(values.tools?.length){
@@ -99,9 +101,10 @@ export function putSetup(e,values={}){
  }
  const r=normalizePreset(values.settings,e,setup.tools.length)
  setup.settings=r.settings
- setup.machine=clone(values.machine||{})
+ setup.machine=normalizeMachine(e,values.machine||{})
  setup.intent=values.intent||'standard';setup.preset=values.preset||null
  setup.processUid=values.processUid||null
+ S.meta=e
  S.setup=setup
  S.slot=clamp(S.slot,1,setup.tools.length)
  S.config.profile=e.id
@@ -132,8 +135,8 @@ export function tower(plate=S.plate){
  return towerPosition(bed(),S.tools.length,dims,used)
 }
 export function towerRect(plate=S.plate){
- let pt=tower(plate),{w,d}=towerSize(S.meta,S.tools.length,process(plate))
- return rect(pt.x-4,pt.y-4,w,d)
+ let pt=tower(plate),{w,d,dx,dy}=towerSize(S.meta,S.tools.length,process(plate))
+ return rect(pt.x+dx,pt.y+dy,w,d)
 }
 export function job(plate=S.plate){
  const tools=S.tools.map(t=>({color:t.color,material:t.material,overrides:clone(t.overrides||{})}))
@@ -354,6 +357,8 @@ export function checkPlate(plate=S.plate){
  if(!models.length)return [{text:'Die Platte ist leer.',level:'block'}]
  const warn=(text,level='warn',id=null)=>issues.push({text,level,id})
  if(e.block)warn(e.block,'block')
+ if(e.v==='Custom')warn('Eigene Maschine · Firmware, Nullpunkt und Startsequenz am Gerät abgleichen.')
+ if(e.keepOut?.length)warn('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')
  const active=process(plate)
  if(active.make_overhang_printable==='1')warn('Geometrie kann sich an Überhängen ändern.')
  const purge=models.filter(m=>m.settings?.flush_into_objects==='1')

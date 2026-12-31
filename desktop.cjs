@@ -5,6 +5,7 @@ const {randomUUID,createHash}=require('node:crypto')
 const fs=require('node:fs'),path=require('node:path')
 const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
 const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
+const {machineKey,fitsDevice}=require('./core/machine.mjs')
 const {PlateStore}=require('./core/plates.cjs')
 const base=__dirname,mac=process.platform==='darwin',scheme='slicer',origin=scheme+'://studio'
 const covers=process.env.SLICER_COVERS||path.join(base,'covers')
@@ -211,8 +212,10 @@ function registerIPC(){
  })
  expose('hub',()=>hub.list())
  expose('setDevice',d=>{
-  if(!bootData.catalog.some(x=>x.id===d.profile))throw Error('Das zugeordnete Druckerprofil fehlt.')
-  return hub.save(d)
+  const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
+  if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')
+  const hardware=machineKey(e,d.hardware?JSON.parse(d.hardware):{})
+  return hub.save({...d,hardware})
  })
  expose('unlink',id=>hub.remove(id))
  expose('history',id=>hub.history(id))
@@ -229,9 +232,12 @@ function registerIPC(){
  expose('upload',async({id,token,name})=>{
   const link=hub.link(id),d=hub.get(id),item=slices.get(token)
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
-  if(d.profile!==item.id)throw Error('Drucker und geslictes Profil stimmen nicht überein.')
+  if(!fitsDevice(d,item.id,item.hardware))throw Error('Drucker und geslicte Variante stimmen nicht überein. Verbindung oder Profil prüfen.')
   const filename=uploadName(name)
-  const detail=[d.name+' · '+d.ip,item.machine,filename,'','Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
+  const setup=JSON.parse(item.hardware||'{}')
+  const size=setup.size
+  const label=size?[size.width,size.depth,size.height].join(' × ')+' mm · '+(size.origin==='center'?'Ursprung in der Mitte':'Ursprung vorn links'):''
+  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'','Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
   if(!await confirmAction('Druckdatei an dieses Gerät übertragen?',detail,'Datei übertragen'))return null
   const code=await slices.read(token)
   if(link!==hub.link(id)||!link.isFresh())throw Error('Verbindung vor der Übertragung prüfen.')

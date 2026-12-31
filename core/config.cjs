@@ -1,5 +1,7 @@
 'use strict'
-const {first,val,list,bedTypes,profileBounds}=require('./catalog.cjs')
+const {first,val,list,bedTypes}=require('./catalog.cjs')
+const {customBed,towerPosition,towerSize}=require('./bed.mjs')
+const {normalizeMachine,applyLimits,script,checkTemperature,materialOptions}=require('./machine.mjs')
 const {validate}=require('./options.mjs')
 const ignore=new Set(('name type inherits include instantiation from version setting_id base_id printer_select_mac compatible_printers compatible_prints filament_id description compatible_printers_condition compatible_prints_condition renamed_from printer_vendor profile_version custom_defined is_custom_defined post_process filament_settings_id print_settings_id printer_settings_id').split(' '))
 function number(value,min,max,label){
@@ -9,11 +11,7 @@ function number(value,min,max,label){
 }
 const round=x=>Math.round(x*1e5)/1e5
 function requireColor(c){if(!/^#[a-f\d]{6}$/i.test(c))throw Error('Ungültiger Farbwert');return c.toUpperCase()}
-function defaultMatrix(colors){
- // Initial estimate only. A dark-to-light transition is assigned a larger purge volume.
- const intensity=c=>{let [r,g,b]=c.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));return .2126*r+.7152*g+.0722*b}
- return colors.flatMap((c,i)=>colors.map((t,j)=>i===j?0:Math.round(Math.max(320,480+Math.max(0,intensity(t)-intensity(c))*1.6))))
-}
+const {defaultMatrix}=require('./channels.mjs')
 function defineTools(data,job){
  let {e,saved}=data
  const defaults=e.colors.map(color=>({material:job.material||e.fil,color}))
@@ -31,26 +29,23 @@ function defineTools(data,job){
  return {tools,colors,n,matrix}
 }
 function machineAdjustments(e,m,changes={}){
- let shape={...e},a={...m}
- if(changes.zOffset!=null){
-  a.z_offset=String(number(changes.zOffset,-1,1,'Z-Offset'));shape.offset=+a.z_offset
+ const item=normalizeMachine(e,changes)
+ const shape=customBed(e,item),a={...m}
+ if(item.zOffset!=null)a.z_offset=String(item.zOffset)
+ for(let key of ['retraction_length','retraction_speed','deretraction_speed','z_hop']){
+  if(item[key]!=null)a[key]=e.nozzles.map(()=>String(item[key]))
  }
- for(let [key,low,high] of [['retraction_length',0,20],['retraction_speed',1,120],['deretraction_speed',1,120],['z_hop',0,5]]){
-  if(changes[key]!=null)a[key]=e.nozzles.map(()=>String(number(changes[key],low,high,key)))
+ if(item.size&&e.v==='Custom'){
+  a.printable_area=shape.area.map(([x,y])=>x+'x'+y)
+  a.printable_height=String(shape.H)
  }
- if(changes.size){
-  const {width,depth,height}=changes.size
-  if(!e.rectangle||e.minX!==0||e.minY!==0)throw Error('Nur rechteckige Profile mit Ursprung vorn links sind skalierbar.')
-  const custom=e.v==='Custom'
-  let w=number(width,20,custom?2000:e.W,'Breite'),d=number(depth,20,custom?2000:e.D,'Tiefe'),h=number(height,5,custom?2000:e.H,'Höhe')
-  Object.assign(shape,profileBounds([[0,0],[w,0],[w,d],[0,d]]),{H:h})
-  if(custom){
-   a.printable_area=['0x0',w+'x0',w+'x'+d,'0x'+d]
-   a.printable_height=String(h)
-  }
-  // Restrict the workspace without changing start or end coordinates supplied by the manufacturer.
+ const parts=script(e,item,m)
+ if(parts){
+  a.machine_start_gcode=parts.start
+  a.machine_end_gcode=parts.end
+  a.emit_machine_limits_to_gcode='0'
  }
- return {shape,machine:a}
+ return {shape,machine:a,item}
 }
 function filamentConfig(data,tool,index,bed){
  const f=data.preset('filament',tool.material),{m}=data
@@ -65,7 +60,7 @@ function filamentConfig(data,tool,index,bed){
  }
  const lo=val(f.nozzle_temperature_range_low,140)||140,hi=val(f.nozzle_temperature_range_high,320)||320
  const plate=bedTypes[bed]
- const fields={temp:['nozzle_temperature',lo,hi],firstTemp:['nozzle_temperature_initial_layer',lo,hi],plate:[plate+'_temp',0,130],firstPlate:[plate+'_temp_initial_layer',0,130],flow:['filament_flow_ratio',.7,1.3],volumetric:['filament_max_volumetric_speed',.1,100],fanMin:['fan_min_speed',0,100],fanMax:['fan_max_speed',0,100],density:['filament_density',.1,10],price:['filament_cost',0,9999],pressure:['pressure_advance',0,1]}
+ const fields=materialOptions(plate,lo,hi)
  for(let [key,v] of Object.entries(tool.overrides)){
   if(!Object.hasOwn(fields,key))throw Error('Unbekannte Materialoption: '+key)
   const [field,min,max]=fields[key]
@@ -86,12 +81,16 @@ function config(catalog,job){
  if(!plist.includes(processName))throw Error('Prozess gehört zu einem anderen Drucker.')
  const bed=job.bed||e.bed
  if(!Object.hasOwn(bedTypes,bed))throw Error('Druckplatte prüfen')
- const {machine,shape}=machineAdjustments(e,data.m,job.machine)
+ const {machine,shape,item}=machineAdjustments(e,data.m,job.machine)
  const {tools,colors,n,matrix}=defineTools(data,job)
  const q=preset('process',processName)
  let a={}
  for(let obj of [machine,q])for(let [k,v] of Object.entries(obj))if(!ignore.has(k)&&!/password|token|_mac$|host_|^url$/.test(k))a[k]=v
  const filaments=tools.map((t,i)=>filamentConfig(data,t,i,bed))
+ for(const f of filaments){
+  if(item.feed)f.out.filament_diameter=String(item.feed)
+  checkTemperature(shape,f.out,bedTypes[bed])
+ }
  for(let k of new Set(filaments.flatMap(f=>Object.keys(f.out)))){
   let fallback=filaments.find(f=>f.out[k]!=null).out[k]
   a[k]=filaments.map(f=>f.out[k]??fallback)
@@ -119,7 +118,7 @@ function config(catalog,job){
  }
  if(n>1){
   const vector=(e.multi&&n===4?saved.flush_volumes_vector.split('|'):Array(n*2).fill('140'))
-  const x=job.tower?.x??e.minX+12,y=job.tower?.y??Math.max(e.minY+12,e.maxY-(e.multi?65:e.system==='MMU'?40+14*n:62))
+  const {x,y}=job.tower??towerPosition(shape,n,towerSize(shape,n,a))
   a.flush_volumes_matrix=matrix.map(String)
   a.flush_volumes_vector=vector
   a.wipe_tower_x=[String(number(x,e.minX,e.maxX,'Turm X'))]
@@ -135,6 +134,7 @@ function config(catalog,job){
  if(first(a.spiral_mode)==='1'&&(n>1&&job.models.some(m=>(m.slot||1)!==1||Object.keys(m.paint?.color||{}).length)||new Set(job.models.filter(m=>!m.role||m.role==='part').map(m=>m.group||m)).size!==1))throw Error('Vasenmodus braucht ein einzelnes Objekt mit einer Farbe auf Platz 1.')
  if(n===1)a.enable_prime_tower='0'
  if(job.settings?.layer_height!=null&&(layer<e.minLayer-1e-5||layer>e.maxLayer+1e-5))throw Error('Schichthöhe muss zwischen '+e.minLayer+' und '+e.maxLayer+' mm liegen.')
+ applyLimits(a,shape)
  return {a,e:shape,tools,colors,n,matrix,bed,processName}
 }
 module.exports={config,defaultMatrix,defineTools,number,round,machineAdjustments}

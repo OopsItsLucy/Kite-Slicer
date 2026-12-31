@@ -11,6 +11,7 @@ import {modes,modeBy,PathView,ramp,motionAt,rangeFor} from './paths.mjs'
 import {printPlan} from './plan.mjs'
 import {thermalLimits} from '../core/temperature.mjs'
 import {bearingLegend,registerBearing,bearingData,bearingSummary} from './bearing.mjs'
+import {fitsDevice} from '../core/machine.mjs'
 import {supportKeys} from '../core/support.mjs'
 const fallback=['#69c9ae','#ffc45c','#8ca3ed','#e779a3','#48b8cb','#d9844c','#b282de','#83b344']
 const nonPrint=[0,16,17,18]
@@ -40,7 +41,7 @@ async function calculate(plate){
   const mat=S.meta.materials.find(t=>t.name===v.material)
   return {...v,spool:S.tools[i]?.spool,price:mat?.price,density:mat?.density,type:mat?.type}
  })
- s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=displayPrinter()
+ s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=S.profiles.machines?.find(x=>x.id===S.setup.preset)?.name||displayPrinter()
  s.warnings=[...new Set([...pre.filter(x=>!x.text.includes('Platz für den Spülturm')).map(x=>x.text),...s.warnings,...printLimits(s,plate)])]
  cache(plate,s)
  return s
@@ -544,14 +545,14 @@ const archive=()=>printPlan()
 async function enqueue(){
  const p=S.preview||S.previews.get(S.plate.id)
  if(!p?.token)throw Error('Zuerst Platte slicen.')
- const target=S.devices.filter(d=>d.profile===p.id)
+ const target=S.devices.filter(d=>fitsDevice(d,p.id,p.hardware))
  const d=modal({title:'Für später vormerken',icon:'list-plus',width:490,body:field('Auftragsname','<input name="name" maxlength="96" required value="'+h(p.name.slice(0,96))+'">')+
   '<div class="mt">'+field('Drucker','<select name="target">'+opt('','Noch offen')+target.map(x=>opt(x.id,x.name,S.currentDevice?.id)).join('')+'</select>')+'</div><div class="mt">'+hint('Speichert diese Druckdatei im lokalen Auftragsordner. Der Druck startet nicht automatisch. Es wird kein Material abgezogen.')+'</div>',foot:confirmFoot('Vormerken'),submit:async f=>{
    const name=String(f.get('name')).trim()
    if(!name)throw Error('Namen eingeben.')
    const id=await api.enqueue(p.token)
    const {grams,seconds,total,layerCount,changes}=p.stats
-   const item={id,name,profile:p.id,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes},cost:numbers(p).base}
+   const item={id,name,profile:p.id,hardware:p.hardware,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes},cost:numbers(p).base}
    S.queue.push(item)
    try{await saveSoon(true)}
    catch(e){S.queue.splice(S.queue.indexOf(item),1);await api.dequeue(id);throw e}
@@ -562,7 +563,7 @@ function transferAlerts(d,p){
  const s=d.status,alerts=[]
  if(!s?.online)return ['Gerät ist offline.']
  if(s.active)alerts.push('Dieses Gerät druckt gerade.')
- if(S.meta.multi){
+ if(S.meta.system==='CFS'&&(S.meta.multi||p.stats.used.length>1||s.cfs)){
   if(!s.cfs)alerts.push('Kein verbundenes CFS gemeldet.')
   for(let n of p.stats.used){
    const slot=s.slots?.find(t=>t.slot===n+1)
@@ -577,8 +578,8 @@ function transferAlerts(d,p){
 function transfer(){
  const p=S.preview
  if(!p?.token||p.external)throw Error('Nur eine aktuell berechnete Datei kann übertragen werden.')
- const list=S.devices.filter(d=>d.profile===p.id)
- if(!list.length)throw Error('Zuerst einen Drucker für dieses Profil verbinden.')
+ const list=S.devices.filter(d=>fitsDevice(d,p.id,p.hardware))
+ if(!list.length)throw Error('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.')
  const body=field('Zielgerät','<select name="target">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,S.currentDevice?.id)).join('')+'</select>')+
  '<div class="mt">'+field('Dateiname','<input name="name" maxlength="82" required value="'+h(p.name.slice(0,82))+'">')+'</div><div class="mt">'+hint('Prüfe Düse, Druckplatte und Filamentbelegung am Gerät. Der Auftrag wird auf das Gerät kopiert und muss dort gestartet werden.')+'</div><div class="column mt" id="transfer-info"></div>'
  const d=modal({title:'Druckdatei übertragen',subtitle:p.profile+' · '+time(p.stats.seconds)+' · '+grams(p.stats.total),icon:'send',width:500,body,foot:confirmFoot('Weiter'),submit:async f=>{

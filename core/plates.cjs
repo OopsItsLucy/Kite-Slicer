@@ -22,7 +22,7 @@ class PlateStore{
   const token=randomUUID()
   const {code,packet,stats={},id,machine,process:profile}=data
   if(typeof code!=='string'||!code.length)throw broken()
-  const row={id,machine,profile,total:stats.total,grams:stats.grams,seconds:stats.seconds,changes:stats.changes,layers:stats.layerCount}
+  const row={id,machine,profile,hardware:data.hardware,total:stats.total,grams:stats.grams,seconds:stats.seconds,changes:stats.changes,layers:stats.layerCount}
   const files=[]
   const store=async(bytes,key)=>{
    const file=path.join(this.dir,token+'.'+key)

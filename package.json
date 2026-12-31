@@ -1,7 +1,7 @@
 {
   "name": "slicer-desktop",
   "type": "module",
-  "version": "0.8.1-preview.1",
+  "version": "0.8.2-preview.1",
   "private": true,
   "description": "Open desktop slicer, printer dashboard and filament inventory for FFF printing",
   "license": "AGPL-3.0-only",

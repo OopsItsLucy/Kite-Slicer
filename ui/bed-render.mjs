@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {S,clamp,fmt} from './base.mjs'
-import {exclusions} from '../core/bed.mjs'
+import {exclusions,bedCheck,rect} from '../core/bed.mjs'
 
 export function dispose(group){
  group.traverse(o=>{
@@ -83,11 +83,19 @@ function bedTexture(e,multi){
   }
  }
  if(S.config.bedLabel!==false&&e.W/e.D<2.8){
-  let name=(e.model||e.series).replace('Bambu Lab ','').replace('Creality ','').slice(0,27).toUpperCase()
+  let name=(S.profiles?.machines?.find(p=>p.id===S.setup.preset)?.name||e.model||e.series).replace('Bambu Lab ','').replace('Creality ','').slice(0,27).toUpperCase()
   const size=Math.min(e.W*.028,Math.min(e.D,.9*e.W)*.043)
   c.font='800 '+size+'px Inter, Arial';c.fillStyle='rgba('+ink+',.54)'
   c.textAlign='center'
-  c.fillText(name,e.W*.5,e.D-size*(e.rectangle?1.12:2.1),e.W*.5)
+  const area=bedCheck(e,multi?2:1)
+  const width=Math.min(c.measureText(name).width,e.W*.5)+size
+  for(const height of [e.rectangle?1.12:2.1,3.8,5.5]){
+   const y=e.minY+size*height
+   if(area.bounds(rect(e.cx-width/2,y-.2*size,width,size*1.25))){
+    c.fillText(name,e.W*.5,e.maxY-y,e.W*.5)
+    break
+   }
+  }
  }
  const texture=new T.CanvasTexture(canvas)
  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8
@@ -111,8 +119,8 @@ export function makeBed(e,multi){
  for(let i=0;i<outline.length-1;i++)outer.push(outline[i].x,outline[i].y,-.03,outline[i+1].x,outline[i+1].y,-.03)
  const border=lineSegments(outer,S.config.theme==='light'?'#627488':'#afc4db',.59)
  g.add(border)
- if(e.rectangle&&S.config.axes!==false){
-  const origin=new T.Vector3(e.minX,e.minY,.4),len=max*.065
+ if((e.rectangle||e.circle&&e.cx===0&&e.cy===0)&&S.config.axes!==false){
+  const origin=new T.Vector3(clamp(0,e.minX,e.maxX),clamp(0,e.minY,e.maxY),.4),len=max*.065
   ;[0xe37578,0x68d898,0x69aafe].forEach((col,axis)=>{
    const arrow=new T.ArrowHelper(new T.Vector3().setComponent(axis,1),origin,len,col,len*.22,len*.118)
    g.add(arrow)

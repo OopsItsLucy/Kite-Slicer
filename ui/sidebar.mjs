@@ -1,5 +1,5 @@
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,opt,opts,toggle,hint} from './base.mjs'
-import {bed,process,edit,changed,record,putSetup,defaultSetup,meta,tower,shownSlots,groupOf,activeProcess,copyProcess} from './document.mjs'
+import {bed,linkedDevice,process,edit,changed,record,putSetup,defaultSetup,meta,tower,shownSlots,groupOf,activeProcess,copyProcess} from './document.mjs'
 import {modeLabels,header,dock,footer,plates} from './shell.mjs'
 import {options,groups,intents,intent,check,paired,effective,bounds,scalar,supportsScope,localName} from '../core/options.mjs'
 
@@ -15,7 +15,7 @@ export function printerImage(e,cls=''){
  return '<span class="printer-pic '+cls+'">'+(index?'<img loading="lazy" decoding="async" src="/covers/'+index+'.png" alt="">':ic('printer',28))+'</span>'
 }
 function headPrinter(){
- const e=bed(),d=S.devices.find(x=>x.profile===e.id),custom=S.profiles.machines?.find(x=>x.id===S.setup.preset)
+ const e=bed(),d=linkedDevice(),custom=S.profiles.machines?.find(x=>x.id===S.setup.preset)
  const received=d?.status?.online
  const material=S.meta.materials.find(t=>t.name===S.tools[0].material)
  const plates=[...new Set([...(material?.beds||[]),S.setup.bed])]
@@ -26,7 +26,7 @@ function headPrinter(){
 export function materialsSection(){
  const el=$('#material-box')
  if(!el)return
- const d=S.devices.find(x=>x.profile===S.meta.id),status=d?.status
+ const d=linkedDevice(),status=d?.status
  const multi=S.meta.cap>1
  const slots=S.tools.map((t,i)=>{
   const num=i+1
@@ -39,9 +39,10 @@ export function materialsSection(){
  }).join('')
  let right=''
  if(S.meta.system)right+=tag(S.meta.system,status?.online&&status?.cfs?'good':'')
+ if(multi)right+=ib('channels','palette','Filamentplätze einrichten','','tiny')
  if(multi&&status?.online&&status.slots?.length)right+=ib('syncColors','refresh-cw','Belegung vom Drucker übernehmen','','tiny')
  if(S.tools.length<S.meta.cap)right+=ib('addMaterial','plus','Weiteres Filament','','tiny')
- el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis','Filament und Spülmatrix','','tiny')+'</div></div><div class="slotbar" style="--count:'+Math.min(4,S.tools.length)+'">'+slots+'</div>'
+ el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis','Filament und Spülmatrix','','tiny')+'</div></div><div class="slotbar '+(S.tools.length>8?'compact':'')+'" style="--count:'+(S.tools.length>8?8:Math.min(4,S.tools.length))+'">'+slots+'</div>'
 }
 export function userProcesses(){
  return (S.profiles.processes||[]).filter(f=>f.id===S.meta.id)

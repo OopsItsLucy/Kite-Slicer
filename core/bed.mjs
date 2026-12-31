@@ -10,7 +10,7 @@ export function within(x,y,poly,tol=.0002){
 }
 export function exclusions(e,n){
  let r=[]
- for(const zones of [e.exclusion||[],n>1?e.multiExclusion||[]:[]]){
+ for(const zones of [e.exclusion||[],n>1?e.multiExclusion||[]:[],e.keepOut||[]]){
   if(zones.length<3)continue
   if(zones.length%4===0)for(let i=0;i<zones.length;i+=4)r.push(zones.slice(i,i+4))
   else r.push(zones)
@@ -58,15 +58,34 @@ export function bedCheck(e,n=1){
   if(!e.rectangle&&corners(b).some(([x,y])=>!within(x,y,e.area)))return false
   return !zones.some(z=>touches(b,z.b)&&overlaps(corners(b),z.poly))
  }
- return {point,triangle,bounds,zones}
+ function segment(x,y,X,Y){
+  if(point(x,y)||point(X,Y))return true
+  for(const z of zones){
+   if(Math.min(x,X)>z.b.maxX||Math.max(x,X)<z.b.minX||Math.min(y,Y)>z.b.maxY||Math.max(y,Y)<z.b.minY)continue
+   if(overlaps([[x,y],[X,Y]],z.poly))return true
+  }
+  return false
+ }
+ return {point,triangle,bounds,segment,zones}
 }
 // Reserve space for side ribs and the brim. MMU type-2 towers can be nearly
 // square even when the profile specifies a smaller nominal width.
 export function towerSize(e,count,settings={}){
- const width=parseFloat(settings.prime_tower_width)||35
+ const profile=e.processes?.find(p=>p.name===e.proc)
+ const width=parseFloat(settings.prime_tower_width??profile?.prime_tower_width)||35
  const mmu=e.system==='MMU'
- const d=mmu?25+14*count:count>4?48+(count-4)*5:47
- return {w:mmu?Math.max(width+9,d):width+8,d}
+ const extra=Math.max(0,(parseFloat(settings.prime_tower_brim_width)||3)-3)
+ const edge=count>4?Math.ceil(20.25*Math.sqrt(count))+2:47
+ const d=(mmu?25+14*count:edge)+2*extra
+ const w=(mmu||count>4?Math.max(width+9,mmu?25+14*count:edge):width+8)+2*extra
+ const r=(parseFloat(settings.wipe_tower_rotation_angle??profile?.wipe_tower_rotation_angle)||0)*Math.PI/180
+ const brim=4+extra
+ if(!r)return {w,d,dx:-brim,dy:-brim}
+ // Rotation is about the commanded anchor, not about the centre. This is
+ // significant e.g. for the stock Creality Hi's 90 degree tower.
+ const s=Math.sin(r),c=Math.cos(r)
+ const b=box(corners(rect(-brim,-brim,w,d)).map(([x,y])=>[x*c-y*s,x*s+y*c]))
+ return {w:b.w,d:b.d,dx:b.minX,dy:b.minY}
 }
 export function towerFits(e,count,t,occupied=[],gap=1){
  if(!t||t[3]<=t[0]||t[4]<=t[1])return true
@@ -75,29 +94,47 @@ export function towerFits(e,count,t,occupied=[],gap=1){
 }
 // Only an explicit manual location is fixed. Prefer a back corner and keep
 // clear of reserved strips. A second attempt can exclude an unsuitable site.
-export function towerPosition(e,count,{w,d},occupied=[],skip=[]){
+export function towerPosition(e,count,{w,d,dx=-4,dy=-4},occupied=[],skip=[]){
  const check=bedCheck(e,count)
  const preferred={x:e.minX+12,y:Math.max(e.minY+12,e.maxY-Math.max(e.multi?65:62,d+15))}
+ const command=(x,y)=>({x:+(x-4-dx).toFixed(2),y:+(y-4-dy).toFixed(2)})
  const free=(x,y)=>{
-  if(skip.some(a=>Math.abs(a.x-x)<w*.5&&Math.abs(a.y-y)<d*.5))return false
-  const area=rect(x-4,y-4,w,d)
+  const pt=command(x,y)
+  if(skip.some(a=>Math.abs(a.x-pt.x)<w*.5&&Math.abs(a.y-pt.y)<d*.5))return false
+  const area=rect(pt.x+dx,pt.y+dy,w,d)
   return check.bounds(expanded(area,1.5))&&!occupied.some(o=>touches(area,o,3))
  }
- if(free(preferred.x,preferred.y))return preferred
- const xs=[e.minX+10,e.maxX-w-2,e.cx-w/2+4]
- const ys=[e.maxY-d-3,e.minY+10,e.cy-d/2+4]
+ if(free(preferred.x,preferred.y))return command(preferred.x,preferred.y)
+ const xs=[e.minX+10,e.maxX-w-2,e.cx-w/2+4,e.minX+6,e.maxX-w+2]
+ const ys=[e.maxY-d-3,e.minY+10,e.cy-d/2+4,e.maxY-d+2,e.minY+6]
  for(let i=1;i<12;i++){
   xs.push(e.minX+6+(e.W-w-4)*i/12)
   ys.push(e.minY+6+(e.D-d-4)*i/12)
  }
- for(let y of ys)for(let x of xs)if(free(x,y))return {x:+x.toFixed(2),y:+y.toFixed(2)}
- return skip.length?null:preferred
+ for(let y of ys)for(let x of xs)if(free(x,y))return command(x,y)
+ if(skip.length)return null
+ const pt=command(preferred.x,preferred.y)
+ return {...pt,x:Math.min(e.maxX,Math.max(e.minX,pt.x)),y:Math.min(e.maxY,Math.max(e.minY,pt.y))}
 }
 export function customBed(e,overrides){
  const size=overrides?.size
- if(!size)return e
- const W=+size.width,D=+size.depth,H=+size.height
- return {...e,W,D,H,minX:0,minY:0,maxX:W,maxY:D,cx:W/2,cy:D/2,area:[[0,0],[W,0],[W,D],[0,D]]}
+ const zones=overrides?.keepOut
+ if(!size&&!zones?.length&&!overrides?.operation&&overrides?.zOffset==null)return e
+ let output={...e}
+ const r=v=>Math.round(v*100000)/100000
+ if(size){
+  const W=+size.width,D=+size.depth,H=+size.height,circle=size.kind==='circle',middle=size.origin==='center'
+  const minX=middle?-W/2:0,minY=middle?-D/2:0,maxX=minX+W,maxY=minY+D,cx=minX+W/2,cy=minY+D/2
+  const area=circle?Array.from({length:96},(_,i)=>[r(cx+W/2*Math.cos(i*Math.PI/48)),r(cy+D/2*Math.sin(i*Math.PI/48))]):[[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]]
+  Object.assign(output,{W,D,H,minX,minY,maxX,maxY,cx,cy,area,circle,rectangle:!circle})
+ }
+ if(zones?.length)output.keepOut=zones.flatMap(z=>corners(rect(z.x,z.y,z.w,z.d)))
+ if(overrides?.zOffset!=null)output.offset=overrides.zOffset
+ if(overrides?.operation){
+  output.operation=overrides.operation
+  if(overrides.operation.maxTemp)output.maxTemp=overrides.operation.maxTemp
+ }
+ return output
 }
 // Bottom-left packing with alternate orientations and a final collision-checked centring step.
 // Fixed placements (locked parts, previously reserved tower) are never moved.

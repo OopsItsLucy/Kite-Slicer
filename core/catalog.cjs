@@ -124,6 +124,8 @@ function init({pack=packed,base=location}={}){
     const multiK1=m.printer_model==='Creality K1'&&saved?.filament_colors?.split(',')?.length===4&&saved.flush_volumes_matrix?.split('|')?.length===16
     let system=nozzles.length>1?'Toolchanger':key==='BBL'?'AMS':/MMU/.test(name)?'MMU':key==='Creality'&&(/CFS|K1\b|K1[CSE]?\s|K2|Hi\s|SPARKX/i.test(name)&&m.change_filament_gcode||multiK1)?'CFS':/AD5X|Kobra 3|Kobra S1|Centauri Carbon 2|U1 0\./i.test(name)&&m.change_filament_gcode?'Multi':''
     let cap=nozzles.length>1?nozzles.length:system==='MMU'?5:system?4:1
+    if(system==='AMS'&&/^Bambu Lab (?:X1|P1|H2S|P2S)/.test(name))cap=16
+    if(system==='CFS'&&/^Creality (?:Hi |K2 (?:Plus |Pro |0\.))/.test(name))cap=16
     const colors=multiK1?saved.filament_colors.split(','):['#7768EB']
     const machineModel=m.printer_model||series(name)
     let e={id,v:key,machine:name,model:machineModel,series:series(name),source,engine:source==='cp'&&key==='Creality'?'cp':'orca',nozzle,nozzles,H,...bounds,cap,system,personal,legacy:source==='cp'&&key!=='Creality',offset:val(m.z_offset),multi:!!multiK1,
@@ -146,9 +148,9 @@ function init({pack=packed,base=location}={}){
  for(let [v,db] of Object.entries(data.cp||{}))if(v!=='Creality')vendor(v,db,'cp')
  const catalog=[]
  for(let {e} of profiles.values()){
-  const {id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,firmware,block}=e
+  const {id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block}=e
   let status=tests[id]
-  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,firmware,block,passed:typeof status==='boolean'?status:status?.pass})
+  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block,passed:typeof status==='boolean'?status:status?.pass})
  }
  catalog.sort((a,b)=>Number(b.personal)-Number(a.personal)||a.v.localeCompare(b.v)||a.machine.localeCompare(b.machine,undefined,{numeric:true}))
  const def=(catalog.find(x=>x.multi&&x.personal)||catalog.find(x=>x.multi)||catalog.find(x=>x.k1&&x.nozzle===.4&&!x.personal)||catalog[0])?.id

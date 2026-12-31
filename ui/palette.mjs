@@ -1,12 +1,13 @@
 import {S,h,$,$$,clone,toast,ask,modal,confirmFoot,opt,ic,chip,color,shortMat,fmt,use} from './base.mjs'
-import {shownSlots,edit} from './document.mjs'
+import {shownSlots,edit,matchesCurrent} from './document.mjs'
 import {binding,signature} from '../core/ledger.mjs'
+import {growMatrix} from '../core/channels.mjs'
 import {matchPalette,difference,mismatch,mappingSummary,remapModel,remapPlate} from '../core/palette.mjs'
 import {slotFields} from '../core/interchange.mjs'
 
 const typeOf=tool=>S.meta.materials.find(t=>t.name===tool?.material)?.type||''
 const device=()=>{
- const devices=S.devices.filter(d=>d.profile===S.meta.id&&d.status?.online&&d.status?.slots?.some(s=>s.loaded&&!s.external))
+ const devices=S.devices.filter(d=>matchesCurrent(d)&&d.status?.online&&d.status?.slots?.some(s=>s.loaded&&!s.external))
  return devices.find(d=>d.id===S.config.device)||devices[0]
 }
 const titleFor=t=>S.inventory.spools.find(s=>t.spool&&s.id===t.spool&&!s.archived)?.name||shortMat(t.material)
@@ -117,7 +118,7 @@ function propose(title,rows,{editing=false,existing=false}={}){
 export function applyTargets(plan){
  if(!plan?.tools)return
  S.setup.tools=plan.tools
- if(S.setup.matrix?.length!==S.tools.length**2)S.setup.matrix=S.meta.flush?.length===S.tools.length**2?clone(S.meta.flush):null
+ if(S.setup.matrix?.length!==S.tools.length**2)S.setup.matrix=growMatrix(S.setup.matrix,S.tools.map(t=>t.color),null,S.meta.flush)
 }
 export async function planPalette(collections){
  const rows=[],keyed=new Map()

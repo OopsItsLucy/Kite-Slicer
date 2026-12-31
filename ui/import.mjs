@@ -14,6 +14,8 @@ import {readMask,remapSlots} from '../core/annotations.mjs'
 import {S,h,api,$,uid,clamp,clone,toast,err,call,run,emit,ask,modal,field,numberInput,confirmFoot,opt,ic,cleanName} from './base.mjs'
 import {working,task,progress} from './tasks.mjs'
 import {plateLabel} from './sidebar.mjs'
+import {normalizeMachine} from '../core/machine.mjs'
+import {customBed} from '../core/bed.mjs'
 import {bed,makeModel,newPlate,fit,ground,center,shift,combined,grouped,world,allPoints,select,appendModels,edit,changed,record,putSetup,defaultSetup,meta,transformed,shownSlots} from './document.mjs'
 const decode=bytes=>new TextDecoder().decode(bytes)
 const binary=b=>b.buffer.byteLength===b.byteLength?b.buffer:b.slice().buffer
@@ -170,10 +172,7 @@ function setupAllowed(e,s){
  const message=[]
  if(!e.processes.some(x=>x.name===s.process))message.push('Druckprofil')
  if(!s.tools.length||s.tools.length>e.cap||s.tools.some(x=>!e.filaments.includes(x.material)))message.push('Filament')
- if(s.machine?.size){
-  const {width:w,depth:d,height:h}=s.machine.size
-  if(![w,d,h].every(Number.isFinite)||w<20||d<20||h<5||w>2000||d>2000||h>2000||e.v!=='Custom'&&(w>e.W||d>e.D||h>e.H)||!e.rectangle||e.minX!==0||e.minY!==0){delete s.machine.size;message.push('Bauraum')}
- }
+ if(s.machine)s.machine=normalizeMachine(e,s.machine)
  return message
 }
 function convertSlots(models){
@@ -201,7 +200,11 @@ export async function restoreDoc(doc,{recovered=false}={}){
   id=S.meta.id
  }
  const e=await meta(id)
- let issues=setupAllowed(e,doc.setup)
+ let issues=present?setupAllowed(e,doc.setup):['Druckerprofil']
+ if(present&&!recovered&&(doc.setup.machine?.size||doc.setup.machine?.sequence||doc.setup.machine?.keepOut?.length)){
+  const custom=customBed(e,doc.setup.machine)
+  if(!await ask('Maschinendaten prüfen',e.machine+' · '+custom.W+' × '+custom.D+' × '+custom.H+' mm, Ursprung '+(custom.cx===0&&custom.cy===0?'in der Mitte':'laut Vorlage')+'. Das Projekt enthält eigene Maschineneinstellungen. Vor dem Drucken mit der Hardware abgleichen.','Projekt öffnen'))return false
+ }
  if(doc.setup.machine?.zOffset!=null&&doc.setup.machine.zOffset!==e.offset&&!await ask('Z-Versatz aus dem Projekt?','Das Projekt enthält '+fmtNumber(doc.setup.machine.zOffset)+' mm. Mit „Zurück“ wird der Wert der aktuellen Druckervorlage verwendet.','Projektwert verwenden'))delete doc.setup.machine.zOffset
  const ignored=putSetup(e,present?doc.setup:{})
  const plates=doc.plates.map(p=>({...p,id:uid(),models:giveIds(p.models)}))

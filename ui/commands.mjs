@@ -59,6 +59,9 @@ const extra=[
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
  newCommand('analyzeBearing','Auflage und Brücken prüfen','layers-2','Vorschau'),
+ newCommand('channels','Filamentplätze einrichten und sortieren','palette','Material'),
+ newCommand('newMachine','Eigenen Drucker einrichten','printer','Drucker'),
+ newCommand('importMachine','Druckerprofil laden','upload','Drucker'),
  ...destinations.map(([v,label,i])=>newCommand('navigate',label,i,'Seiten',v)),
  ...Object.entries(modeLabels).map(([v,label])=>newCommand('mode','Modus · '+label,'sliders-horizontal','Vorbereiten',v)),
  ...[

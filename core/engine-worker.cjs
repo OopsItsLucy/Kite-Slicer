@@ -3,6 +3,7 @@
 // analysis off the Electron UI thread. Each native run uses its own directory.
 const {parentPort,workerData}=require('node:worker_threads')
 const {init}=require('./catalog.cjs')
+const {machineKey}=require('./machine.mjs')
 const {compile}=require('./project.cjs')
 const {slice,binary}=require('./native.cjs')
 const {parseMotion}=require('./motion.mjs')
@@ -59,6 +60,8 @@ async function request(method,data,progress){
    const {e,n,tools,processName}=ctx
    const warnings=[]
    if(packetError)warnings.push(packetError)
+   if(e.v==='Custom')warnings.push('Eigene Maschine · Nullpunkt, Homing, Firmware und Startsequenz am Gerät prüfen.')
+   if(e.keepOut?.length)warnings.push('Sperrflächen gelten für die extrudierten Bahnen. Auch Leerfahrten und Makros auf Hindernisse prüfen.')
    if(parsed.stats.badArcs)warnings.push('Nicht alle Bögen ließen sich in der Vorschau auflösen.')
    if(info.some(m=>m.invalid))warnings.push('Entartete Dreiecke wurden ausgelassen.')
    if(data.settings?.make_overhang_printable==='1')warnings.push('Die Geometrie wurde für Überhänge angepasst. Passungen kontrollieren.')
@@ -74,7 +77,7 @@ async function request(method,data,progress){
     const {report}=supportMap({...parsed,opts:{supportGap:gap,maxSpan:data.maxSpan,alignedSupport:/^;\s*independent_support_layer_height\s*=\s*0\s*$/im.test(code)}})
     return {summary:strategySummary(report),stats:{...parsed.stats,layerCount:parsed.layers.length},warnings}
    }
-   return {code,packet,stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools,process:processName,machine:e.machine,id:e.id}
+   return {code,packet,stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools,process:processName,machine:e.machine,id:e.id,hardware:machineKey(catalog.get(e.id).e,data.machine)}
   }finally{active=null}
  }
  throw Error('Unbekannte Berechnung.')

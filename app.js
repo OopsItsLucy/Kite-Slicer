@@ -36,7 +36,8 @@ async function startup(){
  theme()
  const id=data.catalog.find(x=>x.id===c.profile&&!x.block)?.id||data.def
  const e=await api.meta(id)
- putSetup(e,c.lastSetup?.id===id?c.lastSetup:{})
+ try{putSetup(e,c.lastSetup?.id===id?c.lastSetup:{})}
+ catch{putSetup(e);toast('Gespeichertes Profil nicht vollständig kompatibel. Vorlage geladen.','warn',7200)}
  startDoc(true)
  use({refreshSettings:theme,prepare:()=>{repaint('all');S.renderer?.mode()}})
  $('#frame').hidden=false

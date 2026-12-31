@@ -1,5 +1,6 @@
 import {S,api,$,$$,h,ic,btn,field,hint,chip,opt,time,fmt,money,grams,numberInput,shortProcess,shortMat,call,modal,toast,err,saveSoon} from './base.mjs'
 import {working,progress} from './tasks.mjs'
+import {fitsDevice} from '../core/machine.mjs'
 import {schedule,localStamp,windowMinute,orderEntries} from '../core/schedule.mjs'
 import {csv} from '../core/table.mjs'
 const stamp=ms=>new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
@@ -18,7 +19,7 @@ function columns(plan){
  ]
 }
 async function queue(plan,d){
- const list=S.devices.filter(v=>v.profile===S.meta.id)
+ const list=S.devices.filter(v=>plan.rows.every(r=>fitsDevice(v,r.raw.id,r.raw.hardware)))
  const body='<p class="copy">Die Reihenfolge aus dem Plan bleibt erhalten. Die Zeiten sind Schätzungen. Du startest jeden Druck selbst am Gerät. Es wird kein Material abgebucht.</p><div class="mt">'+field('Drucker','<select name="target">'+opt('','Noch offen')+list.map(v=>opt(v.id,v.name,S.currentDevice?.id)).join('')+'</select>')+'</div>'
  const pick=modal({title:'Aufträge vormerken',subtitle:plan.rows.length+' Druckdateien · '+time(plan.seconds),icon:'list-plus',body,width:480,
   foot:btn('dismiss','Zurück')+'<button type="submit" class="btn primary">'+ic('list-plus',17)+'Vormerken</button>',submit:async f=>{
@@ -30,7 +31,7 @@ async function queue(plan,d){
       check();progress((i+1)+' / '+plan.rows.length+' · '+row.name)
       const id=await api.enqueue(row.token)
       const {grams,seconds,total,layerCount,changes}=row.stats
-      items.push({id,name:row.raw.name,profile:row.raw.id,printer:row.raw.profile,device,when:Date.now(),process:row.raw.process,tools:row.raw.tools,
+      items.push({id,name:row.raw.name,profile:row.raw.id,hardware:row.raw.hardware,printer:row.raw.profile,device,when:Date.now(),process:row.raw.process,tools:row.raw.tools,
        stats:{grams,seconds,total,layerCount,changes},cost:row.cost,planned:row.at,note:row.note})
      }
      check()

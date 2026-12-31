@@ -231,9 +231,10 @@ function measureSpool(id,weight=false){
   $('#net-weight',dialog).innerHTML=hint(next>=0?'Neuer Bestand · '+grams(next):'Zu wenig Material oder Leerspule zu schwer.',next>=0?'circle-check':'triangle-alert',next>=0?'good':'warn')
  }
 }
+import {growChannels} from './channels.mjs'
 function useSpool(id){
  const s=by(id),target=assignedTo(S.inventory,s.id)
- const choices=S.meta.materials.filter(p=>p.type.toUpperCase()===s.type.toUpperCase()&&Math.abs(p.diameter-s.diameter)<.05)
+ const choices=S.meta.materials.filter(p=>p.type.toUpperCase()===s.type.toUpperCase()&&Math.abs((S.setup.machine?.feed||p.diameter)-s.diameter)<.05)
  if(!choices.length)throw Error('Für '+s.type+' mit '+fmt(s.diameter,2)+' mm gibt es im aktiven Druckerprofil kein passendes Materialprofil.')
  const n=target?.slot&&S.tools[target.slot-1]?target.slot:S.slot
  const body='<div class="row gap16">'+swatchIcon(s.color,105,percent(s))+'<div class="grow"><h3>'+h(s.name)+'</h3><p>'+h(s.type)+' · '+grams(s.remaining)+' verfügbar</p></div></div>'+
@@ -247,8 +248,8 @@ function useSpool(id){
    S.slot=slot
    let prior=S.tools[slot-1],material=f.get('material')
    let adjust=prior?.material===material?prior.overrides:{}
-   if(!prior)S.setup.matrix=null
-   S.tools[slot-1]={material,color:s.color,overrides:{...adjust,price:s.price,density:s.density},spool:s.id}
+   const tool={material,color:s.color,overrides:{...adjust,price:s.price,density:s.density},spool:s.id}
+   if(!prior)growChannels(slot-1,tool);else S.tools[slot-1]=tool
    for(let m of S.chosen)if(m.role==='part')m.slot=slot
   },'settings')
  }})

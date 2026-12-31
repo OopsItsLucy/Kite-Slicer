@@ -81,12 +81,12 @@ export function summarize(code){
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
  return {grams,lengths,density,diameter,seconds,total:round(total),colors,slots,nozzle,printer,layerCount,changes}
 }
-export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false}={}){
+export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip}={}){
  const summary=summarize(code)
  let x=0,y=0,z=0,E=0,F=0,unit=1,absolute=true,relativeE=initialRelative,tool=0,prevTool=-1,role=15,fan=0,temp=0,lh=.2,width=summary.nozzle||.4
  let travel=0,printed=0,arcCount=0,badArcs=0,changes=0,retracts=0,dwell=0,totalTime=0,flush=0
  let segments=0,layer=null,wipe=false,purging=false,prevZ=0,lastPrintZ=-1,lastLine=0,active=false,markedZ=false
- let maxSpeed=0,maxFlow=0,maxTemp=0,maxBed=0,maxHeight=0,maxWidth=0,firstPrint=false
+ let maxSpeed=0,maxFlow=0,maxTemp=0,maxBed=0,maxHeight=0,maxWidth=0,firstPrint=false,maxTravel=0,violation=null
  const pathBounds=emptyBounds(),objectBounds=emptyBounds(),wallBounds=emptyBounds(),towerBounds=emptyBounds(),layerBounds=emptyBounds(),used=new Set()
  const layers=[],events=[],extruded=[],roleLengths=Array(roles.length).fill(0),roleSeconds=Array(roles.length).fill(0),materialMM=[]
  const hasMarks=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER|LAYER\s*:\s*-?\d+)\b/im.test(code)
@@ -109,6 +109,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
    chunk[i+6]=kind;chunk[i+7]=tool;chunk[i+8]=speed;chunk[i+9]=rate;chunk[i+10]=width;chunk[i+11]=lh;chunk[i+12]=fan;chunk[i+13]=temp
   }
   if(kind!==0&&kind!==16&&kind!==17&&kind!==18){
+   if(clip&&!violation&&clip(x,y,X,Y))violation={layer:layers.length,line:lastLine}
    expand(pathBounds,x,y,z);expand(pathBounds,X,Y,Z)
    if(kind===13){expand(towerBounds,x,y,z);expand(towerBounds,X,Y,Z)}
    else if(kind!==12&&kind!==10&&kind!==11){
@@ -141,6 +142,13 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   }
   if(active&&line.startsWith('M104 S')&&line.includes('; Slicer temperature '))events.push({type:'temp',temp:parseInt(line.slice(6)),layer:layers.length,line:lastLine,z:layer.z})
   const pos=line.indexOf(';');if(pos>=0)line=line.slice(0,pos).trim()
+  if(/^(?:START_PRINT|PRINT_START)\b/i.test(line)){
+   const hot=line.match(/\b(?:EXTRUDER_TEMP|EXTRUDER|TOOL_TEMP|HOTEND_TEMP)\s*=\s*([0-9.]+)/i)
+   const bed=line.match(/\b(?:BED_TEMP|BED)\s*=\s*([0-9.]+)/i)
+   if(hot&&Number.isFinite(+hot[1])){temp=+hot[1];maxTemp=Math.max(temp,maxTemp)}
+   if(bed&&Number.isFinite(+bed[1]))maxBed=Math.max(+bed[1],maxBed)
+   continue
+  }
   if(active&&/^(?:PAUSE|M0\b|M1\b|M25\b|M600\b|M601\b)/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z})
   const m=cmd.exec(line);if(!m)continue
   const letter=m[1].toUpperCase(),g=Number(m[2])
@@ -201,7 +209,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
     prevZ=Z;markedZ=true
    }
    maxSpeed=Math.max(maxSpeed,F);maxFlow=Math.max(maxFlow,flow);maxHeight=Math.max(maxHeight,lh);maxWidth=Math.max(maxWidth,width)
-  }else if(kind===0)travel+=length
+  }else if(kind===0){travel+=length;maxTravel=Math.max(maxTravel,F)}
   totalTime+=time;layer.time+=time;layer.distance+=length;roleLengths[kind]+=length;roleSeconds[kind]+=time
   if(a){
    const startZ=z
@@ -225,5 +233,6 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   sourceChunks[sourceChunks.length-1]=source.slice(0,count)
  }
  const stats={...summary,seconds,changes:changes||summary.changes,events,used:[...used],travel,printed,arcCount,badArcs,retracts,extruded,materialMM,flush,maxSpeed,maxFlow,maxHeight,maxWidth,maxTemp,maxBed,roleLengths,roleSeconds,pathBounds:valid(pathBounds),objectBounds:valid(objectBounds),wallBounds:valid(wallBounds),towerBounds:valid(towerBounds),layerBounds:valid(layerBounds),firstPrint,lines:lastLine}
+ stats.violation=violation;stats.maxTravel=maxTravel
  return {chunks,sourceChunks,chunkSize,layers,segments,stats}
 }

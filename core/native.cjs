@@ -5,7 +5,8 @@ const {compile}=require('./project.cjs')
 const {thermalSteps,verifyTemperatures}=require('./temperature.mjs')
 const {addImages}=require('./thumbnail.mjs')
 const {packet}=require('./print-packet.cjs')
-const {towerFits,towerSize,towerPosition}=require('./bed.mjs')
+const {towerFits,towerSize,towerPosition,bedCheck}=require('./bed.mjs')
+const {checkOutput}=require('./machine.mjs')
 const {parseMotion}=require('./motion.mjs')
 const win=process.platform==='win32'
 function binary(engine){
@@ -76,8 +77,11 @@ async function slice(catalog,job,opts={}){
   const dims=towerSize(e,n,a)
   for(let t of error.areas||[]){
    if(!t||t[3]<=t[0]||t[4]<=t[1])continue
-   dims.w=Math.max(dims.w,t[3]-t[0]+6)
-   dims.d=Math.max(dims.d,t[4]-t[1]+6)
+   const endX=Math.max(dims.dx+dims.w,t[3]-old.x+2)
+   const endY=Math.max(dims.dy+dims.d,t[4]-old.y+2)
+   dims.dx=Math.min(dims.dx,t[0]-old.x-2)
+   dims.dy=Math.min(dims.dy,t[1]-old.y-2)
+   dims.w=endX-dims.dx;dims.d=endY-dims.dy
   }
   const next=towerPosition(e,n,dims,parts,[old])
   if(!next)throw error
@@ -94,10 +98,12 @@ async function slice(catalog,job,opts={}){
   const raw=fs.readFileSync(file,'utf8')
   let stats=evaluate(raw,ctx,job)
   const code=addImages(raw,job.pictures?.images,ctx.a,stats.layers)
-  const parsed=n>1?parseMotion(code,{geometry:!!opts.geometry}):null
+  const clip=job.machine?.size||e.keepOut?.length?bedCheck(e,n).segment:null
+  const parsed=n>1||clip||e.operation?parseMotion(code,{geometry:!!opts.geometry,clip}):null
   if(parsed){
    const areas=[stats.tower,parsed.stats.towerBounds]
    if(areas.some(t=>!towerFits(e,n,t,parts,1.5)))throw Object.assign(Error('Der Spülturm braucht mehr freien Platz. Turm oder Modell verschieben.'),{overlap:true,areas})
+   checkOutput(e,parsed.stats)
   }
   const out={code,stats,info,ctx,parsed,relocated:opts.relocated?job.tower:null,dir:opts.keep?dir:undefined}
   const archive=path.join(dir,'job.gcode.3mf')

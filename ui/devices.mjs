@@ -1,5 +1,6 @@
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,date,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon,color,err,empty} from './base.mjs'
-import {bed,edit,select} from './document.mjs'
+import {machineKey,fitsDevice} from '../core/machine.mjs'
+import {bed,edit,select,matchesCurrent} from './document.mjs'
 import {header,footer,deviceStatus,navigate} from './shell.mjs'
 import {printerImage,displayPrinter} from './sidebar.mjs'
 import {activatePrinter} from './profiles.mjs'
@@ -41,7 +42,7 @@ function devices(){
  const bar='<div class="page-title"><div><h1>Drucker</h1><p id="online-count">'+(d?online+' von '+S.devices.length+' verbunden':'Geräte im lokalen Netzwerk')+'</p></div><div class="row">'+btn('navigate','Verlauf','history','','history')+btn('addDevice','Drucker hinzufügen','plus','primary')+'</div></div>'
  const side='<div class="device-list"><div class="column">'+pickerCards()+'</div><div class="device-notice">'+ic('shield-check',17)+'<p>Lokale Verbindung<br>Geräte und Schlüssel bleiben auf diesem Computer.</p></div></div>'
  const start='<div class="page-card">'+empty('printer','Deinen Drucker verbinden','Füge einen Netzwerkdrucker mit seiner lokalen IP-Adresse hinzu. Du kannst auch offline slicen und Druckdateien speichern.',btn('addDevice','Verbindung einrichten','plus','primary'))+'</div>'
- const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small')+'<div class="grow"><h2 class="clip">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+' · '+h(d.ip)+'</p></div></div><div class="row gap4">'+(d.profile!==S.meta.id?btn('useDeviceProfile','Profil laden','box','small',d.id):tag('Profil aktiv','good'))+ib('editDevice','settings-2','Verbindung bearbeiten',d.id)+ib('deviceMenu','ellipsis','Gerätemenü',d.id)+'</div></div>':''
+ const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small')+'<div class="grow"><h2 class="clip">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+' · '+h(d.ip)+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile','Profil laden','box','small',d.id):tag('Profil aktiv','good'))+ib('editDevice','settings-2','Verbindung bearbeiten',d.id)+ib('deviceMenu','ellipsis','Gerätemenü',d.id)+'</div></div>':''
  const content=d?'<div class="device-board"><div class="dev-camera page-card">'+header+'<div id="cam-slot"></div><div class="cam-buttons" id="cam-tools"></div></div><div class="page-card print-state" id="device-now"></div>'+
  '<div class="page-card slot-board" id="slot-board"></div><div class="page-card sensor-panel" id="sensor-panel"></div></div>':start
  root.innerHTML='<div class="page-wrap device-page">'+bar+'<div class="devices-body '+(S.devices.length>1?'has-many':'')+'">'+(S.devices.length>1?side:'')+'<div class="dev-body">'+content+'<div class="page-card queue-card" id="job-queue"></div></div></div></div>'
@@ -91,7 +92,7 @@ export function deviceSpools(d){
    '<span class="mini-wind" style="--fil:'+color(x.color||sp?.color,'#44505c')+'"></span>'+
    '<div class="slot-caption"><small class="clip">'+(active?'In Gebrauch':channelLabel(x))+'</small><b class="'+(mismatch?'warn':sp?'':'accent')+' clip">'+h(txt)+'</b></div></button>'
  }).join('')
- return top+'<div class="slot-grid '+(slots.length<=2?'few':'')+'">'+cards+'</div>'+(s.cfs&&d.profile===S.meta.id?'<div class="line"><small>Vom Drucker gemeldet</small>'+btn('syncColors','Auf Platte übernehmen','refresh-cw','ghost small')+'</div>':'')
+ return top+'<div class="slot-grid '+(slots.length<=2?'few':'')+'">'+cards+'</div>'+(s.cfs&&matchesCurrent(d)?'<div class="line"><small>Vom Drucker gemeldet</small>'+btn('syncColors','Auf Platte übernehmen','refresh-cw','ghost small')+'</div>':'')
 }
 function releaseVideo(){
  const image=$('#camera-live')
@@ -182,10 +183,17 @@ async function applyDevice(value){
 }
 function editor(id){
  const dev=id&&target(id)
- const choice=dev?.profile||S.meta.id
+ const variant=dev?dev.variant:S.setup.preset
+ const choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
  const type=dev?.type||((S.meta.v==='Creality'||S.meta.k1)?'creality':'moonraker')
- const picks=S.boot.catalog.filter(x=>!x.block)
- const match=x=>x.machine||x.label||x.model+' · '+fmt(x.nozzle,2)+' mm'
+ const originals=S.boot.catalog.filter(x=>!x.block)
+ const variants=(S.profiles.machines||[]).flatMap(item=>{
+  const e=originals.find(x=>x.id===item.setup.id)
+  if(!e)return []
+  try{return [{...e,key:'variant@'+item.id,variant:item.id,custom:item.name,hardware:machineKey(e,item.setup.machine)}]}catch{return []}
+ })
+ const picks=[...variants,...originals]
+ const match=x=>(x.custom?'★ '+x.custom+' · ':'')+(x.machine||x.label||x.model+' · '+fmt(x.nozzle,2)+' mm')
  const body='<div class="grid2">'+field('Name','<input name="name" required maxlength="60" value="'+h(dev?.name||displayPrinter())+'">')+
  field('Verbindung','<select name="type">'+Object.entries(adapters).map(([v,n])=>opt(v,n,type)).join('')+'</select>')+'</div>'+
  '<div class="mt20">'+field('Druckerprofil','<input type="search" name="modelQuery" placeholder="Modell oder Hersteller suchen">')+
@@ -199,7 +207,12 @@ function editor(id){
  '<div class="mt20">'+toggle('enabled',dev?.enabled!==false,'Beim Start verbinden')+'</div><div class="mt">'+hint('Nur im vertrauenswürdigen Heimnetz verwenden. Die Geräteverbindung läuft über lokales HTTP. Der Kameraweg beginnt mit /.')+'</div>'
  const d=modal({title:dev?'Verbindung bearbeiten':'Drucker verbinden',icon:'wifi',width:585,body,foot:confirmFoot(dev?'Speichern':'Hinzufügen'),submit:async f=>{
   const data=Object.fromEntries(f)
-  if(!picks.some(x=>x.id===data.profile))throw Error('Profil auswählen.')
+  const selected=picks.find(x=>(x.key||x.id)===data.profile)
+  if(!selected)throw Error('Profil auswählen.')
+  data.profile=selected.id
+  data.variant=selected.variant||''
+  data.hardware=selected.hardware||''
+  if(dev&&dev.profile===data.profile&&dev.hardware!==data.hardware&&!await ask('Maschineneinstellungen geändert','Diese Variante ändert die Zuordnung zum Drucker. Vergleiche Bauraum, Nullpunkt und Firmware mit der Maschine.','Neu zuordnen'))return false
   if(data.cam&&!data.cameraPath)throw Error('Kamerapfad angeben oder Kamera deaktivieren.')
   if(dev&&(dev.ip!==data.ip||dev.type!==data.type)&&!await ask('Adresse ändern?','Die bisherigen Zuordnungen zwischen Filamentplätzen und Spulen werden gelöst. Bereits erfasste Aufträge bleiben erhalten.','Adresse ändern'))return false
   await applyDevice({...data,id:dev?.id,enabled:!!data.enabled,cameraPath:data.cam?data.cameraPath:''})
@@ -209,7 +222,8 @@ function editor(id){
  const draw=()=>{
   const keys=inp('modelQuery').value.toLowerCase().split(/\s+/)
   const list=picks.filter(x=>keys.every(k=>(match(x)+' '+x.v+' '+x.model+' '+x.nozzle).toLowerCase().includes(k)))
-  inp('profile').innerHTML=list.map(x=>opt(x.id,match(x),choice)).join('')||'<option value="">Kein Treffer</option>'
+  const missing=!picks.some(x=>(x.key||x.id)===choice)
+  inp('profile').innerHTML=(missing&&list.length?opt('','Variante fehlt · bitte neu auswählen'):'')+list.map(x=>opt(x.key||x.id,match(x),choice)).join('')||'<option value="">Kein Treffer</option>'
  }
  inp('modelQuery').oninput=draw;draw()
  function fields(){
@@ -243,8 +257,8 @@ function queueBox(){
  const head='<div class="line"><h3>Vorgemerkte Aufträge <small> · '+items.length+'</small></h3>'+btn('navigate','Zur Druckplatte','box','ghost small','prepare')+'</div>'
  const html=items.map((j,i)=>{
   const left=j.device&&S.devices.find(dev=>dev.id===j.device)
-  const live=left||S.devices.find(dev=>dev.profile===j.profile)
-  const disabled=!live?.status?.online||live.profile!==j.profile
+  const live=left||S.devices.find(dev=>fitsDevice(dev,j.profile,j.hardware)&&dev.status?.online)
+  const disabled=!live?.status?.online||!fitsDevice(live,j.profile,j.hardware)
   return '<div class="queue-line"><span>'+(i+1)+'</span><div class="grow"><b class="clip">'+h(j.name)+'</b><small class="clip">'+h(left?.name||j.printer||'Druckdatei')+' · '+date(j.when)+'</small></div><div class="row gap4 queue-clr">'+(j.tools||[]).map((t,n)=>j.stats.grams[n]>0?chip(t.color,n+1,'tiny'):'').join('')+'</div><span class="queue-time">'+time(j.stats.seconds)+'</span><span class="queue-size">'+grams(j.stats.total)+'</span><div class="row gap4">'+ib('queueMove','arrow-up','In der Liste nach oben',i,'tiny',i===0)+ib('queueMove','arrow-down','In der Liste nach unten',-i-1,'tiny',i===items.length-1)+ib('queueOpen','eye','Vorschau',j.id)+ib('queueSave','download','Datei speichern',j.id)+ib('queueTransfer','send','Druckdatei übertragen',j.id,'',disabled)+ib('queueForget','trash-2','Entfernen',j.id,'red')+'</div></div>'
  }).join('')
  $('#job-queue').innerHTML=head+(html||'<div class="queue-empty">'+ic('list-plus',22)+'<p>Speichere berechnete Platten über „Für später vormerken“ in der Vorschau.</p></div>')
@@ -256,8 +270,8 @@ async function queueOpen(id,what){
  if(what==='save'){
   if(await api.saveFile({name:item.name,format:'gcode',data:data.code}))toast('Druckdatei gespeichert.')
  }else if(what==='send'){
-  if(!data.token||data.id!==item.profile)throw Error('Die Zuordnung dieser älteren Druckdatei ist unbekannt. Bitte neu slicen.')
-  const list=S.devices.filter(d=>d.profile===item.profile&&d.status?.online)
+  if(!data.token||data.id!==item.profile||typeof data.hardware!=='string'||data.hardware!==item.hardware)throw Error('Die Zuordnung dieser älteren Druckdatei ist unbekannt. Bitte neu slicen.')
+  const list=S.devices.filter(d=>fitsDevice(d,data.id,data.hardware)&&d.status?.online)
   if(!list.length)throw Error('Kein passender Drucker verbunden.')
   const d=modal({title:'Auftrag übertragen',subtitle:item.name,icon:'send',width:475,
    body:field('Zielgerät','<select name="id">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,item.device)).join('')+'</select>')+
@@ -371,7 +385,15 @@ export function registerDevices(){
  use({devices,addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
   chooseDevice:id=>{if(S.config.device!==id){S.config.device=id;saveSoon();deviceChanged()}},
   reconnect:id=>applyDevice({...target(id),enabled:true}),
-  useDeviceProfile:async id=>{if(await activatePrinter(target(id).profile)!==false)await navigate('prepare')},
+  useDeviceProfile:async id=>{
+   const d=target(id),e=catalog(d)
+   const item=S.profiles.machines?.find(x=>x.id===d.variant&&x.setup.id===d.profile)
+   if(!e||d.variant&&!item||!fitsDevice(d,e.id,machineKey(e,item?.setup.machine))){
+    toast('Variante wurde geändert oder gelöscht. Bitte in der Verbindung neu zuordnen.','warn')
+    return editor(id)
+   }
+   if(await activatePrinter(d.profile,item)!==false){S.config.device=d.id;saveSoon();await navigate('prepare')}
+  },
   deviceHistory:id=>fetchHistory(id),tempDetail,
   deviceAction:async v=>{let [id,cmd]=v.split('|');if(await api.action({id,cmd}))toast('Befehl gesendet. Gerätestatus wird aktualisiert.','info')},
   cameraStop:id=>{stopped.has(id)?stopped.delete(id):stopped.add(id);paintDevice(true)},

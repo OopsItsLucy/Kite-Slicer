@@ -23,7 +23,7 @@ function deviceConfig(item,prior={}){
  const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':'/webcam/?action=stream'):clean(item.cameraPath,260)
  if(rawCamera&&(!/^\/(?!\/)/.test(rawCamera)||/[\s\\#]|(?:^|\/)\.\./.test(rawCamera)))throw Error('Kamerapfad muss mit einem einfachen Schrägstrich beginnen.')
  const cameraPort=port(item.cameraPort,type==='creality'?8080:80)
- return {id:prior.id||randomUUID(),type,ip,name:clean(item.name,60)||ip,profile:clean(item.profile,255),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,secret:ip===prior.ip&&type===prior.type&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
+ return {id:prior.id||randomUUID(),type,ip,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,secret:ip===prior.ip&&type===prior.type&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
 }
 function display(d){const {secret,...data}=d;return {...data,hasKey:!!secret}}
 function boxes(info){

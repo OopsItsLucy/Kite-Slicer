@@ -57,7 +57,7 @@ function createStore(folder){
    if(!text||typeof text!=='string'||text.length>500*1024**2)throw Error('Auftragsdatei prüfen.')
    const file=queued(id)
    replace(file,text)
-   if(job?.id)writeJSON(file+'.meta',{id:job.id,machine:job.machine,sha256:createHash('sha256').update(text).digest('hex')},4096,false)
+   if(job?.id)writeJSON(file+'.meta',{id:job.id,machine:job.machine,hardware:job.hardware,sha256:createHash('sha256').update(text).digest('hex')},4096,false)
    return true
   },
   readCode(id){
@@ -69,7 +69,7 @@ function createStore(folder){
    const info=readJSON(queued(id)+'.meta')
    if(!info)return null
    if(info.sha256!==createHash('sha256').update(code).digest('hex'))throw Error('Druckdatei hat sich seit der Berechnung geändert. Bitte neu slicen.')
-   return {id:info.id,machine:info.machine}
+   return {id:info.id,machine:info.machine,...(typeof info.hardware==='string'?{hardware:info.hardware}:{})}
   },
   forget(id){const f=queued(id);for(const file of [f,f+'.meta'])if(fs.existsSync(file))fs.unlinkSync(file);return true}
  }

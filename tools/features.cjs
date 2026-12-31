@@ -14,6 +14,8 @@ const { intent, intents, paired } = require('../core/options.mjs')
 const { unzipSync, strFromU8 } = require('../lib/fflate.js')
 const { supportMap } = require('../core/support.mjs')
 const { adaptJob } = require('../core/overhang.mjs')
+const { customBed } = require('../core/bed.mjs')
+const { normalizeMachine, testCube, checkCube } = require('../core/machine.mjs')
 const catalog = init({ base: path.join(__dirname, '..', 'test', 'stock-only') })
 const lookup = (name) => {
   const found = catalog.catalog.find((x) => x.id.includes(name) && !x.personal && !x.block)
@@ -193,6 +195,40 @@ check(
     )
   }
 )
+for(const stock of catalog.catalog.filter(x=>x.cap===16&&x.nozzle===.4&&!x.personal&&!x.block)){
+ const e=catalog.meta(stock.id)
+ for(const count of [8,16,2]){
+  const partial=count===2
+  const n=partial?16:count
+  check(stock.machine+' / extended '+(partial?'first and last':n),e,()=>({
+   tools:tools(e,n),
+   models:Array.from({length:n},(_,i)=>cube(e,{slot:i+1,x:e.cx+(i%4-1.5)*16,y:e.cy+(Math.floor(i/4)-1.5)*16,h:1.2})).filter((_,i)=>!partial||i===0||i===15)
+  }),({stats,packet})=>{
+   if(partial)assert.deepEqual(stats.used.slice().sort((x,y)=>x-y),[0,15])
+   else hasTools(n)({stats})
+   assert.equal(stats.grams.length,n)
+   assert.ok(stats.changes>0)
+   if(e.engine==='orca')assert.ok(packet?.length)
+  },{packet:e.engine==='orca'})
+ }
+}
+for(const stock of catalog.catalog.filter(x=>x.v==='Custom'&&!x.block)){
+ const e=catalog.meta(stock.id)
+ for(const [mode,size] of Object.entries({
+   small:{width:135,depth:186,height:200},circle:{width:190,depth:190,height:160,origin:'center',kind:'circle'},tall:{width:280,depth:230,height:405,origin:'center',kind:'rect'}
+ })){
+ const machine={size,keepOut:[{x:2,y:16,w:20,d:9}],operation:{printSpeed:65,travelSpeed:125,maxTemp:255,maxBed:86,flow:11,acceleration:800}}
+ if(e.firmware==='klipper'&&e.nozzles.length===1&&mode==='circle')machine.sequence='start_print'
+ if(mode==='small')machine.feed=2.85
+ const area=customBed(e,normalizeMachine(e,machine)),part=testCube(area)
+ check('Custom / '+stock.machine+' / '+mode,e,()=>({machine,models:[part.model]}),({stats})=>{
+  checkCube(area,part,stats)
+  assert.ok(stats.maxSpeed<=65.05 && stats.maxTravel<=125.05)
+  assert.equal(stats.diameter[0],machine.feed||1.75)
+  if(machine.sequence==='start_print')assert.ok(stats.maxTemp>150&&stats.maxBed>20)
+ })
+ }
+}
 async function run() {
   const filter = new RegExp(process.argv[2] || '.', 'i')
   let pass = 0,
