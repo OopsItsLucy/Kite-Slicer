@@ -1,0 +1,65 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {toolKey,makeCatalog,normalizeTools,rememberTool,filterCatalog,moveTool,keyIssue,groups,maxPins,maxRecent,maxCustom}=require('../core/toolkit.mjs')
+const ids=['bores','ears','braces','bores/roof','trial/flow','stockTab/rolls','tool/paint','precision/measure','diagnosis','plaque/qr','ears/sample','channels','addStation','library']
+const stock=new Set(['Ctrl+Shift+R','Ctrl+K'])
+const rows=makeCatalog(ids.map(v=>{
+ const [id,value]=v.split('/')
+ return {id,value,title:id==='trial'?'Materialfluss testen':v,keywords:id==='trial'?'Werkstatt Kalibrierung Testmuster':''}
+}))
+test('Nur echte Befehle mit passenden Werten erscheinen, inklusive Kalibrierung',()=>{
+ assert.equal(rows.length,ids.length)
+ assert.deepEqual(rows.map(x=>toolKey(x.cmd)).sort(),ids.slice().sort())
+ assert.equal(rows.find(x=>x.id==='trial/flow').title,'Materialfluss')
+ assert.equal(rows.find(x=>x.id==='trial/flow').detail,'Testmuster')
+ assert.equal(groups.length,8)
+ assert.equal(makeCatalog([{id:'upload'},{id:'delete'},{id:'trialInjected'},{id:'tool',value:'not-real'}]).length,0)
+})
+test('Titel, Stichworte, Umlaute, Synonyme und kleine Tippfehler sind auffindbar',()=>{
+ const top=q=>filterCatalog(rows,q)[0]?.id
+ assert.equal(top('HAFTÖHREN'),'ears')
+ assert.equal(top('haftohern'),'ears')
+ assert.equal(top('Abreisstuetzen'),'braces')
+ assert.equal(top('bohrung ohne stutzen'),'bores')
+ assert.equal(top('qr code'),'plaque/qr')
+ assert.equal(top('paint'),'tool/paint')
+ assert.equal(top('ams'),'channels')
+ assert.equal(top('anycubic kobra 2 pro'),'addStation')
+ assert.equal(top('USB'),'addStation')
+ assert.equal(top('Werkstatt Kalibrierung'),'trial/flow')
+ assert.equal(top('unbekannt9000'),undefined)
+ assert.deepEqual(filterCatalog(rows,'','support').map(x=>x.id),['bores','braces','ears','bores/roof','ears/sample'])
+ assert.equal(top('constructor'),undefined)
+})
+test('Nur zugelassene Kennungen und eindeutige eigene Kürzel aus Einstellungen übernehmen',()=>{
+ const incoming=JSON.parse('{"pins":["missing","bores","bores","constructor",null,"__proto__","tool/paint"],"recent":["open","bores"],"bindings":{"__proto__":"Ctrl+3","bores":"Ctrl+7","ears":"Ctrl+7","braces":"Ctrl+Shift+R","bores/roof":"Ctrl+F","trial/flow":"Ctrl+Shift+Q","upload":"Ctrl+6"},"show":false}')
+ assert.deepEqual(normalizeTools(incoming,ids,stock),{pins:['bores','tool/paint'],recent:['bores'],show:false,bindings:{bores:'Ctrl+7'}})
+ const inherited=Object.create({bores:'Ctrl+5'})
+ assert.deepEqual(normalizeTools({bindings:inherited},ids,stock).bindings,{})
+ assert.deepEqual(normalizeTools({pins:[]},ids,stock).pins,[])
+ assert.equal(normalizeTools(null,ids,stock).pins.length,6)
+ assert.equal(normalizeTools(null,ids,stock).show,true)
+ assert.equal(normalizeTools({},ids.slice(0,2),stock).pins.length,2)
+})
+test('Eigene Kürzel schützen Standardbefehle, Texteingabe und bestehende Belegungen',()=>{
+ const c={bindings:{bores:'Ctrl+4'}}
+ for(const k of ['Ctrl+Shift+R','Ctrl+Shift+I','Ctrl+K','Ctrl+4','Delete','Q','Ctrl+5+5','Alt+Shift+X','F1','Ctrl+Shift+<','Ctrl+F','Ctrl+A','Ctrl+Space','Ctrl+Shift+W',null,42])assert.ok(keyIssue(k,stock,c,'ears'),String(k))
+ assert.equal(keyIssue('Ctrl+4',stock,c,'bores'),'')
+ assert.equal(keyIssue('Ctrl+Shift+B',stock,c,'ears'),'')
+ const many={bindings:Object.fromEntries(Array.from({length:maxCustom},(_,i)=>['test/'+i, 'dummy']))}
+ assert.ok(keyIssue('Ctrl+4',stock,many,'ears'))
+})
+test('Sortieren, Abschneiden und Verlauf sind stabil und ändern die Vorlagen nicht',()=>{
+ const ids=Array.from({length:200},(_,i)=>'id/'+i)
+ let c=normalizeTools({pins:ids},new Set(ids),stock)
+ assert.equal(c.pins.length,maxPins)
+ const next=moveTool(c.pins,'id/12',-1)
+ assert.equal(next[0],'id/12')
+ assert.equal(c.pins[0],'id/0')
+ assert.equal(moveTool(next,'id/12',100).at(-1),'id/12')
+ assert.deepEqual(moveTool(next,'stranger',0),next)
+ for(const id of ids.reverse())c=rememberTool(c,id)
+ assert.deepEqual(c.recent,c.pins.slice(0,maxRecent))
+ assert.deepEqual(rememberTool(c,'id/3').recent.slice(0,5),['id/3','id/0','id/1','id/2','id/4'])
+})

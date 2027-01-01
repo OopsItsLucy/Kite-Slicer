@@ -1,4 +1,5 @@
 import {zipSync,unzipSync,strToU8,strFromU8} from '../lib/fflate.js'
+import {earFields} from './ears-record.mjs'
 import {restoreBraces} from './braces-record.mjs'
 import {recipe} from './recipe.mjs'
 import {readMask} from './annotations.mjs'
@@ -71,7 +72,7 @@ export function readProperties(m,count){
  const ranges=Array.isArray(m.ranges)?m.ranges.slice(0,512).map(x=>({from:numberOrNull(x.from),to:numberOrNull(x.to),settings:safeFields(x.settings)})).filter(x=>x.from>=0&&x.from!=null&&x.to>x.from):[]
  const heights=Array.isArray(m.heights)&&m.heights.length<=40000&&m.heights.every(Number.isFinite)?m.heights:[]
  return {name:str(m.name)||'Modell',role:['part','negative','modifier','enforce','block'].includes(m.role)?m.role:'part',slot:Number.isInteger(m.slot)&&m.slot>0&&m.slot<=32?m.slot:1,group:str(m.group,80)||null,
-  ...(m.recipe?{recipe:recipe(m.recipe)}:{}),paint:readPaint(m.paint,count),settings:safeFields(m.settings),volumeSettings:safeFields(m.volumeSettings),ranges,heights,
+  ...earFields(m),...(m.recipe?{recipe:recipe(m.recipe)}:{}),paint:readPaint(m.paint,count),settings:safeFields(m.settings),volumeSettings:safeFields(m.volumeSettings),ranges,heights,
   hidden:!!m.hidden,locked:!!m.locked,printable:m.printable!==false,smooth:!!m.smooth}
 }
 export function packProject(doc,level=3){
@@ -95,7 +96,7 @@ export function packProject(doc,level=3){
 }
 export function unpackProject(bytes){
  const files=unpack(bytes,name=>name==='project.json'||/^mesh\/\d+\.f32$/.test(name))
- if(!files['project.json'])throw Error('Kein Slicer-Projekt.')
+ if(!files['project.json'])throw Error('Kein Kite-Projekt.')
  const meta=parseJSON(files['project.json'])
  if(meta.format!=='Slicer'||meta.version!==2||!Array.isArray(meta.plates)||!meta.plates.length||meta.plates.length>200)throw Error('Projektversion nicht unterstützt.')
  const doc={name:str(meta.name)||'Projekt',setup:readSetup(meta.setup),current:Math.min(Math.max(0,meta.current|0),meta.plates.length-1),plates:[]}

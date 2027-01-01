@@ -1,6 +1,8 @@
-import {S,h,ic,ib,chip,color,$,$$,uid,opt,fmt,grams,time,money,date,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,shortProcess,toast,call,use,saveSoon,err,toggle,tag,empty} from './base.mjs'
+import {S,h,ic,ib,chip,color,$,$$,uid,opt,fmt,grams,time,money,date,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,shortProcess,toast,call,use,on,saveSoon,err,toggle,tag,empty} from './base.mjs'
 import {normalize,spoolBy,isActive,usageFor} from '../core/ledger.mjs'
 import {prediction,canEstimate,recordTransfer,lookupTransfer,learnedTime,comparing} from '../core/transfers.mjs'
+import {isDuet,duetUploadBlock} from '../core/duet-profile.mjs'
+import {uploadBlock} from '../core/connected-slots.mjs'
 import {linkedDevice} from './document.mjs'
 
 const len=mm=>fmt(mm/1000,3)+' m'
@@ -19,6 +21,7 @@ export function attachTransferOptions(d,id,p){
  const slot=$('#receipt-options',d)
  if(!slot)return
  const target=device(id)
+ updateUpload(d,slot,target,p)
  if(!target||S.config.logJobs===false){slot.innerHTML='';return}
  const draft=prediction(S.inventory,target,p)
  const missing=draft.usage.filter(r=>!r.spool).length
@@ -104,7 +107,32 @@ function receipts(preferred=''){
  render()
  return d
 }
+function updateUpload(d,slot,target,plate){
+ const next=$('button[type=submit]',d)
+ if(!next)return
+ let block=$('[data-cc-check]',d)
+ if(!block){
+  block=document.createElement('div')
+  block.dataset.ccCheck=''
+  block.setAttribute('role','status')
+  slot.before(block)
+ }
+ block.transfer=target?.type==='elegoo'||isDuet(target?.type)?{id:target.id,plate}:null
+ if(!block.transfer){block.replaceChildren();next.disabled=false;return}
+ const duet=isDuet(target.type)
+ const issue=duet?duetUploadBlock(target,S.boot.catalog.find(e=>e.id===target.profile)):uploadBlock(target,plate)
+ next.disabled=!!issue
+ block.innerHTML='<div class="mt">'+(issue?hint(issue,'triangle-alert','warn'):hint(duet?'Duet meldet passenden Bauraum und Leerlauf. Ablage unter 0:/gcodes. Prüfe Düse, Werkzeug und Filament vor dem Druckstart am Gerät.':'Der Centauri Carbon ist bereit. Vergleiche Düse und eingelegtes Filament vor dem Start am Gerät.','circle-check','good'))+'</div>'
+}
 export function registerTransfers(){
+ on('printer',({d})=>{
+  if(d.type!=='elegoo'&&!isDuet(d.type))return
+  for(const block of $$('dialog[open] [data-cc-check]')){
+   if(block.transfer?.id!==d.id)continue
+   const dialog=block.closest('dialog')
+   attachTransferOptions(dialog,d.id,block.transfer.plate)
+  }
+ })
  use({receipts,forgetReceipt:async(id,b)=>{
   const inv=S.inventory
   if(!await ask('Vergleich entfernen?','Die lokale Planung für diese Datei und eine eventuell vorgemerkte Buchung entfallen. Druckerdatei, Druckverlauf und Materialbuchungen bleiben erhalten.','Entfernen',true))return

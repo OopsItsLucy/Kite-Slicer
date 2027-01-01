@@ -39,7 +39,7 @@ export function materialsSection(){
   return '<button class="slot '+(S.slot===num?'current':'')+(active?' loaded':'')+'"'+act('material',num,tip)+'>'+chip(t.color,num)+'<span class="clip">'+h(S.tools.length>=3?type:label)+'</span>'+(S.tools.length<3?ic('chevron-down',14):'')+'</button>'
  }).join('')
  let right=''
- if(S.meta.system)right+=tag(S.meta.system,status?.online&&status?.cfs?'good':'')
+ if(S.meta.system)right+=tag(S.meta.system,status?.online&&(status?.cfs||status?.canvas)?'good':'')
  if(multi)right+=ib('channels','palette','Filamentplätze einrichten','','tiny')
  if(multi&&status?.online&&status.slots?.length)right+=ib('syncColors','refresh-cw','Belegung vom Drucker übernehmen','','tiny')
  if(S.tools.length<S.meta.cap)right+=ib('addMaterial','plus','Weiteres Filament','','tiny')

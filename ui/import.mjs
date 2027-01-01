@@ -370,7 +370,7 @@ export function stl(models){
  const p=allPoints(models)
  if(!p.length)throw Error('Keine Geometrie für STL ausgewählt.')
  const buf=new ArrayBuffer(84+p.length/9*50),data=new DataView(buf),bytes=new Uint8Array(buf)
- bytes.set(new TextEncoder().encode('Slicer · Binary STL · millimetres'))
+ bytes.set(new TextEncoder().encode('Kite Slicer · Binary STL · millimetres'))
  data.setUint32(80,p.length/9,true)
  let o=84
  for(let i=0;i<p.length;i+=9){

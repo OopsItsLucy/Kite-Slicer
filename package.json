@@ -1,13 +1,14 @@
 {
-  "name": "slicer-desktop",
+  "name": "kite-slicer",
   "type": "module",
-  "version": "0.14.0-preview.1",
+  "version": "0.15.0-preview.1",
   "private": true,
   "description": "Open desktop slicer, printer dashboard and filament inventory for FFF printing",
   "license": "AGPL-3.0-only",
   "engines": {"node": ">=24"},
   "scripts": {
     "start": "electron .",
+    "icons": "electron tools/render-icons.cjs",
     "test": "node --test test/*.test.cjs",
     "verify:profiles": "node tools/matrix.cjs",
     "verify:tools": "node tools/check-tools.cjs --extended",
@@ -15,7 +16,7 @@
     "verify:anycubic": "node tools/check-anycubic.cjs --extended",
     "assemble": "node tools/assemble.cjs"
   },
-  "productName": "Slicer",
+  "productName": "Kite Slicer",
   "main": "desktop.cjs",
   "devDependencies": {"electron":"45.8.3"}
 }

@@ -8,7 +8,7 @@ const style=v=>['dark','light','night'].includes(v)?v:'dark'
 const present=win=>win&&!win.isDestroyed()
 const numeric=value=>value!=null&&isFinite(+value)?+value:null
 const snapshot=({id,name,enabled,status:s={},cameraPath,type})=>({
- id,name,enabled,storage:type==='storage',camera:!!cameraPath,online:!!s.online,active:!!(s.active&&s.online),state:s.state,
+ id,name,enabled,storage:type==='storage',camera:!!cameraPath,online:!!s.online,phase:s.phase||'',active:!!(s.active&&s.online),state:s.state,
  attention:!!(s.attention||s.error>0),percent:numeric(s.percent),nozzle:numeric(s.nozzle),bed:numeric(s.bed),
  left:numeric(s.left),layer:numeric(s.layer),layers:numeric(s.layers),slot:numeric(s.slot)
 })
@@ -59,7 +59,7 @@ class Desk{
    const display=screen.getDisplayMatching(this.main.getBounds()).workArea
    const width=mini?354:396,height=mini?104:camera?440:225
    const inset=mini?22:48
-   const win=this.win=new BrowserWindow({title:mini?'Slicer · Hinweis':'Slicer · Druckmonitor',show:false,
+   const win=this.win=new BrowserWindow({title:mini?'Kite Slicer · Hinweis':'Kite Slicer · Druckmonitor',show:false,
     frame:false,skipTaskbar:true,resizable:!mini,minimizable:false,maximizable:false,fullscreenable:false,
     alwaysOnTop:true,hasShadow:true,autoHideMenuBar:true,backgroundColor:'#171b22',
     width,height,minWidth:mini?354:320,minHeight:mini?104:207,maxWidth:900,maxHeight:940,
@@ -92,7 +92,7 @@ class Desk{
   if(kind!=='test'&&this.main.isFocused()&&!this.main.isMinimized())return false
   const d=this.devices().find(d=>d.id===id)
   if(!d&&kind!=='test')return false
-  const item={id,kind,name:anonymous?'Slicer':d?.name||'Slicer'}
+  const item={id,kind,name:anonymous?'Kite Slicer':d?.name||'Kite Slicer'}
   if(present(this.win)&&!this.mini){
    this.notice=item;this.sync()
   }else await this.open({id,theme},item)
@@ -100,6 +100,7 @@ class Desk{
   this.timeout=setTimeout(()=>{if(this.mini)this.close();else{this.notice=null;this.sync()}},11500)
   return true
  }
+ setTheme(value){this.theme=style(value);this.sync()}
  sync(){
   if(!present(this.win)||!this.loaded)return
   const devices=this.mini?[]:this.devices().map(snapshot)

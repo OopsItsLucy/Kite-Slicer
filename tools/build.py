@@ -59,7 +59,7 @@ def acquire(key, options):
     if options.offline:
         raise FileNotFoundError(f"Missing offline artifact {target}")
     log("Fetching", info["url"])
-    req = urllib.request.Request(info["url"], headers={"User-Agent": "Slicer-Builder/" + VERSION})
+    req = urllib.request.Request(info["url"], headers={"User-Agent": "KiteSlicer-Builder/" + VERSION})
     with tempfile.NamedTemporaryFile(dir=options.cache, delete=False) as out:
         temporary = Path(out.name)
         try:
@@ -149,7 +149,7 @@ def windows(destination, app, inputs):
     def select(name):
         if name == "resources/default_app.asar":
             return None
-        return "Slicer.exe" if name == "electron.exe" else name
+        return "Kite Slicer.exe" if name == "electron.exe" else name
     extract_zip(inputs["electron-win-x64"], destination, select)
     runtime = app / "runtime"
     # Preserve the signed engines, runtime libraries and licenses. Their own
@@ -175,13 +175,13 @@ def windows(destination, app, inputs):
             raise FileNotFoundError(item)
     if "rcedit-win" in inputs:
         version = VERSION.split("-")[0] + ".0"
-        subprocess.run([inputs["rcedit-win"], destination / "Slicer.exe", "--set-icon", app / "assets/icon.ico",
-                        "--set-version-string", "CompanyName", "Slicer contributors",
-                        "--set-version-string", "ProductName", "Slicer",
-                        "--set-version-string", "FileDescription", "Slicer Desktop",
-                        "--set-version-string", "InternalName", "Slicer",
-                        "--set-version-string", "OriginalFilename", "Slicer.exe",
-                        "--set-version-string", "LegalCopyright", "Slicer contributors and Electron contributors",
+        subprocess.run([inputs["rcedit-win"], destination / "Kite Slicer.exe", "--set-icon", app / "assets/icon.ico",
+                        "--set-version-string", "CompanyName", "Kite Slicer contributors",
+                        "--set-version-string", "ProductName", "Kite Slicer",
+                        "--set-version-string", "FileDescription", "Kite Slicer",
+                        "--set-version-string", "InternalName", "Kite Slicer",
+                        "--set-version-string", "OriginalFilename", "Kite Slicer.exe",
+                        "--set-version-string", "LegalCopyright", "Kite Slicer contributors and Electron contributors",
                         "--set-file-version", version, "--set-product-version", version], check=True)
     shutil.copytree(app, destination / "resources/app")
 
@@ -269,7 +269,7 @@ def mounted(image, mountpoint):
 
 def dmg_bundle(archive, image, target, original, canonical, options):
     log("Embedding", canonical)
-    prefix = "Slicer.app/Contents/Resources/app/runtime/" + canonical
+    prefix = "Kite Slicer.app/Contents/Resources/app/runtime/" + canonical
     if sys.platform == "darwin" and not options.sevenzip:
         with mounted(image, target) as volume:
             bundle = volume / original.split("/")[-1]
@@ -286,12 +286,12 @@ def dmg_bundle(archive, image, target, original, canonical, options):
 def mac_info(content):
     info = plistlib.loads(content)
     version = VERSION.split("-")[0]
-    info.update(CFBundleName="Slicer", CFBundleDisplayName="Slicer", CFBundleExecutable="Slicer",
-                CFBundleIconFile="Slicer.icns", CFBundleIdentifier="org.slicerdesktop.Slicer",
+    info.update(CFBundleName="Kite Slicer", CFBundleDisplayName="Kite Slicer", CFBundleExecutable="Kite Slicer",
+                CFBundleIconFile="Kite Slicer.icns", CFBundleIdentifier="org.kiteslicer.desktop",
                 CFBundleShortVersionString=version, CFBundleVersion=version,
                 LSApplicationCategoryType="public.app-category.graphics-design",
                 NSLocalNetworkUsageDescription="Druckerstatus und Kamerabild der von dir eingerichteten Geräte abrufen.",
-                NSHumanReadableCopyright="Slicer contributors. AGPL-3.0-only.")
+                NSHumanReadableCopyright="Kite Slicer contributors. AGPL-3.0-only.")
     for key in ("NSAudioCaptureUsageDescription", "NSMicrophoneUsageDescription", "NSCameraUsageDescription",
                 "NSBluetoothAlwaysUsageDescription", "NSBluetoothPeripheralUsageDescription",
                 "NSAppleEventsUsageDescription"):
@@ -299,7 +299,7 @@ def mac_info(content):
     info["CFBundleDocumentTypes"] = [
         {"CFBundleTypeName": label, "CFBundleTypeExtensions": suffixes, "CFBundleTypeRole": role,
          "LSHandlerRank": "Alternate"} for label, suffixes, role in (
-            ("Slicer-Projekt", ["slicer"], "Editor"),
+            ("Kite-Projekt", ["slicer"], "Editor"),
             ("3D-Modell", ["3mf", "stl", "step", "stp", "obj", "amf", "ply", "glb", "iges", "igs", "off"], "Viewer"),
             ("Druckbahnen", ["gcode", "gco"], "Viewer"),
         )]
@@ -309,7 +309,7 @@ def mac_info(content):
 def macos(destination, app, inputs, options, temp):
     log("Preparing macOS application")
     el = inputs["electron-" + options.platform]
-    base = "Slicer.app/Contents/Resources/"
+    base = "Kite Slicer.app/Contents/Resources/"
     with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
         with zipfile.ZipFile(el) as source:
             for rec in source.infolist():
@@ -317,19 +317,19 @@ def macos(destination, app, inputs, options, temp):
                 if name in ("Electron.app/Contents/Resources/default_app.asar", "Electron.app/Contents/Resources/electron.icns"):
                     continue
                 if name.startswith("Electron.app/"):
-                    name = "Slicer.app/" + name[len("Electron.app/"):]
+                    name = "Kite Slicer.app/" + name[len("Electron.app/"):]
                 else:
                     name = base + "Electron-" + name
-                if name == "Slicer.app/Contents/MacOS/Electron":
-                    name = "Slicer.app/Contents/MacOS/Slicer"
+                if name == "Kite Slicer.app/Contents/MacOS/Electron":
+                    name = "Kite Slicer.app/Contents/MacOS/Kite Slicer"
                 mode = rec.external_attr >> 16
                 if stat.S_IFMT(mode) == 0:
                     mode = (stat.S_IFDIR | 0o755) if rec.is_dir() else stat.S_IFREG | 0o644
                 content = source.read(rec)
-                if name == "Slicer.app/Contents/Info.plist":
+                if name == "Kite Slicer.app/Contents/Info.plist":
                     content = mac_info(content)
                 archive.writestr(file_info(name, mode), content, compresslevel=4)
-        add_path(archive, base + "Slicer.icns", app / "assets/icon.icns", stat.S_IFREG | 0o644)
+        add_path(archive, base + "Kite Slicer.icns", app / "assets/icon.icns", stat.S_IFREG | 0o644)
         for file in sorted(app.rglob("*")):
             if file.is_file():
                 add_path(archive, base + "app/" + file.relative_to(app).as_posix(), file, stat.S_IFREG | 0o644)
@@ -352,7 +352,7 @@ def cli():
     win = opt.platform == "win-x64"
     opt.cache = opt.cache.resolve()
     opt.cache.mkdir(parents=True, exist_ok=True)
-    name = "Slicer-" + opt.platform + ("-private" if opt.personal else "") + ("" if win else ".zip")
+    name = "Kite-Slicer-" + opt.platform + ("-private" if opt.personal else "") + ("" if win else ".zip")
     out = (opt.out or SRC / "dist" / name).resolve()
     if out.exists() or out.is_symlink():
         raise FileExistsError(f"Use a new --out path. {out} already exists.")

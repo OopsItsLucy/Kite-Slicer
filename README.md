@@ -1,6 +1,6 @@
-# Slicer
+# Kite Slicer
 
-Open-source desktop preview for FFF and FDM printing. The application currently speaks German. **Slicer** is a working title. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
+Kite Slicer is an open-source desktop application for FFF and FDM printing. This preview has a German user interface. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
 [Deutscher Einstieg](docs/EINSTIEG.md) · [Component sources](docs/COMPONENTS.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
@@ -12,6 +12,13 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 4. Save G-code, a supported print packet or a ZIP with a plate schedule. Store prepared jobs locally. Connecting a compatible LAN printer is optional. No print is started automatically.
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
+
+## A personal workspace
+
+- Open the [toolbox](docs/ARBEITSPLAETZE.md) with Ctrl+J or Command+J. Search for an operation, try one of the sample parts, pin frequent tools and assign keyboard shortcuts. Ctrl+Shift+J opens named workspace settings with light, dark and scheduled night themes. Shared layouts exclude machine, project, network and history data.
+- The [material book](docs/MATERIALBUCH.md) groups physical spools by product. It includes batch registration, storage checks, corrections and per-spool measurement history.
+- [Local adhesion pads](docs/HAFTUNG.md) and [perforated panels](docs/LEICHTBAU.md) show geometry and actual toolpath comparisons before adding a copy to the project.
+- Read about the [original Elegoo Centauri Carbon](docs/ELEGOO-LAN.md) and [Duet and DSF](docs/DUET-LAN.md) local adapters. Availability of a slicing profile does not imply remote control. These adapters do not start a print.
 
 ## File-based printers and print quality
 
@@ -39,7 +46,7 @@ Open-source desktop preview for FFF and FDM printing. The application currently 
 - [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
 - [Image reliefs](docs/FARBRELIEF.md) build actual printable height maps, with either height transitions or painted faces.
 - [Plate optimization](docs/NESTING.md) fits shapes into gaps and holes while keeping the footprint of a purge tower free. Check with an optional local slice.
-- [Anycubic profiles and validation](docs/ANYCUBIC.md) cover the covered Kobra series, machine boundaries and remaining limitations.
+- [Anycubic profiles and validation](docs/ANYCUBIC.md) describe the supported Kobra series, machine boundaries and remaining limitations.
 - [Inventory and forecasting](docs/LAGER.md) covers serialised rolls, scale measurements, reconciliation, local CSV exchange, replenishment goals, planned jobs and per-slot shortages. The journal preserves the material and swatch on new transactions.
 - The [painting workspace](docs/MALEN.md) includes surface sampling, mirrored strokes, connected regions, stripes, visible-surface projection, lettering and image stencils. Inspect the sliced result to see which painted details remain printable.
 
@@ -64,26 +71,26 @@ Use Node.js 24 and Python 3.11 or newer. The packaging script fetches the pinned
 ```sh
 node --test "test/*.test.cjs"
 node tools/assemble.cjs --platform win-x64
-python tools/verify_build.py dist/Slicer-win-x64
+python tools/verify_build.py dist/Kite-Slicer-win-x64
 ```
 
 On macOS use the native disk image tools and select the target processor. On other build hosts add `--sevenzip` and the path to a suitable 7-Zip executable for macOS packages. On macOS installations with only `python3` use that command in place of `python`.
 
 ```sh
 node tools/assemble.cjs --platform mac-arm64
-python3 tools/verify_build.py dist/Slicer-mac-arm64.zip
+python3 tools/verify_build.py dist/Kite-Slicer-mac-arm64.zip
 node tools/assemble.cjs --platform mac-x64
-python3 tools/verify_build.py dist/Slicer-mac-x64.zip
+python3 tools/verify_build.py dist/Kite-Slicer-mac-x64.zip
 ```
 
-Run `Slicer.exe` in the Windows folder, keeping the files together. A local macOS development build requires an appropriate signing setup for distribution. Keep the platform's security protections enabled.
+Run `Kite Slicer.exe` in the Windows folder, keeping the files together. A local macOS development build requires an appropriate signing setup for distribution. Keep the platform's security protections enabled.
 
 ## Development and verification
 
 For a live source checkout install the exact Electron version in [package.json](package.json) with `npm install`. Point the checkout at the resources in a **generic** assembled build. A Windows PowerShell example follows.
 
 ```powershell
-$bundle = (Resolve-Path .\dist\Slicer-win-x64\resources\app).Path
+$bundle = (Resolve-Path .\dist\Kite-Slicer-win-x64\resources\app).Path
 $env:SLICER_RUNTIME = Join-Path $bundle "runtime"
 $env:PROFILE_PACK = Join-Path $bundle "profiles.gz"
 $env:SLICER_COVERS = Join-Path $bundle "covers"
@@ -92,7 +99,7 @@ node tools/matrix.cjs --all
 npm start
 ```
 
-The corresponding resources on macOS are in `Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
+The corresponding resources on macOS are in `Kite Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
 
 The extended suite exercises round and rectangular custom beds, centred origins, limits, 2.85 mm filament, exclusions and START_PRINT temperatures. For selected CFS and AMS templates it verifies eight and sixteen active colours as well as a job with only channels 1 and 16. The channel count is a software ceiling for an equipped printer. Ensure the specific feeder system, firmware and extensions match the job. See the [AMS description](https://blog.bambulab.com/ams/), [CFS configuration](https://wiki.creality.com/zh/cfs/configure-k2-plus) and [Creality Hi comparison](https://store.creality.com/eu/blogs/buying-guides/sparkx-i7-vs-creality-hi-vs-ender-v3-se).
 

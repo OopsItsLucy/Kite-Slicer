@@ -127,7 +127,7 @@ async function backup(){
  // Device keys and endpoints are kept in a separate, local store.
  workspace.queue=[]
  delete workspace.config.device
- const result=await api.saveFile({name:'Slicer-Sicherung-'+new Date().toISOString().slice(0,10),format:'json',data:JSON.stringify({format:'Slicer backup',at:Date.now(),workspace},null,2)})
+ const result=await api.saveFile({name:'Kite-Sicherung-'+new Date().toISOString().slice(0,10),format:'json',data:JSON.stringify({format:'Slicer backup',at:Date.now(),workspace},null,2)})
  if(result)toast('Sicherung gespeichert · '+result.name)
 }
 function containsField(x){
@@ -137,8 +137,10 @@ async function restoreBackup(){
  const file=await fileOf()
  if(!file)return
  const raw=parseObject(file.text),ws=raw.workspace
- if(raw.format!=='Slicer backup'||ws?.version!==2||!['profiles','inventory','config'].every(k=>containsField(ws[k])))throw Error('Keine passende Slicer-Sicherung.')
+ if(raw.format!=='Slicer backup'||ws?.version!==2||!['profiles','inventory','config'].every(k=>containsField(ws[k])))throw Error('Keine passende Sicherung für Kite Slicer.')
  for(let f of ['spools','jobs','entries','plans'])if(ws.inventory[f]!=null&&!Array.isArray(ws.inventory[f]))throw Error('Materialbestand hat ein ungültiges Format.')
+ const {assertMaterialBook}=await import('../core/material-book.mjs')
+ assertMaterialBook(ws.inventory)
  for(const p of ws.inventory.plans||[])p.auto=false
  if(ws.config.notices)ws.config.notices.desktop=false
  delete ws.config.cameraTurn

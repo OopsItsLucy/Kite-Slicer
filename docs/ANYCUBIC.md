@@ -1,4 +1,4 @@
-# Anycubic in Slicer
+# Anycubic in Kite Slicer
 
 ## Mit einem Kobra 2 Pro beginnen
 
@@ -57,4 +57,4 @@ Die Basis bildet das in [COMPONENTS.md](COMPONENTS.md) dokumentierte Profilpaket
 
 `node tools/anycubic-numbers.cjs PFAD_ZUM_PROFILORDNER NEUE_TABELLE.json` erfasst nur die im Skript aufgelisteten Messwerte für Maschinen, Prozesse und Materialien. Die Übernahme widersprüchlicher Materialwerte wird eingeschränkt. Die Tabellen enthalten keine ausführbaren Vorlagen. Die zusätzlichen Gerätezeichnungen sind eigene schematische Vektorgrafiken.
 
-Für den Kobra 2 Pro nennt die [ältere öffentliche Vorlage](https://github.com/ANYCUBIC-3D/AnycubicSlicerNext/blob/6103ed8b511609658d00d0538cc7f0609cdb57da/resources/profiles/Anycubic/machine/Anycubic%20Kobra%202%20Pro%200.4%20nozzle.json) noch Y 226. Die neuere Vorlage hat Vorrang. Beim Kobra X und S1 Max nennt die [Anleitung zu G9111](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29/g9111-command-customization-guide) Einschränkungen, obwohl die ausgelieferten Standardprofile G9111 aufrufen. Der Widerspruch bleibt offen. Slicer verwendet dort den Startaufruf des Herstellerprofils und zeigt den Hinweis im Druckerprofil an. Vor der ersten Anwendung die Firmware prüfen.
+Für den Kobra 2 Pro nennt die [ältere öffentliche Vorlage](https://github.com/ANYCUBIC-3D/AnycubicSlicerNext/blob/6103ed8b511609658d00d0538cc7f0609cdb57da/resources/profiles/Anycubic/machine/Anycubic%20Kobra%202%20Pro%200.4%20nozzle.json) noch Y 226. Die neuere Vorlage hat Vorrang. Beim Kobra X und S1 Max nennt die [Anleitung zu G9111](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29/g9111-command-customization-guide) Einschränkungen, obwohl die ausgelieferten Standardprofile G9111 aufrufen. Der Widerspruch bleibt offen. Kite verwendet dort den Startaufruf des Herstellerprofils und zeigt den Hinweis im Druckerprofil an. Vor der ersten Anwendung die Firmware prüfen.

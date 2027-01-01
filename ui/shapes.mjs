@@ -80,7 +80,7 @@ function shapeDialog(value,revision=null){
  const [kind,purpose]=String(value).split('/')
  if(!form[kind])return
  const [title,icon,params]=form[kind]
- let body=kind==='text'?field('Text','<textarea name="message" rows="2" maxlength="180" required autofocus>Slicer</textarea>')+'<div class="grid2 mt mb">'+field('Schriftart','<select name="font">'+Object.entries(fonts).map(([id,label])=>opt(id,label)).join('')+'</select>')+'<label class="row"><input type="checkbox" name="bevel">Kanten abrunden</label></div>':''
+ let body=kind==='text'?field('Text','<textarea name="message" rows="2" maxlength="180" required autofocus>Kite</textarea>')+'<div class="grid2 mt mb">'+field('Schriftart','<select name="font">'+Object.entries(fonts).map(([id,label])=>opt(id,label)).join('')+'</select>')+'<label class="row"><input type="checkbox" name="bevel">Kanten abrunden</label></div>':''
  if(kind==='ripple')body+=field('Kontur','<select name="shape">'+[['wave','Leicht geöffnet'],['straight','Gerade'],['hourglass','Tailliert'],['facet','Gefaltet'],['diamond','Rauten']].map(([v,k])=>opt(v,k)).join('')+'</select>')
  body+='<div class="grid3 mt">'+Object.entries(params).map(([k,[label,init,min,max,unit]])=>field(label,numberInput(k,init,min,max,unit===''?1:'any',unit,'required'))).join('')+'</div>'
  const target=revision?null:S.picked

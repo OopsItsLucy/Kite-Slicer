@@ -1,6 +1,6 @@
 # Components and sources
 
-Slicer is independent. Brand names and model names identify profiles or protocols. A model profile does not imply endorsement or a tested network integration. The sources for the app, its own artwork, profile compiler, settings adapters, analysis and build recipes are available in this repository under the [GNU Affero General Public License, version 3](../LICENSE). The license identifier for the application's own code is `AGPL-3.0-only`. Distributions also contain separate works.
+Kite Slicer is an independent project. Brand names and model names identify profiles or protocols. A model profile does not imply endorsement or a tested network integration. The sources for the app, its own artwork, profile compiler, settings adapters, analysis and build recipes are available in this repository under the [GNU Affero General Public License, version 3](../LICENSE). The license identifier for the application's own code is `AGPL-3.0-only`. Distributions also contain separate works.
 
 ## Desktop distributions
 

@@ -6,6 +6,8 @@ import {options} from '../core/options.mjs'
 const topics=[
  {id:'start',icon:'compass',title:'Erster Druck',lead:'Vom Modell zur geprüften Druckdatei',items:[
   ['Profil prüfen','Wähle links den Drucker, die montierte Düse und die tatsächlich verwendete Platte. Beim Wechsel der Düsengröße ändern sich auch die passenden Prozesse. Prüfe bei einem eigenen Drucker zusätzlich Bauraum und Firmware.','Drucker auswählen','printers'],
+  ['Arbeitsplätze','Mit Strg+Umschalt+J oder über das Kite-Menü legst du eigene Ansichten mit Werkzeugen, Schnellzugriffen und Farben an. Ein Zeitplan schaltet auf Wunsch in den Nachtmodus. Geteilte Ansichten enthalten keine Drucker oder Modelle.','Arbeitsplätze','workspaces'],
+  ['Werkzeugkasten','Öffne über das Kachelsymbol oder Strg+J die Werkzeuge. Die drei Proben unter „Für dich“ lassen dein Modell unverändert. Mit dem Stern merkst du dir Werkzeuge. Unter „Favoriten“ legst du die Reihenfolge fest. Eigene Tastenkürzel kannst du über die kleine Tastatur am Werkzeug vergeben.','Werkzeugkasten','toolbox'],
   ['Modell auflegen','Öffne eine Datei oder ziehe sie in das Fenster. Das Startbeispiel wird beim ersten Import ersetzt. Der Linksklick wählt ein Teil. Drehe mit der linken Maustaste auf freier Fläche, verschiebe die Ansicht mit der rechten und zoome mit dem Rad.','Modell öffnen','open'],
   ['Material und Qualität','Klicke auf einen Filamentplatz. Farbe und Kunststoff müssen zur echten Spule passen. Wähle im einfachen Modus ein Ziel. Unter „Fortgeschritten“ und „Experte“ findest du die einzelnen Einstellungen.','Modus Einfach','mode','easy'],
   ['Vorschau prüfen','„Platte slicen“ erzeugt die Druckbahnen. Prüfe die erste Schicht, die Temperatur, freie Flächen unter Überhängen und den Platz für den Spülturm. Speichere die Druckdatei nur für den passenden Drucker.','Platte prüfen','preflight']
@@ -23,7 +25,7 @@ const topics=[
   ['Präzise messen','Wähle Kanten, Punkte, Flächen oder die Achsen von Bohrungen. Im Messwerkzeug prüfst du Abstände und Wandstärken oder richtest zwei Teile an passenden Bezügen aus.','Messwerkzeug','precision','measure'],
   ['Modelle mit Funktion','Ein negatives Teil schneidet Material aus der zugehörigen Gruppe. Modifikatoren ändern Einstellungen in der Schnittmenge. Mit „Körper kombinieren“ kannst du die Geometrie dauerhaft vereinigen, abziehen oder schneiden. Prüfe das Ergebnis in der Vorschau.'],
   ['Bibliothek','Sichere eine Auswahl, eine Platte oder ein ganzes Projekt für später. In der Bibliothek findest du die gespeicherten Versionen wieder. Über das Projektmenü kannst du jederzeit etwas aufnehmen.','Bibliothek öffnen','library'],
-  ['3MF weitergeben','Wähle über „3MF zum Teilen“ eine oder mehrere Platten. Ohne Profil enthält die Datei Formen, Namen und Markierungen. Entferne persönliche Beschriftungen im Modell selbst. Sichere eine bearbeitbare Fassung zusätzlich als Slicer-Projekt.','3MF zum Teilen','export3MFOptions'],
+  ['3MF weitergeben','Wähle über „3MF zum Teilen“ eine oder mehrere Platten. Ohne Profil enthält die Datei Formen, Namen und Markierungen. Entferne persönliche Beschriftungen im Modell selbst. Sichere eine bearbeitbare Fassung zusätzlich als Kite-Projekt.','3MF zum Teilen','export3MFOptions'],
   ['Mehrere Platten','Verteile eine Serie automatisch oder nutze das Plus an der Plattenleiste. Über das Plattenmenü kannst du für jede Platte einen eigenen Prozess abzweigen. Filament, Gerät und Spülmatrix gelten im ganzen Projekt.','Prozess für die Platte','processScope']
  ]},
  {id:'joint',icon:'scissors',title:'Teilen und verbinden',lead:'Überhänge und Nähte vor dem Schnitt vergleichen',items:[
@@ -54,6 +56,8 @@ const topics=[
   ['Senkungen von unten','Zwei versetzte Brücken über der Senkung können den Durchgang für eine Schraube offen halten. Die erste Lage verkleinert die Auflage des Kopfes. Prüfe die Festigkeit und lasse Lage und Schichthöhe der Kopie unverändert.','Senkung ausprobieren','bores','step'],
   ['Brücke oder Überhang','Eine Brücke kann an beiden Enden aufliegen. Ein einseitiger Überhang braucht genügend Kontakt zur vorherigen Schicht. Kurze Brücken direkt zwischen zwei festen Rändern sind oft günstiger als ein frei auskragender Rand.'],
   ['Material testen','Drucke die Winkel- und Brückenmuster mit der vorgesehenen Spule und Schichthöhe. Trage saubere Grenzwerte ins Messbuch ein. Erst ein eigener Test zeigt, welche Winkel und Spannweiten dein Aufbau verträgt.','Überhänge testen','trial','slope'],
+  ['Leichtbau mit Waben','Für eine ebene Platte oder eine stehende Wand kannst du Öffnungen setzen und Bereiche aussparen. Vergleiche Druckzeit, Gewicht und die geslicten Stege. Die Kopie kommt auf eine eigene Platte. Die verbleibende Belastbarkeit musst du gesondert beurteilen.','Leichtbau testen','lattice','sample'],
+  ['Haftohren und Abreißlaschen','Sieh dir die erste Schicht an. Setze Haftohren oder Laschen an einzelne Außenkanten. Vergleiche die Kontaktfläche und den Materialbedarf mit einem umlaufenden Rand und automatisch gesetzten Ohren.','Haftohren testen','ears','sample'],
   ['Einzelne Stützpunkte','Setze unter langen Brücken oder frei endenden Kanten einzelne Stege. Vergleiche die freie Länge und den Materialbedarf im Probeschnitt. Zu wenig Luft erschwert das Ablösen, zu viel Luft verringert den Halt.','Abreißstützen testen','braces','sample'],
   ['Strategie wählen','Probiere langsamere Überhänge und zusätzliche Wandlinien. Die Option zur Formanpassung kann Maße und Konturen ändern. Kontrolliere sie an Bohrungen und Passflächen. Bei frei beginnenden Inseln lieber neu ausrichten, teilen oder lokal stützen.','Profile vergleichen','compare']
  ]},
@@ -88,7 +92,7 @@ const topics=[
   ['Laufzeit aus Erfahrung','Nach mindestens drei erkannten erfolgreichen Drucken zeigt die Vorschau zusätzlich eine Schätzung für das verbundene Gerät. Sie nutzt den Median der Zeitverhältnisse der letzten passenden Drucke. Starke Abweichungen und erkannte Pausen werden ausgelassen.'],
   ['PrusaLink','Nutze Benutzername und Passwort des Geräts oder bei unterstützter Firmware den API-Schlüssel. Die App nutzt die lokale Schnittstelle v1. Einzelbilder lassen sich in festen Abständen laden. Schicke keine Zugangsdaten über fremde Netzwerke. Ein Drucker ohne Verbrauchsmessung kann nur Schätzungen liefern.'],
   ['Verbinden','Wähle den Verbindungstyp und die lokale IPv4-Adresse. Richte eine Kamera nur mit dem passenden Stream ein. Nutze das in einem vertrauenswürdigen lokalen Netz. Eine reine Druckervorlage stellt noch keine Netzwerkverbindung her.','Geräte öffnen','navigate','devices'],
-  ['Druckmonitor','Das kleine Fenster kann über anderen Programmen bleiben. Aktiviere die Kamera dort separat. Sie verwendet denselben lokalen Bildzugang wie die Geräteansicht. Mit dem Pfeil wechselst du zu Slicer.','Monitor öffnen','openDesk'],
+  ['Druckmonitor','Das kleine Fenster kann über anderen Programmen bleiben. Aktiviere die Kamera dort separat. Sie verwendet denselben lokalen Bildzugang wie die Geräteansicht. Mit dem Pfeil wechselst du zu Kite.','Monitor öffnen','openDesk'],
   ['Glocke und Ruhezeit','Die Glocke sammelt Statuswechsel in dieser Sitzung. Welche davon sofort erscheinen und ob du auch außerhalb der App kurze Hinweise sehen möchtest, legst du selbst fest. Die Ruhezeit unterdrückt diese Hinweise.','Hinweise einrichten','notifications'],
   ['Kamera anheften','Mit der Stecknadel unter dem Kamerabild bleibt das Bild in anderen Bereichen sichtbar. Ziehe am Titel oder verwende die Pfeiltasten. Die untere Ecke verändert die Größe. Das Fenster wird beim nächsten Programmstart nicht automatisch geöffnet.'],
   ['Zeitraffer','Starte die Aufnahme unter dem Kamerabild. Wähle einen festen Abstand oder bei laufenden Drucken mit Schichtmeldung die neu erkannten Schichten. Die Kamera speichert keine Bilder rückwirkend. Das Gerät fährt für die Aufnahme keine zusätzlichen Positionen an. Bleibt ein Bild aus, können Schichten fehlen.'],
@@ -103,6 +107,8 @@ const topics=[
   ['Druckfehler eingrenzen','Wähle in der Druckhilfe zuerst, was du am Bauteil siehst. Die Rückfragen helfen bei der Auswahl einer passenden Probe. Über den Verlauf kannst du auch mit einem früheren Druck einsteigen.','Druckhilfe öffnen','diagnosis'],
   ['Materiallabor','Öffne das Labor aus der Werkstatt oder direkt über die Detailansicht einer Spule. Vergleiche kleine Testteile, bevor du Werte für Fluss und Farbwechsel übernimmst. Beurteile das gedruckte Ergebnis bei gleichem Material, derselben Düse und derselben Temperatur.','Materiallabor öffnen','materialLab'],
   ['Materialplan','Wähle Drucke und einen Zeitraum. Der Plan prüft die verfügbaren Mengen und ob einzelne Rollen den Bedarf pro Platz abdecken. Eine Zielmenge und eine Lieferzeit helfen dir bei der Einkaufsliste.','Materialplan öffnen','stockTab','supply'],
+  ['Sorten und Chargen','Im Materialbuch hinterlegst du Hersteller, Sorte und Angaben aus dem Datenblatt. Verknüpfe vorhandene Rollen oder lege mehrere zusammen an. Die Angaben dienen als Referenz. Die Druckeinstellungen bleiben unverändert.','Materialbuch','materialBook'],
+  ['Lagerung im Blick','Spulenpflege zeigt die Messungen und fälligen Prüfungen deiner Rollen. In einer Messrunde kannst du die Werte für mehrere Spulen zusammen erfassen.','Spulenpflege','storageCare'],
   ['Mehrere Spulen wiegen','Nutze die Inventur, um gemessene Netto- oder Bruttogewichte zu prüfen und gemeinsam zu buchen. Für Bruttowerte braucht jede Rolle ihr Leergewicht. Spulen im laufenden Einsatz bleiben gesperrt.','Inventur','stocktake'],
   ['Spule registrieren','Hinterlege Material, Farbe, Masse und auf Wunsch den Preis. Bei einer angebrochenen Rolle wiegst du sie und ziehst das Leergewicht des Spulenkörpers ab. Über das Etikett lässt sich die Rolle später wiederfinden.','Spulen öffnen','navigate','filaments'],
   ['Mit dem Gerät verbinden','Verknüpfe die Spule mit dem realen Platz. Für die automatische Buchung werden verwertbare, aufeinanderfolgende Messungen bei bekanntem Platz benötigt. Wechsle beim Umstecken auch die Zuordnung in der App.'],
@@ -113,7 +119,7 @@ const topics=[
   ['Projektdatei','Das Format .slicer speichert Platten, Modelle, Malbereiche, Schichtaktionen und die Prozesse. Mit 3MF teilst du eine bearbeitbare Platte. STL enthält Geometrie ohne Filament- oder Druckeinstellungen.'],
   ['G-Code','Druckdateien können Maschinenbefehle enthalten. Prüfe Herkunft und Zuordnung. Öffne fremde Dateien zuerst in der Vorschau und verwende für deinen Drucker passende Profile. Ein erfolgreiches Slicen ersetzt keine Prüfung an der Maschine.'],
   ['Sicherung','Sichere lokale Daten vor einem Wechsel des Rechners. Projektdateien und Druckdateien separat ablegen. Ein lokales Backup kann Materialnamen, Kosten und Auftragsnamen enthalten.','Sicherung erstellen','backup'],
-  ['Öffentlich teilen','Prüfe Namen, Maschinenangaben und Kommentare vor dem Weitergeben. Private Einstellungen, Exportdateien und Geräteadressen gehören nicht in ein öffentliches Quellcodearchiv.','Über Slicer','about']
+  ['Öffentlich teilen','Prüfe Namen, Maschinenangaben und Kommentare vor dem Weitergeben. Private Einstellungen, Exportdateien und Geräteadressen gehören nicht in ein öffentliches Quellcodearchiv.','Über Kite Slicer','about']
  ]}
 ]
 function help(topic=''){
@@ -132,7 +138,7 @@ function help(topic=''){
 function about(){
  const n=S.boot.catalog.filter(x=>!x.block),vendors=new Set(n.map(x=>x.v))
  const exact=options(S.meta.engine).all.length
- modal({title:'Über Slicer',width:615,cls:'about-dialog',body:'<div class="about-brand"><img src="/assets/mark.svg" alt="" width="62"><div><h2>Slicer</h2><p>Version '+h(S.boot.version)+' · Vorschau</p></div></div>'+
+ modal({title:'Über Kite Slicer',width:615,cls:'about-dialog',body:'<div class="about-brand"><img src="/assets/mark.svg" alt="" width="62"><div><h2>Kite Slicer</h2><p>Version '+h(S.boot.version)+' · Vorschau</p></div></div>'+
  '<div class="summary-pills"><div><strong>'+fmt(n.length,0)+'</strong><small>Geräteprofile</small></div><div><strong>'+vendors.size+'</strong><small>Profilgruppen</small></div><div><strong>'+exact+'</strong><small>Prozessoptionen¹</small></div></div>'+
  '<p class="copy">¹ Für '+h(displayPrinter())+'. Die Zahl berücksichtigt auch inaktive Optionen. Ein Profil kann eine Düsengröße oder Ausstattungsvariante bezeichnen. Die Unterstützung im lokalen Netz und der physische Druck sind gesondert zu prüfen.</p>'+
  '<hr><h3>Open Source</h3><p class="copy">Die Anwendung und ihre eigenen Komponenten stehen unter der GNU Affero General Public License, Version 3. Die eingebetteten Rechenmodule, Profile, Schriftarten und Bibliotheken behalten ihre jeweiligen Lizenzen.</p>'+
@@ -148,7 +154,7 @@ async function legal(v){
 async function guideJump(value,b){
  const [id,v]=value.split('|')
  b.closest('dialog').close()
- if(['keyHelp','search','welcome','about','backup','help','costDialog','deviceShelf','stocktake'].includes(id))return call(id)
+ if(['keyHelp','search','welcome','workspaces','toolbox','about','backup','help','costDialog','deviceShelf','stocktake'].includes(id))return call(id)
  return call('performCommand',{id,value:v,section:id==='trial'||id==='navigate'?'Allgemein':'Vorbereiten'})
 }
 export function registerGuide(){use({help,about,guideJump,legal})}

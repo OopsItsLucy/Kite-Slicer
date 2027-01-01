@@ -389,7 +389,7 @@ export function read3MF(data){
     const m=readProperties(legacy||{
      name:part.name||obj.a.name||objInfo.name||'Teil '+(parts.length+1),role:part.role,slot:props?.slot||part.slot||objInfo.slot||data.slot||1,
      group:props&&!props.grouped?null:group,paint,printable:!['0','false'].includes(it.printable),volumeSettings:props?.volumeSettings??part.volumeSettings,
-     settings:props?.settings??(body?objInfo.settings:null),ranges:props?.ranges??(body?sections.get(ordinal):null),heights:body?curves.get(ordinal):null
+     ears:props?.ears,settings:props?.settings??(body?objInfo.settings:null),ranges:props?.ranges??(body?sections.get(ordinal):null),heights:body?curves.get(ordinal):null
     },points.length/9)
     if(flip&&m.paint.detail)flipPaint(m.paint)
     const model={...m,plate,points}

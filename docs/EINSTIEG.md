@@ -1,4 +1,6 @@
-# Die ersten Minuten mit Slicer
+# Die ersten Minuten mit Kite Slicer
+
+Die [Arbeitsplätze](ARBEITSPLAETZE.md) lassen sich speichern und teilen. Mit **Strg+J** gelangst du zu den Werkzeugen. Drei Beispiele zeigen direkt, wie sich Überhänge, Haftung und Brücken auswirken. Für eine eigene Spulensammlung öffne das [Materialbuch](MATERIALBUCH.md). Auf dem Mac verwende die Befehlstaste anstelle von Strg.
 
 ## 1. Arbeitsplatz einrichten
 
@@ -50,7 +52,7 @@ Nach einer Trennung, einem Spulenwechsel oder bei uneindeutigen Meldungen wird k
 
 Ergänze weitere Platten mit dem Plus. Gib ihnen aussagekräftige Namen und bei Bedarf ein eigenes Prozessprofil. Der **Druckplan** rechnet fehlende Platten nach, fasst das Material zusammen und berücksichtigt Bettwechsel und erlaubte Startzeiten. Er gilt für einen einzelnen Drucker. Ein Zeitfenster begrenzt nur den geschätzten Beginn eines Auftrags. Drucke können länger dauern.
 
-- Ein **Slicer-Projekt** bewahrt bearbeitbare Modelle, Markierungen, Platten und Einstellungen.
+- Ein **Kite-Projekt** bewahrt bearbeitbare Modelle, Markierungen, Platten und Einstellungen.
 - **3MF** speichert eine einzelne Modellplatte. Andere Programme können einzelne Erweiterungen unterschiedlich interpretieren.
 - **G-Code** enthält die Druckbewegungen für das gewählte Gerät. Ein fertiges **Druckpaket** mit G-Code steht bei unterstützten Profilen zusätzlich zur Verfügung.
 - **ZIP** bündelt die ausgewählten Druckdateien und den Zeitplan. **Vormerken** legt eine Kopie für später in die lokale Auftragsliste.
@@ -63,7 +65,7 @@ Mit **Strg+Umschalt+E** oder auf dem Mac **⌘+⇧+E** gelangst du zu [Datenträ
 
 Klicke in **Drucker** auf **Druckmonitor**. Dieses zweite Fenster kann über anderen Programmen bleiben. Über die Kamera siehst du ein regelmäßig erneuertes Bild. Das Fenster erlaubt keine Steuerbefehle. Für das Livebild innerhalb der Hauptansicht genügt die Stecknadel unter dem Kamerabild.
 
-Die Glocke sammelt Statusänderungen der laufenden Sitzung. Wähle Ereignisse, Desktop-Hinweise und eine Ruhezeit. Kurze Hinweise außerhalb von Slicer sind zunächst ausgeschaltet. War der Drucker beim Start schon aktiv, wird kein rückwirkender Druckstart gemeldet. Eine wiederhergestellte Verbindung beweist keinen erfolgreichen Abschluss.
+Die Glocke sammelt Statusänderungen der laufenden Sitzung. Wähle Ereignisse, Desktop-Hinweise und eine Ruhezeit. Kurze Hinweise außerhalb von Kite Slicer sind zunächst ausgeschaltet. War der Drucker beim Start schon aktiv, wird kein rückwirkender Druckstart gemeldet. Eine wiederhergestellte Verbindung beweist keinen erfolgreichen Abschluss.
 
 Nach einer bestätigten Übertragung verknüpft die App gleichnamige Aufträge auf dem passenden Gerät mit der Planung. Im Verlauf kannst du Länge und Laufzeit vergleichen. Für PrusaLink ohne Verbrauchsmessung lässt sich vor der Übertragung eine einmalige Schätzung aktivieren. Sie benötigt eine bestätigte Einzelspule und einen durchgehend beobachteten Druck. Nach einem Verbindungsverlust oder App-Neustart bleibt die Zuordnung zur Prüfung offen.
 
@@ -92,7 +94,7 @@ Das eingestellte Spiel bezieht sich auf die gesamte Breite. Ein runder Stift mit
 
 ## 11. Dateien öffnen und teilen
 
-Unter **Drucker → Dateien** kannst du [gespeicherte Druckdateien ansehen](DRUCKERSPEICHER.md). Im Projektmenü findest du [3MF zum Teilen](MULTIPLATE.md). Für ein eigenes vollständig bearbeitbares Projekt ist das Slicer-Format vorgesehen.
+Unter **Drucker → Dateien** kannst du [gespeicherte Druckdateien ansehen](DRUCKERSPEICHER.md). Im Projektmenü findest du [3MF zum Teilen](MULTIPLATE.md). Für ein eigenes vollständig bearbeitbares Projekt ist das Format **Kite-Projekt** mit der Endung `.slicer` vorgesehen.
 
 ## 12. Mit eigenen Teilen arbeiten
 

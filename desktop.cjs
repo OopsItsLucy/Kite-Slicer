@@ -4,6 +4,8 @@ const {Worker}=require('node:worker_threads')
 const {randomUUID,createHash}=require('node:crypto')
 const fs=require('node:fs'),path=require('node:path')
 const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
+const {isDuet,allowsDuet}=require('./core/duet-profile.mjs')
+const {allowsElegoo}=require('./core/elegoo-lan-profile.mjs')
 const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
 const {machineKey,fitsDevice}=require('./core/machine.mjs')
 const {MediaCopy}=require('./core/media.cjs')
@@ -18,7 +20,7 @@ const fileTypes={
  webm:['Zeitraffer','webm'],jpg:['Kamerabild','jpg'],
  packet:['Druckpaket mit Werkzeugwegen','3mf'],
  zip:['Druckdateien','zip'],
- slicer:['Slicer-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
+ slicer:['Kite-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
  gcode:['Druckdatei','gcode'],json:['Daten','json'],csv:['Tabelle','csv'],png:['Bild','png'],svg:['Vektorgrafik','svg'],html:['Druckbericht','html'],txt:['Text','txt']
 }
 const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini']
@@ -27,7 +29,10 @@ const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/
 let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
 let pendingFiles=[]
 let slices,queueToken
-app.setName('Slicer')
+app.setName('Kite Slicer')
+if(process.platform==='win32')app.setAppUserModelId('org.kiteslicer.desktop')
+// Retain the v2 workspace, device bindings, backups and .slicer associations
+// for upgrades from the previews released under the working title.
 if(process.env.SLICER_TEST_DIR)app.setPath('userData',path.resolve(process.env.SLICER_TEST_DIR))
 else if(!app.commandLine.hasSwitch('user-data-dir'))app.setPath('userData',path.join(app.getPath('appData'),'SlicerDesktop'))
 const home=app.getPath('userData')
@@ -193,6 +198,7 @@ function registerIPC(){
  })
  expose('media',input=>media.request(input))
  expose('deskOpen',opts=>desk.open(opts))
+ expose('deskTheme',value=>desk.setTheme(value))
  expose('deskFrame',frame=>desk.setFrame(frame))
  expose('deskNotice',opts=>desk.showNotice(opts))
  expose('deskClose',()=>desk.close())
@@ -280,6 +286,8 @@ function registerIPC(){
  expose('setDevice',d=>{
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
   if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')
+  if(isDuet(d.type)&&(!allowsDuet(e)||d.hardware||d.variant))throw Error('Für Duet eine unveränderte RepRapFirmware-Vorlage wählen.')
+  if(d.type==='elegoo'&&(!allowsElegoo(e)||d.hardware||d.variant))throw Error('Diese Verbindung erfordert die unveränderte Vorlage des ursprünglichen Elegoo Centauri Carbon.')
   if(d.type==='storage'&&Number(d.places)>e.cap)throw Error('Dieses Profil unterstützt höchstens '+e.cap+' Filamentplätze.')
   const hardware=machineKey(e,d.hardware?JSON.parse(d.hardware):{})
   return hub.save({...d,hardware})
@@ -290,6 +298,8 @@ function registerIPC(){
  expose('deviceFiles',args=>hub.files(args))
  expose('action',async({id,cmd})=>{
   const link=hub.link(id),d=hub.get(id)
+  if(isDuet(d.type))throw Error('Den Druck direkt am Duet steuern.')
+  if(d.type==='elegoo')throw Error('Den Centauri Carbon direkt am Gerät bedienen.')
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
   allowed(cmd,link.latest)
   const label={pause:'Druck pausieren',resume:'Druck fortsetzen',cancel:'Druck abbrechen',lightOn:'Licht einschalten',lightOff:'Licht ausschalten'}[cmd]
@@ -302,16 +312,17 @@ function registerIPC(){
   const link=hub.link(id),d=hub.get(id),item=slices.get(token)
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
   if(!fitsDevice(d,item.id,item.hardware))throw Error('Drucker und geslicte Variante stimmen nicht überein. Verbindung oder Profil prüfen.')
+  const deliver=isDuet(d.type)?link.prepareUpload(item,bootData.catalog.find(e=>e.id===item.id)):d.type==='elegoo'?link.prepareUpload(item):null
   const filename=uploadName(name)
   const setup=JSON.parse(item.hardware||'{}')
   const size=setup.size
   const label=size?[size.width,size.depth,size.height].join(' × ')+' mm · '+(size.origin==='center'?'Ursprung in der Mitte':'Ursprung vorn links'):''
   const confirmFeed=equipment([item],bootData.catalog)
-  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'',...(confirmFeed?[confirmFeed,'']:[]),'Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
+  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'',...(confirmFeed?[confirmFeed,'']:[]),...(deliver?.detail?[deliver.detail,'']:[]),'Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
   if(!await confirmAction('Druckdatei an dieses Gerät übertragen?',detail,'Datei übertragen'))return null
   const code=await slices.read(token)
   if(link!==hub.link(id)||!link.isFresh())throw Error('Verbindung vor der Übertragung prüfen.')
-  return upload(d,hub.key(d),filename,code)
+  return deliver?deliver(filename,code):upload(d,hub.key(d),filename,code)
  })
  expose('close',({discard=false}={})=>{
   if(media.busy)throw Error('Datenträger wird noch geprüft. Bitte die Prüfung abschließen oder abbrechen.')
@@ -325,7 +336,7 @@ function setMenu(){
  if(!mac){Menu.setApplicationMenu(null);return}
  const cmd=(label,accelerator,action)=>({label,accelerator,click:()=>post('command',action)})
  Menu.setApplicationMenu(Menu.buildFromTemplate([
-  {label:'Slicer',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'quit'}]},
+  {label:'Kite Slicer',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'quit'}]},
   {label:'Ablage',submenu:[cmd('Neues Projekt','Cmd+N','new'),cmd('Öffnen …','Cmd+O','open'),cmd('Speichern …','Cmd+S','save'),cmd('Druckdatei …','Cmd+E','export'),{role:'close'}]},
   {label:'Bearbeiten',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
   {label:'Fenster',submenu:[{role:'minimize'},{role:'togglefullscreen'}]}
@@ -340,7 +351,7 @@ async function start(){
  bootstrap=prepare()
  bootstrap.catch(()=>{})
  registerContent();registerIPC();setMenu()
- main=new BrowserWindow({title:'Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
+ main=new BrowserWindow({title:'Kite Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
  webPreferences:{preload:path.join(base,'preload.cjs'),sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,webviewTag:false,allowRunningInsecureContent:false,backgroundThrottling:!hiddenTest,spellcheck:false}})
  const wc=main.webContents
  desk=new Desk({home:main,origin,devices:()=>hub?.list()||[],post,hidden:hiddenTest,
@@ -370,6 +381,6 @@ else{
  app.on('second-instance',(_,args)=>{main?.restore();main?.focus();eventFiles(args)})
  app.on('open-file',(e,f)=>{e.preventDefault();eventFiles([f])})
  eventFiles(process.argv.slice(app.isPackaged?1:2))
- app.whenReady().then(start).catch(e=>{dialog.showErrorBox('Slicer konnte nicht starten',e.message);allowClose=true;app.quit()})
+ app.whenReady().then(start).catch(e=>{dialog.showErrorBox('Kite Slicer konnte nicht starten',e.message);allowClose=true;app.quit()})
  app.on('window-all-closed',()=>{hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
 }

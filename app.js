@@ -15,16 +15,21 @@ import {registerHeights} from './ui/heights.mjs'
 import {registerPaint} from './ui/paint.mjs'
 import {registerBores} from './ui/bores.mjs'
 import {registerBraces} from './ui/braces.mjs'
+import {registerLattice} from './ui/lattice.mjs'
+import {registerEars} from './ui/ears.mjs'
 import {registerPrecision} from './ui/precision.mjs'
 import {registerOffline} from './ui/offline.mjs'
 import {registerMedia} from './ui/media.mjs'
 import {registerPreview} from './ui/preview.mjs'
 import {registerCalculator} from './ui/calculator.mjs'
 import {registerDevices} from './ui/devices.mjs'
+import {registerMaterialBook} from './ui/material-book.mjs'
 import {registerSpools} from './ui/spools.mjs'
 import {registerHistory} from './ui/history.mjs'
 import {registerWorkshop} from './ui/workshop.mjs'
 import {registerDiagnosis} from './ui/diagnosis.mjs'
+import {registerWorkspaces} from './ui/workspaces.mjs'
+import {registerToolbox} from './ui/toolbox.mjs'
 import {registerCommands} from './ui/commands.mjs'
 import {registerGuide} from './ui/guide.mjs'
 import {registerStudy} from './ui/study.mjs'
@@ -33,8 +38,8 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerBraces();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerHistory();registerWorkshop();registerDiagnosis()
- registerCommands();registerGuide();registerStudy();registerPalette();registerProduction()
+ registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
+ registerCommands();registerToolbox();registerWorkspaces();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data
  S.devices=data.devices
@@ -58,7 +63,7 @@ async function startup(){
   const was=d.status
   d.status=status
   if(!!was?.online!==!!status.online){header();call('online')}
-  else if(was?.slot!==status.slot||was?.cfs!==status.cfs||was?.slots?.length!==status.slots?.length)call('materialsSection')
+  else if(was?.slot!==status.slot||was?.cfs!==status.cfs||was?.canvas!==status.canvas||was?.slots?.length!==status.slots?.length)call('materialsSection')
   footer();emit('printer',{d,status,was})
  })
  api.onClosing(()=>call('closeApp')??api.close())
@@ -72,4 +77,4 @@ async function startup(){
  if(!c.introduced)call('welcome')
  else run('afterWelcome')
 }
-startup().catch(e=>{console.error(e);$('#splash').hidden=false;$('#splash').innerHTML='<img src="/assets/mark.svg" height="48" alt=""><h2>Slicer konnte nicht starten</h2><p>'+h(err(e))+'</p>'})
+startup().catch(e=>{console.error(e);$('#splash').hidden=false;$('#splash').innerHTML='<img src="/assets/mark.svg" height="48" alt=""><h2>Kite Slicer konnte nicht starten</h2><p>'+h(err(e))+'</p>'})

@@ -12,9 +12,9 @@ function notifications(){
  const state=key=>c.types?.[key]??defaultSignals[key]??false
  const title='<p class="copy mb">Wähle die Ereignisse, die dir direkt angezeigt werden. Die Glocke sammelt Statuswechsel auch während der Ruhezeit.</p>'
  const flags=Object.entries(categories).map(([key,title])=>toggle('notice-'+key,state(key)&&(!['finish','failed','cancelled','unknown'].includes(key)||S.config.printNotice!==false),title)).join('')
- const body=title+'<div class="grid2 signal-flags">'+flags+'</div><hr><h3>Außerhalb von Slicer</h3>'+
+ const body=title+'<div class="grid2 signal-flags">'+flags+'</div><hr><h3>Außerhalb von Kite Slicer</h3>'+
   '<div class="column gap12 mt">'+toggle('desktop',!!c.desktop,'Kurze Hinweise über anderen Fenstern einblenden')+toggle('private',c.anonymous!==false,'Druckernamen in Desktop-Hinweisen verbergen')+'</div>'+
-  '<div class="line mt"><small>Nur solange Slicer läuft. Keine Dateinamen oder Bilder.</small>'+btn('sampleAlert','Beispiel','bell-ring','small')+'</div><hr>'+
+  '<div class="line mt"><small>Nur solange Kite Slicer läuft. Keine Dateinamen oder Bilder.</small>'+btn('sampleAlert','Beispiel','bell-ring','small')+'</div><hr>'+
   '<div class="line">'+toggle('quiet',!!c.quiet,'Ruhezeit')+'<div class="row gap6"><input name="from" type="time" aria-label="Ruhezeit ab" value="'+h(c.from||'22:00')+'"><span class="muted small">bis</span><input name="to" type="time" aria-label="Ruhezeit bis" value="'+h(c.to||'07:00')+'"></div></div>'
  const d=modal({title:'Druckerhinweise einrichten',subtitle:'Einstellungen für alle verbundenen Geräte',icon:'bell-ring',body,width:582,foot:confirmFoot('Speichern'),submit:async f=>{
   const types=Object.fromEntries(Object.keys(categories).map(key=>[key,f.has('notice-'+key)]))
@@ -46,7 +46,7 @@ function updateLog(){
  const list=log.filter(x=>!id||x.device===id)
  for(const x of list)x.unread=false
  refreshBadge()
- $('#signal-status',d).innerHTML=tag(quiet?'Ruhezeit bis '+S.config.notices.to:S.config.notices?.desktop?'Desktop-Hinweise aktiv':'Nur in Slicer',quiet?'warn':'')+'<small>'+list.length+' von '+log.length+'</small>'
+ $('#signal-status',d).innerHTML=tag(quiet?'Ruhezeit bis '+S.config.notices.to:S.config.notices?.desktop?'Desktop-Hinweise aktiv':'Nur in Kite Slicer',quiet?'warn':'')+'<small>'+list.length+' von '+log.length+'</small>'
  const body=list.map(x=>{
   const [title,icon,cls]=signals[x.kind]
   return '<button type="button" class="signal-line"'+act('showSignal',x.device)+(!find(x.device)?' disabled':'')+'><span class="signal-box '+cls+'">'+ic(icon,17)+'</span><div class="grow"><b class="clip">'+h(title)+'</b><small class="clip">'+h(x.name)+(x.detail?' · '+h(x.detail):'')+'</small></div><small>'+h(elapsed(x.at))+'</small>'+ic('chevron-right',16)+'</button>'
@@ -71,7 +71,7 @@ function incoming(d,kind,detail=''){
  const [title,,type]=signals[kind]
  toast(d.name+' · '+title+(detail?' · '+detail:''),type==='warn'||type==='bad'?'warn':'info',5700)
  const c=S.config.notices
- if(c?.desktop)api.deskNotice({id:d.id,kind,theme:S.config.theme,anonymous:c.anonymous!==false}).catch(()=>{})
+ if(c?.desktop)api.deskNotice({id:d.id,kind,theme:(S.uiTheme||S.config.theme),anonymous:c.anonymous!==false}).catch(()=>{})
 }
 async function showDevice(id){
  const d=find(id)
@@ -85,11 +85,11 @@ export function registerAlerts(){
  api.onDesk(({op,id})=>{if(op==='show'&&id)run('jumpDevice',id)})
  use({
   eventsLog,notifications,jumpDevice:showDevice,
-  sampleAlert:(id,b)=>api.deskNotice({id:selected()?.id||'',kind:'test',theme:S.config.theme,anonymous:!!$('[name=private]',b.closest('dialog'))?.checked}),
+  sampleAlert:(id,b)=>api.deskNotice({id:selected()?.id||'',kind:'test',theme:(S.uiTheme||S.config.theme),anonymous:!!$('[name=private]',b.closest('dialog'))?.checked}),
   openDesk:id=>{
    const d=find(id)||selected()
    if(!d)throw Error('Bitte zuerst einen Drucker verbinden.')
-   return api.deskOpen({id:d.id,theme:S.config.theme})
+   return api.deskOpen({id:d.id,theme:(S.uiTheme||S.config.theme)})
   },
   showSignal:(id,b)=>{b.closest('dialog').close();return showDevice(id)},
   clearSignals:()=>{

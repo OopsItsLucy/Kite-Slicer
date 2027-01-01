@@ -8,7 +8,7 @@ const mac=/Mac/.test(navigator.platform)
 const mod=mac?'⌘':'Strg'
 const shortcuts=[
  ['Projekt',[
-  ['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+L','library','Bibliothek öffnen','library-big'],['Ctrl+Shift+L','librarySave','In Bibliothek aufnehmen','book-plus'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+Shift+E','printMedia','Auf Datenträger kopieren','usb'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
+  ['Ctrl+Shift+J','workspaces','Arbeitsplätze anpassen','panels-top-left'],['Ctrl+J','toolbox','Werkzeugkasten öffnen','layout-grid'],['Ctrl+K','search','Suche und Befehle','search'],['Ctrl+O','open','Datei öffnen','folder-open'],['Ctrl+L','library','Bibliothek öffnen','library-big'],['Ctrl+Shift+L','librarySave','In Bibliothek aufnehmen','book-plus'],['Ctrl+N','new','Neues Projekt','file-plus-2'],['Ctrl+S','save','Projekt speichern','save'],['Ctrl+R','slice','Platte slicen','layers-3'],['Ctrl+Shift+R','slice','Alle Platten slicen','layers','all'],['Ctrl+E','export','G-Code speichern','download'],['Ctrl+Shift+E','printMedia','Auf Datenträger kopieren','usb'],['Ctrl+,','preferences','Einstellungen','settings-2'],['F1','help','Hilfe öffnen','circle-help'],['Ctrl+Shift+P','printers','Druckerprofil wählen','printer']
  ]],
  ['Vorbereiten',[
   ['Ctrl+Z','undo','Rückgängig','undo-2'],['Ctrl+Shift+Z','redo','Wiederherstellen','redo-2'],['Ctrl+Y','redo','Wiederherstellen','redo-2'],['Ctrl+A','selectAll','Alle auswählen','box-select'],['Ctrl+C','copy','Auswahl kopieren','copy'],['Ctrl+V','paste','Einfügen','clipboard'],['Ctrl+D','duplicate','Duplizieren','copy-plus'],['Ctrl+G','group','Gruppieren','group'],['Ctrl+Shift+G','ungroup','Gruppe auflösen','ungroup'],['Delete','delete','Auswahl löschen','trash-2'],['F2','renameModel','Objekt umbenennen','pencil'],['A','arrange','Automatisch anordnen','layout-grid'],['Shift+A','nest','Platten optimieren …','panels-top-left'],['B','objectList','Objektliste zeigen','list-tree'],['L','addPlate','Neue Platte anlegen','plus'],['O','guideOverhang','Überhänge prüfen','triangle-right'],['G','ground','Auf das Druckbett setzen','arrow-down-to-line'],['Ctrl+F','search','Einstellung suchen','search','settings']
@@ -31,7 +31,7 @@ const selected=new Set(['copy','duplicate','group','ungroup','delete','renameMod
 function availability(r){
  if(['exportJournal','exportComparison','exportTrend','journalReview'].includes(r.id)&&S.view!=='history')return false
  if(['nest','export3MF','export3MFOptions'].includes(r.id)&&!S.plates.some(p=>p.models.some(m=>m.printable&&m.role==='part')))return false
- if(r.id==='bores'&&!r.value&&S.chosen.length!==1&&S.models.length!==1)return false
+ if(['bores','lattice'].includes(r.id)&&!r.value&&S.chosen.length!==1&&S.models.length!==1)return false
  if(r.id==='librarySave'&&!S.plates.some(p=>p.models.length))return false
  if(r.id==='undo'&&!canUndo()||r.id==='redo'&&!canRedo())return false
  if(r.section==='Vorschau'&&S.view!=='preview')return false
@@ -46,7 +46,8 @@ function availability(r){
 async function execute(r){
  if(S.working)return
  if(!availability(r)){toast('Zuerst ein passendes Objekt oder eine Druckplatte auswählen.','info');return}
- if(!any.has(r.section)&&r.section!=='Vorschau'&&!(r.section==='Ansicht'&&S.view==='preview'))await navigate('prepare')
+ call('recentTool',r)
+ if(!any.has(r.section)&&!['Drucker'].includes(r.section)&&r.section!=='Vorschau'&&!(r.section==='Ansicht'&&S.view==='preview'))await navigate('prepare')
  if(selected.has(r.id)&&!S.chosen.length&&S.models.length===1)select(S.models)
  if(r.id==='tool'&&r.value==='select'&&S.tool==='select')select([])
  if(r.id==='renameModel')return call('renameModel',S.picked?.id)
@@ -62,7 +63,7 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
  newCommand('addStation','Drucker ohne Netzwerk einrichten','usb','Seiten',undefined,'Neuer Drucker hinzufügen USB Stick Speicherkarte Anycubic Kobra Datenträger'),
- newCommand('addNetwork','Netzwerkdrucker hinzufügen','wifi','Seiten',undefined,'Verbindung IP Adresse Drucker Kamera Moonraker OctoPrint Creality PrusaLink LAN'),
+ newCommand('addNetwork','Netzwerkdrucker hinzufügen','wifi','Seiten',undefined,'Verbindung IP Adresse Drucker Kamera Moonraker OctoPrint Creality PrusaLink LAN Elegoo Centauri Carbon CANVAS Duet RepRapFirmware DSF SBC'),
  newCommand('offline','Offline-Aufträge','usb','Seiten',undefined,'Datenträger Speicherkarte USB Stick kopieren Drucke Druckverlauf Verbrauch Beleg'),
  newCommand('diagnosis','Druckhilfe öffnen','scan-search','Seiten',undefined,'Druckfehler beheben Stringing Haftung Elefantenfuß Naht Unterextrusion Warping Überhänge Farben Fehlersuche'),
  newCommand('materialLab','Materiallabor öffnen','flask-conical','Seiten',undefined,'Flussfaktor Brückenfluss Kalibrierung Farben Spülmenge Spulen'),
@@ -73,6 +74,11 @@ const extra=[
  newCommand('exportComparison','Auswertung als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('exportTrend','Zeitreihe als CSV speichern','download','Allgemein',undefined,'Auswahl Export Verlauf'),
  newCommand('archive','Druckplan, Aufträge und ZIP','list-checks','Projekt',undefined,'Zeitplan Stapel Export Auftrag mehrere Platten'),
+ newCommand('lattice','Leichtbau öffnen','hexagon','Vorbereiten',undefined,'Waben Gitter Durchbrüche erproben Gewicht sparen'),
+ newCommand('lattice','Leichtbau testen','hexagon','Vorbereiten','sample','Waben Gitter Überhang Platte Probe Durchbrüche'),
+ newCommand('lattice','Leichtbau flach testen','hexagon','Vorbereiten','flat','Waagerechte Waben Gitter Überhang Platte Probe'),
+ newCommand('ears','Haftohren setzen','circle-plus','Vorbereiten',undefined,'Haftung Mausohr Abreißlasche Brim Elefantenfuß Rand'),
+ newCommand('ears','Haftohren testen','box','Vorbereiten','sample','Haftung erste Schicht Mausohr Rand Lasche Probe'),
  newCommand('braces','Abreißstützen setzen','git-fork','Vorbereiten',undefined,'Überhang Stützpunkt Brücke Steg manuell'),
  newCommand('braces','Abreißstützen testen','box','Vorbereiten','sample','Brücken Überhänge Probe Stütze'),
  newCommand('bores','Bohrungen ohne Stützen','drill','Vorbereiten',undefined,'Überhang Schraube Gewinde Senkung Dach Tropfen Kante Loch'),
@@ -95,6 +101,9 @@ const extra=[
  newCommand('plaque','QR-Schild erstellen','qr-code','Vorbereiten','qr'),
  newCommand('stockTab','Materialplan und Bestandsprognose','chart-no-axes-combined','Seiten','supply','Lager Filament Bedarf Vorrat Nachkauf pro Farbe'),
  newCommand('stockTab','Spulenbestand','spool','Seiten','rolls','Lager Mengen'),
+ newCommand('materialBook','Materialbuch','book-open','Seiten',undefined,'Vorlagen Chargen Sorten Datenblatt Hersteller Filament'),
+ newCommand('storageCare','Spulenpflege','warehouse','Seiten',undefined,'Prüfen Feuchte Lager Luftfeuchtigkeit Filament Trocknung'),
+ newCommand('storageRound','Messrunde im Lager','droplets','Seiten',undefined,'relative Feuchte Lagerung Temperatur messen'),
  newCommand('stocktake','Inventur · mehrere Spulen wiegen','scale','Seiten',undefined,'Lager Menge Restgewicht CSV'),
  newCommand('supplyShopping','Einkaufsliste für Filament','shopping-cart','Seiten',undefined,'Lager Rollen Nachkauf'),
  newCommand('supplyOrders','Drucke für den Materialplan wählen','list-checks','Seiten'),
@@ -113,9 +122,9 @@ const extra=[
   ['reassign','Filamente neu zuordnen und Farben abgleichen','palette'],
   ['optimizeMaterial','Material sparen und Druckvarianten vergleichen','repeat-2'],
   ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['exportSettings','Druckprofil exportieren','download'],
-  ['export3MF','3MF-Projekt speichern …','package'],['export3MFOptions','3MF zum Teilen …','share-2'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus']
+  ['export3MF','3MF-Projekt speichern …','package'],['export3MFOptions','3MF zum Teilen …','share-2'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus','Vorschau']
  ].map(x=>newCommand(...x)),
- ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['about','Über Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
+ ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['about','Über Kite Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
  ...[['cube','Quader','box'],['sphere','Kugel','circle'],['cylinder','Zylinder','cylinder'],['torus','Ring','torus'],['text','Text','type'],['ripple','Spiralbecher','cylinder'],['gear','Zahnrad','cog'],['tray','Ablageschale','square']].map(([v,t,i])=>newCommand('shape',t+' einfügen',i,'Formen',v)),
  ...trials.map(t=>newCommand('trial',t.title+' testen','wrench','Allgemein',t.id,'Werkstatt Kalibrierung '+t.info))
 ]
@@ -139,7 +148,7 @@ function search(type=''){
  ].filter(r=>type==='settings'?r.section==='Einstellung':availability(r))
  for(const item of commands){
   item.text=norm(item.title)
-  item.match=norm(item.section+' '+(item.key||'')+' '+(item.keywords||''))
+  item.match=norm(item.section+' '+(item.key||call('toolKeyText',item)||'')+' '+(item.keywords||''))
  }
  const dialog=modal({title:type==='settings'?'Einstellung finden':'Suche',icon:'search',width:670,cls:'palette',body:'<label class="palette-find">'+ic('search',21)+'<input autofocus type="search" placeholder="'+(type==='settings'?'Einstellung, Kategorie oder Begriff':'Befehl, Einstellung oder Objekt suchen')+'" aria-label="Suche" autocomplete="off" spellcheck="false">'+ib('dismiss','x','Schließen')+'</label><div class="palette-list" role="listbox" aria-label="Ergebnisse"></div><div class="palette-guide"><kbd>↑</kbd><kbd>↓</kbd> Auswählen <kbd>↵</kbd> Öffnen <span class="grow"></span><small></small></div>'})
  const input=$('.palette-find input',dialog),list=$('.palette-list',dialog)
@@ -191,7 +200,7 @@ function search(type=''){
  update()
 }
 function keyHelp(){
- const cards=shortcuts.map(([title,items])=>'<section><h3>'+title+'</h3>'+items.map(([key,_,label])=>'<div class="line"><span>'+label+'</span><span class="row gap4">'+binding(key,true)+'</span></div>').join('')+'</section>').join('')
+ const cards=(call('toolKeys')||'')+shortcuts.map(([title,items])=>'<section><h3>'+title+'</h3>'+items.map(([key,_,label])=>'<div class="line"><span>'+label+'</span><span class="row gap4">'+binding(key,true)+'</span></div>').join('')+'</section>').join('')
  modal({title:'Tastenkürzel',icon:'keyboard',subtitle:'In Textfeldern gelten die gewohnten Eingabebefehle.',body:'<div class="key-guide">'+cards+'</div>',width:815,foot:btn('dismiss','Schließen','','primary')})
 }
 function keydown(e){
@@ -206,14 +215,14 @@ function keydown(e){
  const v=e.key===' '?'Space':e.key==='Backspace'?'Delete':e.key.length===1?e.key.toUpperCase():e.key
  const key=(e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+v
  if(mac&&e.metaKey&&['Ctrl+O','Ctrl+N','Ctrl+S','Ctrl+E'].includes(key))return
- const item=records.find(r=>r.key===key&&(r.section==='Projekt'||r.section==='Vorschau'&&S.view==='preview'||r.section==='Ansicht'&&['prepare','preview'].includes(S.view)||S.view==='prepare'&&r.section!=='Vorschau'))
+ const item=call('assignedTool',key)||records.find(r=>r.key===key&&(r.section==='Projekt'||r.section==='Vorschau'&&S.view==='preview'||r.section==='Ansicht'&&['prepare','preview'].includes(S.view)||S.view==='prepare'&&r.section!=='Vorschau'))
  if(!item)return
  e.preventDefault()
  if(e.repeat&&!['stepDelta','layerDelta','undo','redo'].includes(item.id))return
  run('performCommand',item)
 }
 export function registerCommands(){
- use({search,keyHelp,performCommand:execute,nativeCommand:id=>{
+ use({toolCommands:()=>[...extra,...records],canCommand:availability,bindingText:binding,search,keyHelp,performCommand:execute,nativeCommand:id=>{
   if(!$('dialog[open]')&&!S.working&&records.some(r=>r.id===id))return call(id)
  }})
  window.addEventListener('keydown',keydown)

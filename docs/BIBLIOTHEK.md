@@ -1,6 +1,6 @@
 # Bibliothek
 
-Bewahre eine Baugruppe für das nächste Projekt auf oder halte mehrere Stände eines ganzen Projekts fest. Die Bibliothek liegt im lokalen Datenordner von Slicer. Sie nimmt ausschließlich Inhalte auf, die du selbst auswählst. Es gibt keine Ordnersuche im Hintergrund, kein Konto und keinen Upload.
+Bewahre eine Baugruppe für das nächste Projekt auf oder halte mehrere Stände eines ganzen Projekts fest. Die Bibliothek liegt im lokalen Datenordner von Kite Slicer. Sie nimmt ausschließlich Inhalte auf, die du selbst auswählst. Es gibt keine Ordnersuche im Hintergrund, kein Konto und keinen Upload.
 
 ## Erster Eintrag
 
@@ -39,7 +39,7 @@ Die Bilder werden lokal aus den Dreiecken, den räumlichen Transformationen und 
 
 Die Suche hält den ausgewählten Satz zusammen, auch wenn ein Teil einzeln anders mehr Platz hätte. Unterschreiten die enthaltenen Gruppen bereits untereinander den Abstand, wähle einen passenden Abstand, eine andere Auswahl oder öffne eine Kopie. Die Position wird gegen die projizierten Konturen geprüft. Druckerprofil, Haftungsrand, Schürze, Stützen, Freiraum beim objektweisen Druck und Spülturm beeinflussen die Planung. Prüfe nach dem Slicen besonders die tatsächliche Ausdehnung der Stützen, des Spülturms und die Bewegungen des Druckkopfs.
 
-**Als Kopie öffnen** lädt den kompletten gewählten Versionsstand als neues, ungespeichertes Projekt. Auch bei einer einzelnen Auswahl oder Platte ist das möglich. Bei ungespeicherten Änderungen kannst du vorher speichern oder abbrechen. Fehlt das ursprüngliche Druckerprofil, bietet Slicer das aktuelle Profil an. Kontrolliere danach Farben, Maße und Prozess. Ein eigenes Geräteprofil wird in der Bibliothek anonymisiert. Ein Start- oder Endskript, eine Druckerverbindung oder ein lokales Spulenkennzeichen wird daraus nicht übernommen.
+**Als Kopie öffnen** lädt den kompletten gewählten Versionsstand als neues, ungespeichertes Projekt. Auch bei einer einzelnen Auswahl oder Platte ist das möglich. Bei ungespeicherten Änderungen kannst du vorher speichern oder abbrechen. Fehlt das ursprüngliche Druckerprofil, bietet Kite das aktuelle Profil an. Kontrolliere danach Farben, Maße und Prozess. Ein eigenes Geräteprofil wird in der Bibliothek anonymisiert. Ein Start- oder Endskript, eine Druckerverbindung oder ein lokales Spulenkennzeichen wird daraus nicht übernommen.
 
 ## Versionen und Papierkorb
 

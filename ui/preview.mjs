@@ -566,8 +566,8 @@ async function enqueue(){
    const name=String(f.get('name')).trim()
    if(!name)throw Error('Namen eingeben.')
    const id=await api.enqueue(p.token)
-   const {grams,seconds,total,layerCount,changes,diameter,lengths,density}=p.stats
-   const item={id,name,profile:p.id,hardware:p.hardware,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes,diameter,lengths,density},cost:numbers(p).base}
+   const {grams,seconds,total,layerCount,changes,diameter,lengths,density,tandem,used}=p.stats
+   const item={id,name,profile:p.id,hardware:p.hardware,printer:p.profile,device:f.get('target'),when:Date.now(),process:p.process,tools:p.tools,stats:{grams,seconds,total,layerCount,changes,diameter,lengths,density,tandem,used},cost:numbers(p).base}
    S.queue.push(item)
    try{await saveSoon(true)}
    catch(e){S.queue.splice(S.queue.indexOf(item),1);await api.dequeue(id);throw e}
@@ -576,6 +576,7 @@ async function enqueue(){
 }
 function transferAlerts(d,p){
  const s=d.status,alerts=[]
+ if(['elegoo','duet','dsf'].includes(d.type))return []
  if(!s?.online)return ['Gerät ist offline.']
  if(s.active)alerts.push('Dieses Gerät druckt gerade.')
  if(S.meta.system==='CFS'&&(S.meta.multi||p.stats.used.length>1||s.cfs)){

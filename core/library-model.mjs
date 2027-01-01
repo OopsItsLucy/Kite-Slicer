@@ -3,6 +3,7 @@
 import { readToolEvents, safeFields } from './archive.mjs'
 import { exchangeSetup, processProfile } from './plate-exchange.mjs'
 import { towerUse } from './tower-clearance.mjs'
+import { earFields } from './ears-record.mjs'
 import { recipe } from './recipe.mjs'
 
 export const kinds = Object.freeze({ selection: 'Bauteile', plate: 'Druckplatte', project: 'Projekt' })
@@ -81,6 +82,7 @@ function cleanModel(raw, group, toolCount) {
   ranges: raw.ranges.map(r => ({ from: r.from, to: r.to, settings: fields(r.settings) })),
   heights: raw.heights, hidden: raw.hidden, locked: raw.locked, printable: raw.printable, smooth: raw.smooth,
  }
+ Object.assign(m, earFields(raw))
  if (raw.recipe) m.recipe = recipe(raw.recipe)
  return m
 }

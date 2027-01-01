@@ -12,7 +12,7 @@ import {channels,channelRows,makeTool,saveChannels,growChannels,palette} from '.
 import {matrixDialog} from './purge.mjs'
 import {growMatrix} from '../core/channels.mjs'
 import {machineDialog,loadMachine} from './machine.mjs'
-import {binding,signature} from '../core/ledger.mjs'
+import {pullSlots,slotSnapshot,validColor,sourceLabel} from '../core/connected-slots.mjs'
 
 const brand=v=>({BBL:'Bambu Lab',PrusaResearch:'Prusa Research',Custom:'Eigene Drucker',Creality:'Creality',Qidi:'QIDI'})[v]||v.replace(/_/g,' ')
 const boxText=e=>[e.W,e.D,e.H].map(v=>fmt(v)).join(' × ')+' mm'
@@ -181,7 +181,7 @@ export function welcome(){
  const body='<div class="start-grid"><div><p class="eyebrow">01 · Dein Drucker</p><div id="intro-device"></div><p class="eyebrow">02 · Bedienung</p><div id="intro-modes">'+modeChoices(data.mode)+'</div></div>'+
  '<div><p class="eyebrow">03 · Darstellung</p><div id="intro-themes">'+themeChoices(data.theme)+'</div><div class="intro-help"><h3>Dein erster Druck</h3>'+
  [['folder-open','Modell öffnen','Ziehe eine Datei auf die Druckplatte oder probiere den Spiralbecher aus.'],['layers-3','Platte slicen','Wähle das passende Filament und ein Profil. Die Vorschau zeigt jede Schicht.'],['file-check-2','Druckdatei prüfen','Kontrolliere Düse, erste Schicht und Farbplätze. Speichere oder übertrage die Datei.']].map(([icon,title,text])=>'<div class="row">'+ic(icon,18)+'<div><b>'+title+'</b><p>'+text+'</p></div></div>').join('')+'</div></div></div>'
- const d=modal({title:'Willkommen bei Slicer',subtitle:'Richte deinen Arbeitsplatz ein. Alles lässt sich später ändern.',width:825,cls:'welcome',body,closable:!first,foot:'<span class="row muted small grow">'+ic('hard-drive',15)+'Lokal gespeichert · Kein Konto nötig</span>'+submitBtn(first?'Loslegen':'Übernehmen','arrow-right','primary icon-r'),submit:async()=>{
+ const d=modal({title:'Willkommen bei Kite Slicer',subtitle:'Richte deinen Arbeitsplatz ein. Alles lässt sich später ändern.',width:825,cls:'welcome',body,closable:!first,foot:'<span class="row muted small grow">'+ic('hard-drive',15)+'Lokal gespeichert · Kein Konto nötig</span>'+submitBtn(first?'Loslegen':'Übernehmen','arrow-right','primary icon-r'),submit:async()=>{
   if(await activatePrinter(data.id,data.preset,first)===false)return false
   Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode});S.mode=data.mode
   theme();repaint('all');await saveSoon(true)
@@ -283,27 +283,26 @@ export function material(num=1){
 }
 function syncColors(){
  const d=linkedDevice(),src=d?.status
- let slots=src?.slots?.filter(x=>!x.external&&x.slot<=S.meta.cap&&x.slot>0)
- if(!src?.online||!slots?.some(x=>x.loaded))throw Error('Kein belegter Mehrfarbplatz gemeldet.')
+ const slots=slotSnapshot(d,S.meta.cap)
+ if(!src?.online||!slots.some(x=>x.loaded))throw Error('Kein belegter Mehrfarbplatz gemeldet.')
+ const system=sourceLabel(d)
+ const serial=S.serial
  const info=slots.map(x=>{
-  let t=S.tools[x.slot-1]
-  const choices=S.meta.materials.filter(y=>y.type.toLocaleUpperCase()===x.type.toLocaleUpperCase())
+  const t=S.tools[x.slot-1]
+  const choices=x.loaded&&x.type&&validColor(x.color)?S.meta.materials.filter(y=>y.type.toLocaleUpperCase()===x.type.toLocaleUpperCase()):[]
   const best=choices.find(y=>shortMat(y.name)===shortMat(t?.material)||shortMat(y.name)===shortMat(x.name))||choices[0]
   return {...x,choices,best}
  })
- const body=info.map(x=>'<div class="row gap12 mb">'+chip(x.color,x.slot,'big')+'<div style="width:28%"><b>'+h(x.loaded?x.name:'Leer')+'</b><p class="small">'+(x.selected?'Aktiv':'Platz '+x.slot)+'</p></div><div class="grow">'+(x.choices.length?'<select name="slot'+x.slot+'">'+x.choices.map(y=>opt(y.name,shortMat(y.name),x.best.name)).join('')+'</select>':'<small>Belegung bleibt erhalten</small>')+'</div></div>').join('')+hint('Übernimmt Farben und passende Profile in das Projekt. Das Gerät und dein Spulenbestand bleiben unverändert.')
- modal({title:'CFS übernehmen',subtitle:d.name,icon:'refresh-cw',body,foot:confirmFoot(),submit:f=>{
-  edit('CFS übernehmen',()=>{
-   while(S.tools.length<Math.max(...info.map(x=>x.slot)))S.tools.push({color:'#adb6c2',material:S.meta.fil,overrides:{}})
-   for(let x of info)if(x.loaded&&x.choices.length){
-    const material=f.get('slot'+x.slot),t=S.tools[x.slot-1]
-    const keep=t.material===material
-     const link=binding(S.inventory,d.id,x.key)
-     const sp=link?.signature===signature(x)&&link.spool
-     S.tools[x.slot-1]={material,color:color(x.color,t.color),overrides:{...(keep?t.overrides:{}),...(sp?{density:sp.density,price:sp.price}:{})},spool:sp?.id||(keep&&t.color===x.color?t.spool:null)}
-   }
-   if(S.setup.matrix?.length!==S.tools.length**2)S.setup.matrix=growMatrix(S.setup.matrix,S.tools.map(t=>t.color),null,S.meta.flush)
-  },'settings')
+ const body=info.map(x=>{
+  const details=x.choices.length?'<select name="slot'+x.slot+'" aria-label="Materialprofil für Platz '+x.slot+'">'+opt('','Nicht ändern',x.best.name)+x.choices.map(y=>opt(y.name,shortMat(y.name),x.best.name)).join('')+'</select>':'<small>'+h(x.loaded?'Angaben oder Profil fehlen · unverändert':'Belegung bleibt unverändert')+'</small>'
+  return '<div class="row gap12 mb">'+chip(x.color,x.slot,'big')+'<div style="width:28%"><b class="clip">'+h(x.loaded?x.name||x.type||'Unbekannt':'Leer')+'</b><p class="small">'+(x.selected?'Aktiv':'Platz '+x.slot)+'</p></div><div class="grow">'+details+'</div></div>'
+ }).join('')+hint('Übernimmt Farben und passende Profile in das Projekt. Das Gerät und dein Spulenbestand bleiben unverändert. Prüfe danach die Spülmatrix.')
+ modal({title:system+' übernehmen',subtitle:d.name,icon:'refresh-cw',body,foot:confirmFoot(),submit:f=>{
+  if(serial!==S.serial||linkedDevice()!==d)throw Error('Projekt oder Drucker wurde gewechselt. Erneut öffnen und prüfen.')
+  const choices=Object.fromEntries(info.map(x=>[x.slot,f.get('slot'+x.slot)]))
+  const tools=pullSlots(d,S.inventory,S.meta,S.setup,slots,choices)
+  const matrix=growMatrix(S.setup.matrix,tools.map(t=>t.color),null,S.meta.flush)
+  edit(system+' übernehmen',()=>{S.setup.tools=tools;S.setup.matrix=matrix},'settings')
  }})
 }
 function towerDialog(){
@@ -313,25 +312,32 @@ function towerDialog(){
 }
 function preferences(){
  let c=clone(S.config)
- const body='<div id="options-theme">'+themeChoices(c.theme)+'</div><div class="grid2 mt20">'+field('Darstellungsgröße','<select name="density">'+Object.entries({compact:'Kompakt',normal:'Standard',large:'Groß'}).map(([v,k])=>opt(v,k,c.density||'normal')).join('')+'</select>')+field('Grafik','<select name="graphics">'+opt('auto','Normale Qualität',c.graphics)+opt('low','Leistung bevorzugen',c.graphics)+'</select>')+
+ let modified=false
+ const body='<div class="row mb"><span class="grow small">'+(c.systemTheme?'Farben wie im System':'Darstellung')+(c.nightSchedule?' · Nachtmodus nach Zeitplan':'')+'</span><button type="button" class="btn small" id="pref-workspace">'+ic('panels-top-left',15)+'Arbeitsplätze …</button></div><div id="options-theme">'+themeChoices(c.theme)+'</div><div class="grid2 mt20">'+field('Darstellungsgröße','<select name="density">'+Object.entries({compact:'Kompakt',normal:'Standard',large:'Groß'}).map(([v,k])=>opt(v,k,c.density||'normal')).join('')+'</select>')+field('Grafik','<select name="graphics">'+opt('auto','Normale Qualität',c.graphics)+opt('low','Leistung bevorzugen',c.graphics)+'</select>')+
  field('Akzentfarbe','<div class="row"><input type="color" value="'+color(c.accent||getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())+'" name="tint"><button type="button" class="btn small" id="default-accent">Standard</button></div>')+field('Bedienung','<select name="mode">'+Object.entries(modeLabels).map(([v,k])=>opt(v,k,c.mode)).join('')+'</select>')+'</div><hr><h3 class="mb">Druckplatte</h3><div class="grid2">'+field('Objektabstand',numberInput('spacing',c.spacing??6,1,100,.5,'mm','required'))+field('Überhang ab Senkrechter',numberInput('overhangAngle',c.overhangAngle??48,1,89,1,'°','required'))+
  [['snapBed','Nach Drehen aufsetzen'],['allowTurn','Anordnen mit Drehung'],['grid','Raster'],['thumbnails','Vorschaubilder im Export'],['packets','Druckpakete vorbereiten'],['volume','Bauvolumen anzeigen',false],['shadows','Schatten'],['motion','Ansicht animieren'],['autosave','Automatische Sicherung'],['hints','Schnellhilfen']].map(([key,label,yes=true])=>'<label class="toggle"><input type="checkbox" name="'+key+'" '+((c[key]??yes)?'checked':'')+'><span></span><b>'+label+'</b></label>').join('')+
-  '</div><hr><h3 class="mb">Lokale Daten</h3><div class="grid2 mb20">'+toggle('logJobs',c.logJobs!==false,'Druckverlauf erfassen')+toggle('printNotice',c.printNotice!==false,'Druckende anzeigen')+'</div><div class="row wrap">'+btn('backup','Sichern','download')+btn('restoreBackup','Einlesen','upload')+btn('welcome','Einführung','book-open')+btn('about','Über Slicer','info','ghost')+'</div><p class="small mt">Einstellungen, eigene Profile, Material und Verlauf bleiben auf diesem Computer. Eine Sicherung enthält keine API-Schlüssel. Ohne Druckverlauf pausiert auch die automatische Verbrauchserfassung.</p>'
- const d=modal({title:'Einstellungen',body,icon:'settings-2',foot:confirmFoot('Speichern'),width:620,submit:f=>{
+  '</div><hr><h3 class="mb">Lokale Daten</h3><div class="grid2 mb20">'+toggle('logJobs',c.logJobs!==false,'Druckverlauf erfassen')+toggle('printNotice',c.printNotice!==false,'Druckende anzeigen')+'</div><div class="row wrap">'+btn('backup','Sichern','download')+btn('restoreBackup','Einlesen','upload')+btn('welcome','Einführung','book-open')+btn('about','Über Kite Slicer','info','ghost')+'</div><p class="small mt">Einstellungen, eigene Profile, Material und Verlauf bleiben auf diesem Computer. Eine Sicherung enthält keine API-Schlüssel. Ohne Druckverlauf pausiert auch die automatische Verbrauchserfassung.</p>'
+ const d=modal({title:'Einstellungen',cls:'app-preferences',body,icon:'settings-2',foot:confirmFoot('Speichern'),width:620,submit:f=>{
   for(let k of ['snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets'])c[k]=f.has(k)
   if(c.logJobs!==S.config.logJobs)call('monitorReset')
   for(let k of ['density','graphics','mode'])c[k]=f.get(k)
   c.spacing=+f.get('spacing');c.overhangAngle=+f.get('overhangAngle')
-  Object.assign(S.config,c);S.mode=c.mode
+  for(const k of ['snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets','density','graphics','mode','spacing','overhangAngle','theme','accent','systemTheme','nightSchedule'])S.config[k]=c[k]
+  S.mode=c.mode
   theme();saveSoon();repaint('all')
  },onClose:()=>theme()})
  d.addEventListener('click',event=>{
   const id=event.target.closest('[data-theme-id]')?.dataset.themeId
   if(!id)return
-  c.theme=id;$('#options-theme',d).innerHTML=themeChoices(id);document.documentElement.dataset.theme=id
+  c.theme=id;c.systemTheme=false;c.nightSchedule=false;modified=true;$('#options-theme',d).innerHTML=themeChoices(id);document.documentElement.dataset.theme=id
  })
+ d.addEventListener('input',()=>{modified=true})
+ $('#pref-workspace',d).onclick=async()=>{
+  if(modified&&!await ask('Zu den Arbeitsplätzen wechseln?','Ungespeicherte Einstellungen verwerfen?','Verwerfen'))return
+  d.close();run('workspaces')
+ }
  $('[name=tint]',d).oninput=e=>c.accent=e.target.value
- $('#default-accent',d).onclick=()=>{c.accent=null;$('[name=tint]',d).value=({dark:'#52e0bc',light:'#087c67',night:'#e7ad73'})[c.theme]}
+ $('#default-accent',d).onclick=()=>{c.accent=null;modified=true;$('[name=tint]',d).value=({dark:'#52e0bc',light:'#087c67',night:'#e7ad73'})[c.theme]}
 }
 export function registerProfiles(){
  use({
@@ -351,7 +357,7 @@ export function registerProfiles(){
   },
   materialsMenu:(v,b)=>{
    const multi=S.meta.cap>1,status=linkedDevice()?.status
-   const html=menuItem('material','Material bearbeiten','pencil',S.slot)+menuItem('navigate','Spulen verwalten','spool','filaments')+menuItem('manageMaterials','Eigene Materialien','bookmark')+(multi?'<hr>'+menuItem('channels','Filamentplätze einrichten','palette')+menuItem('addMaterial','Platz hinzufügen','plus','','',S.tools.length>=S.meta.cap)+menuItem('reassign','Farben zuordnen','palette')+menuItem('syncColors','CFS übernehmen','refresh-cw','','',!status?.online||!status.slots?.length)+menuItem('flushDialog','Spülmatrix','grid-3x3','','',S.tools.length<2)+menuItem('towerDialog','Turmposition','move','','',S.tools.length<2):'')
+   const html=menuItem('material','Material bearbeiten','pencil',S.slot)+menuItem('navigate','Spulen verwalten','spool','filaments')+menuItem('manageMaterials','Eigene Materialien','bookmark')+(multi?'<hr>'+menuItem('channels','Filamentplätze einrichten','palette')+menuItem('addMaterial','Platz hinzufügen','plus','','',S.tools.length>=S.meta.cap)+menuItem('reassign','Farben zuordnen','palette')+menuItem('syncColors',sourceLabel(linkedDevice())+' übernehmen','refresh-cw','','',!status?.online||!status.slots?.length)+menuItem('flushDialog','Spülmatrix','grid-3x3','','',S.tools.length<2)+menuItem('towerDialog','Turmposition','move','','',S.tools.length<2):'')
    menu(b,html)
   },
   addMaterial:()=>{

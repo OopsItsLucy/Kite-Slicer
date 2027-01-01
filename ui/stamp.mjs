@@ -71,7 +71,7 @@ function frontPanel(){
 function optionsPanel({badge,hit,m,kind,width,baseSlot,inkSlot,revision}){
  const multi=S.tools.length>1,mode=multi?'inlay':'raise'
  return '<div class="label-editor">'+selector('kind',signs,kind)+
-  '<div class="mt" data-section="content">'+field('Inhalt','<textarea name="message" rows="2" maxlength="8500" spellcheck="false">'+(kind==='qr'?'Bauteil 01':badge?'WERKSTATT':'Slicer')+'</textarea>')+
+  '<div class="mt" data-section="content">'+field('Inhalt','<textarea name="message" rows="2" maxlength="8500" spellcheck="false">'+(kind==='qr'?'Bauteil 01':badge?'WERKSTATT':'Kite')+'</textarea>')+
   (badge&&!revision?'<div class="mt row">'+toggle('batch',false,'Eine Zeile pro Schild')+'<span class="grow"></span><button type="button" class="btn small" data-cmd="numbers">'+ic('list-ordered',15)+'Nummerieren</button></div>':'')+'</div>'+
   '<div data-section="text" class="mt">'+field('Schriftart','<div class="row gap6">'+list('font',fonts,'inter_semibold')+control('font','Eigene TTF- oder OTF-Datei öffnen','folder-open')+'</div>')+'</div>'+
   '<div data-section="qr" class="mt">'+field('Fehlerkorrektur',list('level',{L:'L · niedrig',M:'M · mittel',Q:'Q · hoch',H:'H · sehr hoch'},'M'))+

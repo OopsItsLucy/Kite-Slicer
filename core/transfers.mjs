@@ -8,7 +8,7 @@ const color=s=>/^#[0-9a-f]{6}$/i.test(s)?s.toUpperCase():null
 const round=n=>Math.round(n*1e5)/1e5
 export const lookupTransfer=(inv,j)=>j?.plan?inv.plans?.find(p=>p.id===j.plan&&p.device===j.device):null
 const useLink=(inv,d,slot)=>{
- const s=d.status,box=d.type==='creality'&&(s?.cfs||s?.slots?.some(x=>x.loaded))
+ const s=d.status,box=d.type==='elegoo'?!!s?.canvas:d.type==='creality'&&(s?.cfs||s?.slots?.some(x=>x.loaded))
  const channel=box?s?.slots?.find(t=>t.slot===slot&&t.loaded&&!t.external):{key:'direct',slot:0}
  const link=channel&&binding(inv,d.id,channel.key)
  if(!link||link.signature!==signature(channel))return null

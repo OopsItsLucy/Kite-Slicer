@@ -4,6 +4,8 @@ const {validate,options}=require('./options.mjs')
 const {normalizeMachine}=require('./machine.mjs')
 const {projectOptions,processInput}=require('./interchange.mjs')
 const {MAX_PLATES,MAX_PARTS,MAX_TRIANGLES,MANIFEST,cleanName,gridOrigin,projectBed,processProfile,exchangeSetup,readTower,plateEvents}=require('./plate-exchange.mjs')
+const {earFields}=require('./ears-record.mjs')
+const {applyEars,writeEars}=require('./ears-native.mjs')
 const {thermalSteps}=require('./temperature.mjs')
 const {attachProjectPictures}=require('./print-packet.cjs')
 const esc=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
@@ -96,7 +98,7 @@ function appendPlate(doc,sheet,index){
     // Facet masks live on the actual emitted triangles. Duplicating them by
     // input index would misalign them after removing degenerate faces.
     const records=geometryOnly?[]:m.ranges?.map(r=>({from:r.from,to:r.to,settings:validate(r.settings,e,n,'range')}))
-    partsMeta.push({id:pid,assembly,slot,grouped:!!m.group,...(geometryOnly?{}:{settings:validate(m.settings,e,n,'object'),volumeSettings,ranges:records})})
+    partsMeta.push({id:pid,assembly,slot,grouped:!!m.group,...(geometryOnly?{}:{settings:validate(m.settings,e,n,'object'),volumeSettings,ranges:records,...earFields(m)})})
    }
   }
   if(!geometryOnly&&low>.002)throw Error('Objekt schwebt über dem Druckbett · '+main.name)
@@ -104,6 +106,7 @@ function appendPlate(doc,sheet,index){
   groups.push('<object id="'+id+'" type="model"'+(exporting?' name="'+esc(main.name)+'"':'')+'><components>'+components.join('')+'</components></object>')
   items.push('<item objectid="'+id+'" transform="1 0 0 0 1 0 0 0 1 '+origin[0]+' '+origin[1]+' 0" printable="1"/>')
   const overrides=geometryOnly?{}:{...sheet.objectOverrides,...validate(main.settings,e,n,'object')}
+  if(!geometryOnly)applyEars(doc,parts,idx,overrides,ctx)
   objects.push('<object id="'+id+'">'+tag('name',main.name)+tag('extruder',main.slot||1)+settings(overrides)+tags.join('')+'</object>')
   instances.push('<model_instance>'+tag('object_id',id)+tag('instance_id','0')+tag('identify_id',id)+'</model_instance>')
   if(!geometryOnly&&main.ranges?.length){
@@ -205,6 +208,7 @@ function buildProject(sheets,current,base,exporting,geometryOnly=false){
  'Metadata/project_settings.config':zip.strToU8(JSON.stringify(configData))
  }
  if(doc.ranges.length)files['Metadata/layer_config_ranges.xml']=xml('<objects>'+doc.ranges.join('')+'</objects>')
+ writeEars(doc,files)
  if(doc.heights.length)files['Metadata/layer_heights_profile.txt']=zip.strToU8(doc.heights.join('\n')+'\n')
  if(doc.events.length)files['Metadata/custom_gcode_per_layer.xml']=xml('<custom_gcodes_per_layer>'+doc.events.join('')+'</custom_gcodes_per_layer>')
  if(exporting){

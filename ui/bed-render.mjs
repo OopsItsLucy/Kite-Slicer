@@ -33,7 +33,7 @@ export function footprint(e,r=4){
  shape.closePath();return shape
 }
 function bedTexture(e,multi){
- const light=S.config.theme==='light',night=S.config.theme==='night'
+ const light=(S.uiTheme||S.config.theme)==='light',night=(S.uiTheme||S.config.theme)==='night'
  const canvas=document.createElement('canvas'),max=Math.max(e.W,e.D)
  const scale=clamp(2450/max,1,18)
  canvas.width=Math.round(e.W*scale);canvas.height=Math.round(e.D*scale)
@@ -105,7 +105,7 @@ export function makeBed(e,multi){
  const g=new T.Group(),max=Math.max(e.W,e.D),thickness=max*.018
  const shape=footprint(e,Math.min(e.W,e.D)*.023)
  const body=new T.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:true,bevelSize:max*.0028,bevelThickness:max*.0028,bevelSegments:3,curveSegments:12})
- const frame=new T.Mesh(body,new T.MeshStandardMaterial({color:S.config.theme==='light'?0x8996a9:0x242b34,metalness:.3,roughness:.65}))
+ const frame=new T.Mesh(body,new T.MeshStandardMaterial({color:(S.uiTheme||S.config.theme)==='light'?0x8996a9:0x242b34,metalness:.3,roughness:.65}))
  frame.position.z=-thickness-max*.0028-.13
  g.add(frame)
  const top=new T.ShapeGeometry(shape,14)
@@ -113,11 +113,11 @@ export function makeBed(e,multi){
  for(let i=0;i<position.count;i++)uv.setXY(i,(position.getX(i)-e.minX)/e.W,(position.getY(i)-e.minY)/e.D)
  const bed=new T.Mesh(top,new T.MeshBasicMaterial({map:bedTexture(e,multi),side:T.DoubleSide,toneMapped:false}))
  bed.position.z=-.064;g.add(bed)
- const shadow=new T.Mesh(top.clone(),new T.ShadowMaterial({opacity:S.config.theme==='light'?.19:.33,transparent:true,depthWrite:false}))
+ const shadow=new T.Mesh(top.clone(),new T.ShadowMaterial({opacity:(S.uiTheme||S.config.theme)==='light'?.19:.33,transparent:true,depthWrite:false}))
  shadow.position.z=-.04;shadow.receiveShadow=true;shadow.renderOrder=1;g.add(shadow)
  const outline=shape.getPoints(12),outer=[]
  for(let i=0;i<outline.length-1;i++)outer.push(outline[i].x,outline[i].y,-.03,outline[i+1].x,outline[i+1].y,-.03)
- const border=lineSegments(outer,S.config.theme==='light'?'#627488':'#afc4db',.59)
+ const border=lineSegments(outer,(S.uiTheme||S.config.theme)==='light'?'#627488':'#afc4db',.59)
  g.add(border)
  if((e.rectangle||e.circle&&e.cx===0&&e.cy===0)&&S.config.axes!==false){
   const origin=new T.Vector3(clamp(0,e.minX,e.maxX),clamp(0,e.minY,e.maxY),.4),len=max*.065
@@ -154,7 +154,7 @@ export function drawCube(canvas,camera){
  const faces=[
   [0,1,'R','right'],[0,-1,'L','left'],[1,1,'Hinten','back'],[1,-1,'Vorn','front'],[2,1,'Oben','top'],[2,-1,'Unten','bottom']
  ]
- const scheme=S.config.theme==='light'?['#c2cfdb','#f2f6fa','#8091a6','#334256']:['#313b49','#475566','#899bb1','#ecf2fa']
+ const scheme=(S.uiTheme||S.config.theme)==='light'?['#c2cfdb','#f2f6fa','#8091a6','#334256']:['#313b49','#475566','#899bb1','#ecf2fa']
  const regions=[]
  ctx.clearRect(0,0,w,w);ctx.lineJoin='round'
  for(let [axis,sign,name,view] of faces){

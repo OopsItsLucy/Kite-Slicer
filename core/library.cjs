@@ -9,7 +9,7 @@ const allowed = new Set([
   'list', 'entry', 'preview', 'read', 'capture', 'edit', 'restore', 'prune',
   'trash', 'recover', 'purge', 'usage', 'verify', 'export', 'inspect', 'import', 'cancelImport',
 ])
-const filters = [{ name: 'Slicer-Bibliothek', extensions: ['slicerlib'] }]
+const filters = [{ name: 'Kite-Bibliothek', extensions: ['slicerlib'] }]
 
 class Library {
   constructor(home) {

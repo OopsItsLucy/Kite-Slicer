@@ -2,6 +2,7 @@
 // one coordinate system. Orca and Bambu place beds on a grid in this space.
 // Keep the exact translation in the editable manifest as well, so reading our
 // own files never depends on which printer happens to be selected.
+import {earFields} from './ears-record.mjs'
 import {readSetup,readToolEvents,safeFields} from './archive.mjs'
 import {options} from './options.mjs'
 
@@ -105,7 +106,7 @@ export function readStudio(raw,warnings){
    if(p.id!==index+1||!origin||!Array.isArray(p.parts)||!p.parts.length)throw Error()
    for(let m of p.parts){
     if(!Number.isSafeInteger(m?.id)||m.id<=0||!Number.isSafeInteger(m.assembly)||m.assembly<=0||parts.has(String(m.id))||parts.size>=MAX_PARTS)throw Error()
-    parts.set(String(m.id),{assembly:String(m.assembly),plate:index,slot:m.slot,grouped:!!m.grouped,settings:geometryOnly?{}:processValues(m.settings),volumeSettings:geometryOnly?{}:processValues(m.volumeSettings),ranges:!geometryOnly&&Array.isArray(m.ranges)?m.ranges.slice(0,512).map(r=>({from:r.from,to:r.to,settings:processValues(r.settings)})):[]})
+    parts.set(String(m.id),{...(!geometryOnly?earFields(m):{}),assembly:String(m.assembly),plate:index,slot:m.slot,grouped:!!m.grouped,settings:geometryOnly?{}:processValues(m.settings),volumeSettings:geometryOnly?{}:processValues(m.volumeSettings),ranges:!geometryOnly&&Array.isArray(m.ranges)?m.ranges.slice(0,512).map(r=>({from:r.from,to:r.to,settings:processValues(r.settings)})):[]})
    }
    if(geometryOnly)return {name:cleanName(p.name),origin,events:[],tower:null,processProfile:null}
    return {name:cleanName(p.name),events:plateEvents(p.events,warnings),tower:readTower(p.tower),origin,processProfile:processProfile(p.processProfile)}

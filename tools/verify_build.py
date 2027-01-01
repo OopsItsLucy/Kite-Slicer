@@ -32,7 +32,9 @@ def apple_cpus(head):
 
 def check_app(read, exists, expect_private):
     data = json.loads(read("distribution.json"))
-    require(data["version"] == json.loads(read("package.json"))["version"], "Version mismatch")
+    pkg = json.loads(read("package.json"))
+    require(data["version"] == pkg["version"], "Version mismatch")
+    require(pkg["productName"] == "Kite Slicer" and pkg["name"] == "kite-slicer", "Package identity mismatch")
     for item in ("app.js", "desktop.cjs", "preload.cjs", "core/engine-worker.cjs", "ui/base.mjs",
                  "lib/three.js", "index.html", "style.css", "assets/icons.svg", "assets/icon.png",
                  "compatibility.json", "LICENSE"):
@@ -48,7 +50,7 @@ def check_app(read, exists, expect_private):
     profiles = json.loads(gzip.decompress(read("profiles.gz")))
     require(profiles.get("version") == 2 and "Creality" in profiles.get("cp", {}) and
             "BBL" in profiles.get("orca", {}), "Profiles missing")
-    print("Slicer", data["version"], data["platform"], "private" if expect_private else "generic",
+    print("Kite Slicer", data["version"], data["platform"], "private" if expect_private else "generic",
           len(images), "printer images", flush=True)
     return data
 
@@ -59,7 +61,7 @@ def check_windows(root, private):
     require(not (app / "local").exists() or private, "Unexpected local directory")
     data = check_app(lambda name: (app / name).read_bytes(), lambda name: (app / name).is_file(), private)
     require(data["platform"] == "win-x64", "Incorrect platform metadata")
-    for binary in (root / "Slicer.exe", app / "runtime/cp/CrealityPrint.exe",
+    for binary in (root / "Kite Slicer.exe", app / "runtime/cp/CrealityPrint.exe",
                    app / "runtime/cp/CrealityPrint_Slicer.dll", app / "runtime/orca/orca-slicer.exe"):
         with binary.open("rb") as stream:
             head = stream.read(1024)
@@ -73,8 +75,8 @@ def check_mac(file, private):
         all_names = z.namelist()
         canon = {unicodedata.normalize("NFC", k): k for k in all_names}
         require(len(all_names) == len(canon), "Duplicate ZIP entries")
-        require(all(n.startswith("Slicer.app/") and ".." not in n.split("/") for n in all_names), "Unexpected ZIP entry")
-        root = "Slicer.app/Contents/"
+        require(all(n.startswith("Kite Slicer.app/") and ".." not in n.split("/") for n in all_names), "Unexpected ZIP entry")
+        root = "Kite Slicer.app/Contents/"
         base = root + "Resources/app/"
         require(private or not any(k.startswith(base + "local/") for k in all_names), "Unexpected local configuration")
         data = check_app(lambda s: z.read(base+s), lambda name: base+name in canon, private)
@@ -104,7 +106,8 @@ def check_mac(file, private):
             with z.open(executable) as binary:
                 require(cpu in apple_cpus(binary.read(1024)), "Architecture mismatch " + executable)
             if location == root:
-                require(info["CFBundleName"] == "Slicer" and info["CFBundleExecutable"] == "Slicer",
+                require(info["CFBundleIdentifier"] == "org.kiteslicer.desktop", "Incorrect bundle identifier")
+                require(info["CFBundleName"] == "Kite Slicer" and info["CFBundleExecutable"] == "Kite Slicer",
                         "Unbranded application")
                 continue
             resources = plistlib.loads(z.read(location + "_CodeSignature/CodeResources"))["files2"]

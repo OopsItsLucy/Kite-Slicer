@@ -55,11 +55,12 @@ function details(f,d,loading,error){
  (error?hint(error,'info'):'')+
  '<div class="df-live">'+liveComparison(f,d)+'</div>'+
  (jobs.length?'<section><h3>Gleicher Name im Verlauf</h3>'+jobs.slice(0,6).map(j=>'<button type="button" data-job="'+h(j.id)+'" class="line df-job"><span>'+h(date(j.start,true))+'</span><span>'+h(jobStates[j.state]||'Offen')+'</span>'+ic('arrow-up-right',14)+'</button>').join('')+'</section>':'')+
- '<p class="small">'+(f.read?'Aus dem G-Code ergänzt. Werte können vom Drucker abweichen.':f.tooLarge?'Größer als 150 MiB. Es sind nur Dateiangaben verfügbar.':!f.canOpen?'Für dieses Format ist keine direkte Vorschau verfügbar.':'Zeit und Bedarf sind Schätzungen. Angaben zum Speicher stammen vom Gerät.')+'</p></div>'
+ '<p class="small">'+(f.read?'Aus dem G-Code ergänzt. Werte können vom Drucker abweichen.':f.tooLarge?'Größer als 150 MiB. Es sind nur Dateiangaben verfügbar.':['duet','dsf'].includes(d.type)?'Duet zeigt die Dateiliste im Ordner 0:/gcodes. Zum Öffnen die lokale Datei verwenden.':!f.canOpen?'Für dieses Format ist keine direkte Vorschau verfügbar.':'Zeit und Bedarf sind Schätzungen. Angaben zum Speicher stammen vom Gerät.')+'</p></div>'
 }
 export function deviceShelf(id){
  const dev=S.devices.find(x=>x.id===id)||S.currentDevice
  if(!dev){call('navigate','devices');toast('Zuerst einen lokalen Drucker verbinden.');return}
+ if(dev.type==='storage'||dev.type==='elegoo'){toast(dev.type==='storage'?'Die Kopierbelege findest du unter Drucker.':'Dateien am Centauri Carbon aufrufen.');return}
  let timeRead=''
  let list=[],byId=new Map(),tree=[],selected='',page=0,stopped=false,pending=false,loadError='',busy='',loaded=false,truncated=false
  let watch,views=[],active=0,observer,past='',cached=null
@@ -67,13 +68,14 @@ export function deviceShelf(id){
  const available=()=>S.devices.find(x=>x.id===dev.id)||{...dev,status:{online:false}}
  const fetchItem=(op,token)=>api.deviceFiles({id:dev.id,op,token})
  const select=(key,label,values)=>'<select aria-label="'+h(label)+'" name="'+h(key)+'">'+values.map(x=>opt(...x)).join('')+'</select>'
- const toolbar='<div class="df-toolbar"><label class="df-search">'+ic('search',16)+'<input type="search" name="query" placeholder="Datei, Ordner oder Material suchen" aria-label="Druckdateien durchsuchen" autofocus></label>'+
- select('filter','Dateien filtern',[['all','Alle Dateien'],['multi','Mehrfarbig'],['single','Einfarbig'],['linked','Mit Verlauf'],['match','Ähnliche CFS-Farben'],['3mf','3MF-Dateien'],['code','G-Code']])+
- select('sort','Dateien sortieren',[['time','Neueste zuerst'],['name','Name A–Z'],['size','Größte zuerst'],['short','Kürzeste Druckzeit'],['long','Längste Druckzeit'],['mm','Höchster Bedarf']])+
+ const listOnly=['duet','dsf'].includes(dev.type)
+ const toolbar='<div class="df-toolbar"><label class="df-search">'+ic('search',16)+'<input type="search" name="query" placeholder="'+(listOnly?'Dateinamen suchen':'Datei, Ordner oder Material suchen')+'" aria-label="Druckdateien durchsuchen" autofocus></label>'+
+ select('filter','Dateien filtern',listOnly?[['all','Alle Dateien'],['linked','Mit Verlauf']]:[['all','Alle Dateien'],['multi','Mehrfarbig'],['single','Einfarbig'],['linked','Mit Verlauf'],['match','Ähnliche CFS-Farben'],['3mf','3MF-Dateien'],['code','G-Code']])+
+ select('sort','Dateien sortieren',[['time','Neueste zuerst'],['name','Name A–Z'],['size','Größte zuerst'],...listOnly?[]:[['short','Kürzeste Druckzeit'],['long','Längste Druckzeit'],['mm','Höchster Bedarf']]])+
  element('','refresh-cw','refresh','',false,'Neu vom Drucker laden')+'</div>'
  const body='<div class="df-grid"><div class="df-left">'+toolbar+'<div class="df-summary"></div><div class="df-list" role="listbox" aria-label="Dateien auf dem Drucker"></div><div class="df-bottom"></div></div>'+
  '<aside class="df-side"><div class="df-detail"></div><div class="df-actions"></div></aside></div>'
- const dialog=modal({title:'Druckerspeicher',subtitle:dev.name+' · Nur lesen',width:1140,icon:'hard-drive',body,cls:'shelf-dialog',onClose:()=>{
+ const dialog=modal({title:'Druckerspeicher',subtitle:dev.name+(listOnly?' · 0:/gcodes · Dateiliste':' · Nur lesen'),width:1140,icon:'hard-drive',body,cls:'shelf-dialog',onClose:()=>{
   stopped=true;clearInterval(watch);observer?.disconnect();images.clear();views=[];cached=null
  }})
  const root=$('.df-list',dialog),side=$('.df-detail',dialog),actions=$('.df-actions',dialog),bar=$('.df-summary',dialog),bottom=$('.df-bottom',dialog)

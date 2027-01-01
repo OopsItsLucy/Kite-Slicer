@@ -2,6 +2,8 @@
 
 Unter **Filament** findest du zwei Ansichten. **Bestand** zeigt einzelne Spulen und ihre Buchungen. **Materialplan** prüft, welche davon für deine Drucke reichen und wann du voraussichtlich nachkaufen musst. Die Planung läuft lokal. Sie kann weder eine Bestellung auslösen noch Material abbuchen oder einen Druck starten.
 
+Im [Materialbuch](MATERIALBUCH.md) kannst du mehrere Rollen gemeinsam anlegen und Sorten, Chargen und Luftfeuchte dokumentieren.
+
 ## Die erste Spule
 
 1. Öffne **Bestand → Spule hinzufügen**. Gib Name, Material, Farbe und **Rest ohne Spule** an. Eine Rolle mit 1.000 g Nenngewicht darf beim Erfassen schon angebrochen sein.

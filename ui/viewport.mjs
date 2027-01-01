@@ -241,7 +241,7 @@ export class Stage{
  }
  sync(force=false){
   const e=bed()
-  const key=[e.id,e.W,e.H,e.D,e.minX,e.minY,e.circle,e.keepOut?.flat(),S.setup.preset,S.tools.length,S.config.theme,S.config.bedLabel,S.config.volume,S.config.grid,S.config.zones,S.config.axes,S.config.shadows,S.config.graphics].join('~')
+  const key=[e.id,e.W,e.H,e.D,e.minX,e.minY,e.circle,e.keepOut?.flat(),S.setup.preset,S.tools.length,(S.uiTheme||S.config.theme),S.config.bedLabel,S.config.volume,S.config.grid,S.config.zones,S.config.axes,S.config.shadows,S.config.graphics].join('~')
   if(force||this.bedKey!==key){this.redrawBed();this.bedKey=key}
   const keep=new Set(S.models.map(m=>m.id))
   for(let [id,mesh] of this.meshes){
@@ -327,7 +327,7 @@ export class Stage{
   if(this.out){dispose(this.out);this.out=null}
   let models=S.chosen.filter(x=>!x.hidden)
   if(!models.length||S.tool==='paint'||S.tool==='measure'||S.view!=='prepare')return
-  const b=combined(models),color=S.config.theme==='light'?'#087968':'#aeffea'
+  const b=combined(models),color=(S.uiTheme||S.config.theme)==='light'?'#087968':'#aeffea'
   this.out=bboxCorners(b,color);this.inspector.add(this.out)
  }
  startTransform(){

@@ -41,7 +41,7 @@ function seekHead(info,tracks,cues){
 export function webm(frames,width,height,fps){
  if(![width,height,fps].every(Number.isInteger)||width<2||height<2||width>1920||height>1920||fps<1||fps>60||!frames?.[0]?.key||frames.length>3600)throw Error('Einstellungen oder Videobilder prüfen.')
  const header=element(0x1a45dfa3,uint(0x4286,1),uint(0x42f7,1),uint(0x42f2,4),uint(0x42f3,8),element(0x4282,string('webm')),uint(0x4287,2),uint(0x4285,2))
- const name=string('Slicer')
+ const name=string('Kite Slicer')
  const info=element(ids.info,uint(0x2ad7b1,1000000),element(0x4489,double(frames.length*1000/fps)),element(0x4d80,name),element(0x5741,name))
  const tracks=element(ids.tracks,element(0xae,uint(0xd7,1),uint(0x73c5,1),uint(0x83,1),uint(0x9c,0),uint(0x23e383,Math.round(1e9/fps)),element(0x86,string('V_VP8')),element(0xe0,uint(0xb0,width),uint(0xba,height))))
  const groups=[]

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {S,api,clamp,clone,uid,call,emit,on,saveSoon,toast,color,cleanName} from './base.mjs'
+import {earPlateIssue} from '../core/ears-audit.mjs'
 import {extent} from '../core/inspect.mjs'
 import {customBed,bedCheck,box,rect,corners,planBed,towerPosition,towerSize} from '../core/bed.mjs'
 import {effective,normalizePreset} from '../core/options.mjs'
@@ -153,7 +154,7 @@ export function job(plate=S.plate){
  const tools=S.tools.map(t=>({color:t.color,material:t.material,overrides:clone(t.overrides||{})}))
  const models=plate.models.filter(m=>m.printable).map(m=>{
   const {slot,name,role,paint,settings,volumeSettings,group,ranges,heights}=m
-  return {name,slot,role,group,points:world(m),paint,settings,volumeSettings,ranges,heights}
+  return {name,slot,role,group,points:world(m),paint,settings,volumeSettings,ranges,heights,...(m.ears?{ears:m.ears}:{})}
  })
  const {process,settings}=activeProcess(plate)
  const j={id:S.setup.id,process,bed:S.setup.bed,tools,matrix:S.setup.matrix||undefined,tower:tower(plate),autoTower:!plate.tower,machine:S.setup.machine,settings,models,events:plate.events}
@@ -395,6 +396,10 @@ export function checkPlate(plate=S.plate){
  if(e.v==='Custom')warn('Eigene Maschine · Firmware, Nullpunkt und Startsequenz am Gerät abgleichen.')
  if(e.keepOut?.length)warn('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')
  const active=process(plate)
+ if(models.some(m=>m.ears)){
+  const issue=earPlateIssue(sets,active,e,S.tools.length,world,hasTower(plate)?towerRect(plate):null)
+  if(issue)warn(issue,'block')
+ }
  if(active.make_overhang_printable==='1')warn('Geometrie kann sich an Überhängen ändern.')
  if(e.tandem){
   const t=S.tools[0],issue=mateIssue(t,S.meta.materials.find(m=>m.name===t.material),S.inventory.spools||[],S.setup.machine?.feed)

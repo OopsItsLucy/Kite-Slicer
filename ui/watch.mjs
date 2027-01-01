@@ -281,7 +281,7 @@ function timeLapse(id){
   '<div class="grid2 mt20">'+field('Auslöser',mode)+field('Intervall',numberInput('interval',Math.max(delay,15),delay,600,1,'s','required'))+'</div>'+
   '<div class="grid2 mt">'+field('Auflösung','<select name="size">'+[...new Set([720,1280,1920].map(n=>Math.min(n,Math.max(f.img.naturalWidth,f.img.naturalHeight))))].map(n=>{const size=outputSize(f.img,n);return opt(n,size.width+' × '+size.height+' px',Math.min(1280,Math.max(f.img.naturalWidth,f.img.naturalHeight)))}).join('')+'</select>')+
   '<div class="film-estimate"></div></div>'+
-  '<div class="mt20">'+hint('Speichert Bilder dieser Druckerkamera nur auf diesem Computer. Lass Slicer geöffnet. Die Aufnahme endet spätestens nach 1.800 Bildern, 400 MB oder bei längerer Unterbrechung. Kein Ton.','shield-check')+'</div>'+
+  '<div class="mt20">'+hint('Speichert Bilder dieser Druckerkamera nur auf diesem Computer. Lass Kite Slicer geöffnet. Die Aufnahme endet spätestens nach 1.800 Bildern, 400 MB oder bei längerer Unterbrechung. Kein Ton.','shield-check')+'</div>'+
   '<div class="mt">'+toggle('pin',true,'Kamera in anderen Bereichen anheften')+'</div>'
  const form=modal({title:'Zeitraffer aufnehmen',subtitle:d.name+' · '+(d.cameraMode==='snap'?'Kamerabild alle '+d.cameraRate+' s':'Live-Kamera'),icon:'timer',width:614,body,foot:confirmFoot('Aufnahme starten','circle-dot'),submit:async values=>{
   if(record||device(d.id)!==d||!available(d)||feeds.get(d.id)!==f)throw Error('Verbindung hat sich geändert. Kamera erneut öffnen.')

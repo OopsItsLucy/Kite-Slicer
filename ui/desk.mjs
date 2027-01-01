@@ -4,7 +4,7 @@ const desk=window.desk
 const labels={idle:'Bereit',paused:'Pausiert',printing:'Druckt',failed:'Fehler',cancelled:'Abgebrochen',finished:'Fertig',busy:'Beschäftigt',attention:'Bitte prüfen'}
 const button=(op,icon,label,cls='')=>'<button class="ib tiny '+cls+'" type="button" data-op="'+op+'" aria-label="'+label+'" title="'+label+'">'+ic(icon,17)+'</button>'
 const close=()=>button('close','x','Schließen')
-const open=()=>button('open','external-link','Gerät in Slicer öffnen')
+const open=()=>button('open','external-link','Gerät in Kite Slicer öffnen')
 const refresh=(el,html)=>{if(el.cache!==html){el.innerHTML=html;el.cache=html}}
 const temp=v=>v==null?'–':fmt(v,0)+' °C'
 let selected='',ready=false,last,previous,photo,lastPhoto=0
@@ -33,7 +33,7 @@ function draw(v){
  refresh(pick,v.devices.map(d=>opt(d.id,d.name)).join(''))
  pick.disabled=v.devices.length<2;pick.value=v.id
  const state=$('#state')
- state.textContent=d.storage?'Datenträger':!d.online?'Offline':d.attention?'Bitte prüfen':labels[d.state]||'Verbunden'
+ state.textContent=d.storage?'Datenträger':!d.online?'Offline':d.attention?'Bitte prüfen':d.phase||labels[d.state]||'Verbunden'
  state.className='clip '+(d.online?d.attention||['paused','failed','cancelled'].includes(d.state)?'warn':'accent':'muted')
  const percent=d.online&&(d.active||d.state==='finished')&&d.percent!=null?clamp(d.percent,0,100):null
  $('#progress strong').textContent=percent!=null?fmt(percent,1)+' %':'–'

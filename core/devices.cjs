@@ -2,6 +2,10 @@
 // Network adapters expose typed observations. Only explicit, confirmed commands can change a device.
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
+const {isDuet}=require('./duet-profile.mjs')
+const {DuetLan}=require('./duet-lan.cjs')
+const {ElegooLan}=require('./elegoo-lan.cjs')
+const {carbonProfile}=require('./elegoo-lan-profile.mjs')
 const {fetchPrusa,uploadPrusa,queryPrusa,prusaAction,forget}=require('./prusalink.cjs')
 const {deviceFiles,kRows,limitedBytes}=require('./device-files.cjs')
 const {readJSON,writeJSON}=require('./storage.cjs')
@@ -34,14 +38,19 @@ function deviceConfig(item,prior={}){
    cameraMode:item.cameraMode==='snap'?'snap':'stream',enabled:!!cameraPath&&item.enabled!==false}
  }
  if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
- if(!['creality','moonraker','octoprint','prusalink'].includes(type))throw Error('Unbekannter Gerätetyp.')
+ if(!['creality','moonraker','octoprint','prusalink','elegoo','duet','dsf'].includes(type))throw Error('Unbekannter Gerätetyp.')
+ if(type==='elegoo'&&(!carbonProfile(item.profile)||item.variant||item.hardware||port(item.port,80)!==80))
+  throw Error('Für Elegoo LAN ein unverändertes Centauri-Carbon-Profil der ersten Generation und Port 80 verwenden.')
+ if(isDuet(type)&&(!item.profile||item.variant||item.hardware))throw Error('Eine unveränderte RepRapFirmware-Vorlage auswählen.')
  const auth=type==='prusalink'?item.auth==='key'?'key':'digest':''
  const user=auth==='digest'?clean(item.user||'maker',80):''
  if(auth==='digest'&&(!user||user.includes(':')))throw Error('PrusaLink-Benutzername prüfen.')
- const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':type==='prusalink'?'':'/webcam/?action=stream'):clean(item.cameraPath,260)
+ const rawCamera=item.cameraPath==null?(type==='creality'?'/?action=stream':['prusalink','elegoo','duet','dsf'].includes(type)?'':'/webcam/?action=stream'):clean(item.cameraPath,260)
  if(rawCamera&&(!/^\/(?!\/)/.test(rawCamera)||/[\s\\#]|(?:^|\/)\.\./.test(rawCamera)))throw Error('Kamerapfad muss mit einem einfachen Schrägstrich beginnen.')
+ const cameraIp=isDuet(type)&&rawCamera?clean(item.cameraIp,45):''
+ if(isDuet(type)&&rawCamera&&!local(cameraIp))throw Error('Die private IPv4-Adresse der separaten Kamera eingeben.')
  const cameraPort=port(item.cameraPort,type==='creality'?8080:80)
- return {id:prior.id||randomUUID(),type,ip,auth,user,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),cameraPort,cameraPath:rawCamera,cameraMode:item.cameraMode==='snap'?'snap':'stream',cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,secret:ip===prior.ip&&type===prior.type&&user===(prior.user||'')&&auth===(prior.auth||'')&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
+ return {id:prior.id||randomUUID(),type,ip,auth,user,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),...(isDuet(type)?{cameraIp}:{}),cameraPort,cameraPath:rawCamera,cameraMode:item.cameraMode==='snap'?'snap':'stream',cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,secret:type!=='elegoo'&&ip===prior.ip&&type===prior.type&&user===(prior.user||'')&&auth===(prior.auth||'')&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
 }
 function display(d){const {secret,...data}=d;return {...data,hasKey:!!secret}}
 function boxes(info){
@@ -248,7 +257,7 @@ class HttpDevice{
 }
 
 function uploadName(name){
- const base=clean(name,58).replace(/\.gcode$/i,'').normalize('NFD').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[.-]+|[.-]+$/g,'').slice(0,40)||'Platte'
+ const base=clean(name,58).replace(/\.gcode$/i,'').normalize('NFD').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[.-]+|[.-]+$/g,'').replace(/\.{2,}/g,'-').slice(0,40)||'Platte'
  return base+'-'+randomUUID().slice(0,8)+'.gcode'
 }
 async function upload(item,key,name,code){
@@ -279,7 +288,7 @@ class DeviceHub{
  start(d){
   if(!d.enabled||d.type==='storage')return
   const send=status=>this.notify({id:d.id,status})
-  const link=d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
+  const link=isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
   this.links.set(d.id,link)
  }
  key(d){
@@ -304,11 +313,11 @@ class DeviceHub{
   const d=deviceConfig(value,prior)
   if(d.type==='storage'&&this.data.some(x=>x.id!==d.id&&x.type==='storage'&&x.name.toLowerCase()===d.name.toLowerCase()))throw Error('Dieser Name ist bereits vergeben. Wähle einen eindeutigen Druckernamen.')
   if(d.type!=='storage'&&this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
-  if(value.clearKey||d.type==='creality'||d.type==='storage')delete d.secret
+  if(value.clearKey||['creality','storage','elegoo'].includes(d.type))delete d.secret
   else if(value.apiKey){
    if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
    if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('Zugangsdaten prüfen.')
-   d.secret=this.secrets.encryptString(d.auth==='digest'?value.apiKey:value.apiKey.trim()).toString('base64')
+   d.secret=this.secrets.encryptString(d.auth==='digest'||isDuet(d.type)?value.apiKey:value.apiKey.trim()).toString('base64')
   }
   if(prior){
    this.links.get(d.id)?.close();this.links.delete(d.id)
@@ -321,9 +330,11 @@ class DeviceHub{
   this.links.get(id)?.close();this.links.delete(id);this.data=this.data.filter(d=>d.id!==id)
   this.persist();return this.list()
  }
- history(id){return this.link(id).history()}
+ history(id){const link=this.link(id);if(!link.history)throw Error('Der Drucker stellt keinen Verlauf zum Abrufen bereit.');return link.history()}
  files(args){
   const link=this.link(args.id),config=link.config
+  if(isDuet(config.type))return link.files(args)
+  if(config.type==='elegoo')throw Error('Den Dateispeicher am Centauri Carbon aufrufen.')
   const key=()=>this.key(config)
   return deviceFiles(link,args,endpoint=>request(config,endpoint,{},key(),15000),key)
  }
@@ -339,7 +350,7 @@ class DeviceHub{
  async camera(id,signal){
   const d=this.get(id)
   if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
-  const host=d.type==='storage'?d.cameraIp:d.ip
+  const host=d.type==='storage'||isDuet(d.type)?d.cameraIp:d.ip
   if(!local(host))throw Error('Kameraadresse im Heimnetz prüfen.')
   const source='http://'+host+':'+d.cameraPort+d.cameraPath
   const ctrl=new AbortController()

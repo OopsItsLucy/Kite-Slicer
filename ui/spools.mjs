@@ -1,5 +1,6 @@
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,date,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon,color,err,empty} from './base.mjs'
 import {bed,edit,select} from './document.mjs'
+import {storageCareCount} from './material-book.mjs'
 import {paletteHTML} from './profiles.mjs'
 import {realSlots,channelLabel} from './devices.mjs'
 import {fileOf} from './io.mjs'
@@ -62,14 +63,14 @@ function slotStrip(){
  if(!d)return ''
  const slots=realSlots(d),active=d.status?.online
  if(d.type!=='storage'&&(!active||slots.length===1&&slots[0].direct)&&!slots.some(a=>binding(S.inventory,d.id,a.key)))return ''
- return '<div class="slot-strip page-card"><div class="detected-head"><small class="row gap6"><i class="led '+(active?'on':'')+'"></i>'+h(d.type==='storage'?'Datenträger':active?'Verbunden':'Offline')+'</small><b class="clip">'+h(d.status?.cfs?'CFS · '+(d.status?.model||'Drucker'):d.name)+'</b></div><div class="slot-chips">'+slots.map(x=>{
+ return '<div class="slot-strip page-card"><div class="detected-head"><small class="row gap6"><i class="led '+(active?'on':'')+'"></i>'+h(d.type==='storage'?'Datenträger':active?'Verbunden':'Offline')+'</small><b class="clip">'+h(d.status?.canvas?'CANVAS · '+d.name:d.status?.cfs?'CFS · '+(d.status?.model||'Drucker'):d.name)+'</b></div><div class="slot-chips">'+slots.map(x=>{
   const assigned=binding(S.inventory,d.id,x.key)
   const online=d.status?.online
   const live=online&&x.selected&&d.status?.active
   const ok=assigned&&assigned.signature===signature(x)&&x.loaded
   return '<button type="button"'+act('linkSlot',d.id+'|'+x.key)+' class="'+(live?'live':'')+'">'+chip(x.color||assigned?.spool?.color,x.slot||'–')+
    '<span class="grow"><b class="clip">'+h(ok?assigned.spool.name:x.type||channelLabel(x))+'</b><small class="clip">'+h((live?'Aktiv · ':'')+(ok?grams(assigned.spool.remaining):assigned?'Prüfen':x.loaded?'Verknüpfen':'Leer'))+'</small></span>'+ic(ok?'link-2':'plus',15)+'</button>'
- }).join('')+'</div>'+(d.status?.cfs&&slots.some(x=>x.loaded&&!binding(S.inventory,d.id,x.key))?btn('registerBox','Erfassen','list-plus','small',d.id):ib('navigate','printer','Drucker öffnen','devices'))+'</div>'
+ }).join('')+'</div>'+((d.status?.cfs||d.status?.canvas)&&slots.some(x=>x.loaded&&x.type&&x.color&&!binding(S.inventory,d.id,x.key))?btn('registerBox','Erfassen','list-plus','small',d.id):ib('navigate','printer','Drucker öffnen','devices'))+'</div>'
 }
 function optionBar(){
  const types=[...new Set(S.inventory.spools.map(s=>s.type))].sort()
@@ -130,9 +131,10 @@ function filaments(){
  const plan=st.tab==='supply'
  const tabs=[['rolls','Bestand','spool'],['supply','Materialplan','chart-no-axes-combined']].map(([key,title,icon])=>
   '<button type="button" class="'+(st.tab===key?'active':'')+'" aria-pressed="'+(st.tab===key)+'"'+act('stockTab',key)+'>'+ic(icon,16)+title+'</button>').join('')
+ const due=plan?0:storageCareCount()
  const tools=plan?
   ib('supplyHelp','circle-help','Materialplanung erklärt','','outline')+btn('supplySettings','Planung','sliders-horizontal')+btn('supplyGoal','Ziel hinzufügen','plus','primary'):
-  ib('stockMenu','ellipsis','Bestand verwalten','','outline')+btn('stocktake','Inventur','clipboard-check','','','Sichtbare Spulen wiegen')+btn('readLabel','QR-Code lesen','scan-qr-code')+btn('addSpool','Spule hinzufügen','plus','primary')
+  ib('stockMenu','ellipsis','Bestand verwalten','','outline')+btn('materialBook','Materialbuch','book-open')+(due?btn('storageCare',String(due),'droplets','stock-due','','Fällige Lagerprüfungen'):'')+btn('stocktake','Inventur','clipboard-check','','','Sichtbare Spulen wiegen')+btn('readLabel','QR-Code lesen','scan-qr-code')+btn('addSpool','Spule hinzufügen','plus','primary')
  const body=plan?'<div id="supply-root"></div>':
   '<div id="stock-numbers">'+stockSummary()+'</div><div id="linked-strip">'+slotStrip()+'</div><div id="stock-tools">'+optionBar()+'</div><div id="stock-range"></div><div id="roll-grid"></div><div id="stock-footer"></div>'
  $('#page').innerHTML='<div class="page-wrap spool-page"><div class="page-title stock-title"><div class="row stock-headline"><div><h1>Filament</h1>'+
@@ -169,11 +171,11 @@ function changeSort(value){
  grid()
 }
 function menuStock(v,b){
- menu(b,menuItem('spoolImport','CSV importieren','upload')+menuItem('spoolExport','Auswahl als CSV','download','','',!pool().length)+menuItem('spoolLabels','Etiketten für Auswahl','qr-code','','',!pool().length)+menuItem('backup','Sicherung erstellen','archive')+'<hr>'+menuItem('costDialog','Kostenrechner','calculator','manual'))
+ menu(b,menuItem('materialBook','Materialbuch','book-open')+menuItem('storageCare','Spulenpflege','warehouse')+menuItem('storageRound','Messrunde','droplets')+'<hr>'+menuItem('spoolImport','CSV importieren','upload')+menuItem('spoolExport','Auswahl als CSV','download','','',!pool().length)+menuItem('spoolLabels','Etiketten für Auswahl','qr-code','','',!pool().length)+menuItem('backup','Sicherung erstellen','archive')+'<hr>'+menuItem('costDialog','Kostenrechner','calculator','manual'))
 }
 function spoolMenu(id,b){
  const s=by(id)
- menu(b,(!s.archived?menuItem('spoolEdit','Spule bearbeiten','pencil',id)+menuItem('consume','Verbrauch eintragen','minus',id)+menuItem('weigh','Spule wiegen','scale',id)+menuItem('spoolLink','Platz zuordnen','link-2',id)+'<hr>':'')+menuItem('copySpool','Weitere gleiche Spule','copy-plus',id)+menuItem('spoolLabels','Etikett erstellen','qr-code',id)+menuItem('spoolDetail','Buchungen anzeigen','history',id)+'<hr>'+menuItem('archiveSpool',s.archived?'Wieder aktivieren':'Archivieren',s.archived?'archive-restore':'archive',id))
+ menu(b,(!s.archived?menuItem('spoolEdit','Spule bearbeiten','pencil',id)+menuItem('consume','Verbrauch eintragen','minus',id)+menuItem('weigh','Spule wiegen','scale',id)+menuItem('spoolLink','Platz zuordnen','link-2',id)+'<hr>':'')+menuItem('materialBook','Materialbuch','book-open',id)+menuItem('storageCare','Pflegeverlauf','droplets',id)+menuItem('copySpool','Weitere gleiche Spule','copy-plus',id)+menuItem('spoolLabels','Etikett erstellen','qr-code',id)+menuItem('spoolDetail','Buchungen anzeigen','history',id)+'<hr>'+menuItem('archiveSpool',s.archived?'Wieder aktivieren':'Archivieren',s.archived?'archive-restore':'archive',id))
 }
 
 function editor(id=null,seed={},slot=null){
@@ -264,7 +266,7 @@ function spoolDetail(id){
   (link?'<div class="mt">'+hint(link.device.name+' · '+link.label+' · '+(link.auto?'Automatisch erfassen':'Manuell'),'link-2','good')+'</div>':'')+
   (extras.length?'<div class="row wrap gap6 mt">'+extras.map(x=>tag(x)).join('')+'</div>':'')+
   (s.notes?'<p class="copy mt">'+h(s.notes)+'</p>':'')+
-  '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id)+btn('materialLab','Materiallabor','flask-conical','small',id):'')+'</div><hr><h3>Buchungen</h3>'+
+  '<div class="row wrap mt20">'+btn('spoolLabels','Etikett','qr-code','small',id)+(!s.archived?btn('consume','Verbrauch','minus','small',id)+btn('weigh','Wiegen','scale','small',id)+btn('spoolEdit','Bearbeiten','pencil','small',id)+btn('spoolLink','Verknüpfen','link-2','small',id)+btn('materialLab','Materiallabor','flask-conical','small',id):'')+btn('materialBook','Materialbuch','book-open','small',id)+btn('storageCare','Pflegeverlauf','droplets','small',id)+'</div><hr><h3>Buchungen</h3>'+
  '<div class="stock-entries">'+entries.slice(0,350).map(v=>{
   const j=v.job&&jobs.get(v.job)
   const measurement=v.method==='weight'&&v.observed!=null?(v.mode==='gross'?'Brutto '+fmt(v.observed,3)+' g − '+fmt(v.tare,3)+' g Tara':'Netto '+fmt(v.observed,3)+' g'):''
@@ -379,12 +381,12 @@ function spoolLink(id){
 }
 function registerBox(id){
  const d=live(id)
- const slots=realSlots(d).filter(x=>x.loaded&&!binding(S.inventory,id,x.key)&&!x.direct)
+ const slots=realSlots(d).filter(x=>x.loaded&&x.type&&x.color&&!binding(S.inventory,id,x.key)&&!x.direct)
  if(!slots.length)throw Error('Alle gemeldeten Plätze sind bereits zugeordnet.')
  const body=hint('Gib pro Platz die tatsächliche Restmenge ohne Leerspule ein. Eine leere Eingabe überspringt den Platz. Geräteprozente werden nicht als Gewicht verwendet.')+
   '<div class="register-set">'+slots.map((x,i)=>'<div class="row">'+chip(x.color,x.slot||'–','big')+'<div class="grow">'+field('Name · '+x.type,'<input maxlength="90" name="name'+i+'" value="'+h((x.type||'Filament')+' · '+channelLabel(x))+'">')+'</div>'+field('Nenngewicht',numberInput('total'+i,1000,1,200000,'any','g'))+field('Restmenge',numberInput('qty'+i,'',0,200000,'any','g','placeholder="g"'))+'</div>').join('')+'</div>'+
   '<div class="grid3 mt20">'+field('Durchmesser',numberInput('diameter',1.75,.5,5,.01,'mm','required'))+field('Preis je kg',numberInput('price',S.config.rates?.price??22,0,9999,'any','€','required'))+field('Warnung bei',numberInput('threshold',100,0,2e5,'any','g','required'))+'</div>'+
-  '<div class="mt20">'+toggle('auto',true,'Bei eindeutigen Live-Meldungen automatisch abbuchen')+'</div><p class="copy mt small">Dichten sind Vorschläge nach Materialart. Du kannst sie zusammen mit Preis und Leerspule einzeln bearbeiten.</p>'
+  '<div class="mt20">'+(d.type==='creality'?toggle('auto',true,'Bei eindeutigen Live-Meldungen automatisch abbuchen'):hint('Verbrauch für diese Plätze von Hand buchen.'))+'</div><p class="copy mt small">Dichten sind Vorschläge nach Materialart. Du kannst sie zusammen mit Preis und Leerspule einzeln bearbeiten.</p>'
  modal({title:'Spulen aus dem Drucker erfassen',subtitle:d.name,icon:'spool',width:680,body,foot:confirmFoot('Erfassen und verknüpfen'),submit:f=>{
   const pending=[]
   for(let [i,x] of slots.entries()){
@@ -397,7 +399,7 @@ function registerBox(id){
   if(!pending.length)throw Error('Bitte eine Restmenge eintragen.')
   for(let {s,x} of pending){
    const added=putSpool(S.inventory,s)
-   assign(S.inventory,d.id,x,added.id,f.has('auto'))
+   assign(S.inventory,d.id,x,added.id,d.type==='creality'&&f.has('auto'))
   }
   clearFilters();commit();toast(pending.length+' Spulen erfasst und verknüpft.')
  }})
