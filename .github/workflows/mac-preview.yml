@@ -1,53 +1,30 @@
-name: Stage the tested Mac preview
+name: Check previous Mac package
 on:
   workflow_dispatch:
 permissions:
-  actions: read
-  contents: write
+  contents: read
 
-# A manually reviewed DMG from the Apple Silicon test. The additional
-# checksum binds the candidate to its verified upstream run and source.
 jobs:
-  stage:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+  intel:
+    name: Diagnose startup on Intel
+    runs-on: macos-26-intel
+    timeout-minutes: 18
     steps:
-      - name: Verify the archived disk image and create a draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check checksum, copy from DMG and slice on Intel
         run: |
-          set -euo pipefail
-          gh run download 53140892627 -n macOS --dir files
-          cd files
-          echo '87482e3f332bf61be0c896acd8b861d198aa02caa5948d32e12744c9d5fb38bd  Kite-Slicer-macOS.dmg' > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          if gh release view v0.22.1-mac.1 >/dev/null 2>&1; then
-            echo "Preview already staged."
-            exit 0
-          fi
-          cat > notes.md <<'END'
-          ## [Download Kite Slicer for Mac](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.1-mac.1/Kite-Slicer-macOS.dmg)
-
-          **Apple Silicon · macOS 13 or later** · [Setup guide / Anleitung](https://github.com/OopsItsLucy/Kite-Slicer/blob/56488dc3bafafc1109263c7178ac71e8f5f97535/docs/INSTALL.md)
-
-          1. Open the DMG. Drag **Kite Slicer** to **Applications** and open the copy there.
-          2. Select **Download and start**. Kite fetches about 551 MB once and verifies the components. No account or separate slicer installation is required.
-          3. Choose your printer, nozzle and material. For the **Anycubic Kobra S1** with its stock nozzle choose **Kobra S1 · 0.4 mm**, then **0.20 mm Standard**. Export G-code to a USB drive and start the print at the machine.
-
-          The app was launched and tested with generated models on Apple Silicon. Intel testing is still in progress. This preview uses an ad-hoc integrity signature and has no Apple notarization. macOS may block the launch. Keep system protections enabled. Check your printer configuration and layer preview before printing.
-
-          ## Deutsch
-
-          Öffne die DMG und ziehe **Kite Slicer** in **Programme**. Starte die kopierte App und wähle **Herunterladen und starten**. Beim ersten Start werden etwa **551 MB** geprüft und eingerichtet. Danach kannst du offline slicen.
-
-          Für den **Anycubic Kobra S1** mit Standarddüse wählst du **Kobra S1 · 0,4 mm** und **0,20 mm Standard**. Speichere die G-Code-Datei auf einen USB-Stick und starte den Druck am Gerät. Prüfe vor dem Druck die Hardware und die Schichtvorschau.
-
-          Auf Apple Silicon getestet. Die Intel-Prüfung läuft noch. Die Vorschau ist lokal signiert und hat keine Apple-Beglaubigung. macOS kann das Öffnen blockieren. Lass die Schutzfunktionen eingeschaltet.
-
-          [Source code](https://github.com/OopsItsLucy/Kite-Slicer/tree/38053dd1f6af0e2f3095597ff7200ca39b2abc7a) · [Apple Silicon test](https://github.com/OopsItsLucy/Kite-Slicer/actions/runs/53140892627/job/164558186338) · [Printer profiles](https://github.com/OopsItsLucy/Kite-Slicer/blob/38053dd1f6af0e2f3095597ff7200ca39b2abc7a/docs/PRINTERS.md)
-          END
-          gh release create v0.22.1-mac.1 --draft --prerelease --target 38053dd1f6af0e2f3095597ff7200ca39b2abc7a \
-            --title "Kite Slicer 0.22.1 · macOS Preview" --notes-file notes.md \
-            Kite-Slicer-macOS.dmg SHA256SUMS.txt
+          test "$(uname -m)" = x86_64
+          export NODE_PATH="$RUNNER_TEMP/desktop-test"
+          python tools/desktop-smoke-deps.py "$NODE_PATH"
+          curl --retry 2 -fSL 'https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.1-mac.1/Kite-Slicer-macOS.dmg' -o previous.dmg
+          echo '87482e3f332bf61be0c896acd8b861d198aa02caa5948d32e12744c9d5fb38bd  previous.dmg' | shasum -a 256 -c -
+          python tools/mac_release.py previous.dmg --verify-only --test-desktop

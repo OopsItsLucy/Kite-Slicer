@@ -26,6 +26,8 @@ async function desktop(first){
   const errors=[]
   function pageWatch(p){
     p.on('pageerror',e=>{errors.push(e.message);console.error('Page error',e.message)})
+    p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('Renderer',m.text().slice(-440))})
+    p.on('crash',()=>console.error('Desktop renderer crashed'))
   }
   app.on('window',pageWatch)
   app.on('console',m=>{if(m.type()==='error')console.error('Main error',m.text().slice(-350))})
@@ -55,7 +57,18 @@ async function desktop(first){
       },()=>next)
       page=await Promise.race([next,problem])
     }
-    await page.waitForSelector('body[data-ready=true]',{state:'attached',timeout:90000})
+    console.log('Workspace starting on',process.platform,process.arch)
+    try{
+      await page.waitForFunction(()=>document.body?.dataset.ready==='true'||document.querySelector('#splash h2')?.textContent?.includes('konnte nicht starten'),null,{timeout:90000})
+      if(!await page.locator('body[data-ready=true]').count())throw Error('Desktop startup failed')
+    }catch(error){
+      console.error('Desktop diagnostics',await page.evaluate(()=>({
+        url:location.protocol,ready:document.readyState,text:document.body?.innerText.slice(-400),
+        webgl:!!document.createElement('canvas').getContext('webgl2')
+      })).catch(()=>null))
+      console.log('Graphics',await app.evaluate(({app})=>app.getGPUFeatureStatus()).catch(()=>null))
+      throw error
+    }
     assert.match(page.url(),/^slicer:\/\/studio\//)
     const result=await page.evaluate(async()=>{
       const {S}=await import('./ui/base.mjs')
@@ -70,7 +83,7 @@ async function desktop(first){
     if(first){
       await page.waitForSelector('.welcome[open]')
       await shot(app,'printer-setup')
-      for(const id of ['Creality/Creality K1 0.4 nozzle','Anycubic/Anycubic Kobra 2 Pro 0.4 nozzle','BBL/Bambu Lab A1 0.4 nozzle']){
+      for(const id of ['Creality/Creality K1 0.4 nozzle','Anycubic/Anycubic Kobra 2 Pro 0.4 nozzle','Anycubic/Anycubic Kobra S1 0.4 nozzle','BBL/Bambu Lab A1 0.4 nozzle']){
         const center=await page.evaluate(async id=>{
           const m=await window.slicer.meta(id)
           return {cx:m.cx,cy:m.cy,id:m.id}
