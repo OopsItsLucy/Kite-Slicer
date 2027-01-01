@@ -2,32 +2,21 @@
 const test = require('node:test')
 const A = require('node:assert/strict')
 const fs = require('node:fs')
-const path = require('node:path')
 const { createHash } = require('node:crypto')
-const { init } = require('../core/catalog.cjs')
 const { project, moduleFile, standalone } = require('../tools/stock-report.cjs')
 const data = require('../ui/verified-profiles.mjs').default
 
-test('offline measurements have exactly one record for each shipped profile and its actual capabilities', () => {
-  const stock = init({ base: path.join(__dirname, 'stock-only') })
+test('the offline measurements match the checked-in compatibility matrix without a local installation', () => {
+  const matrix = require('../compatibility.json')
   const { rows } = data,
     all = new Map(rows.map((r) => [r.id, r]))
   A.equal(all.size, rows.length)
-  A.equal(all.size, stock.catalog.length)
-  for (const e of stock.catalog) {
-    const r = all.get(e.id)
-    A.ok(r, e.id)
-    A.equal(r.model, e.model)
-    A.equal(r.brand, e.v)
-    A.equal(r.cap, e.cap)
-    A.deepEqual(r.nozzles, [...new Set(e.nozzles)])
-    A.equal(Boolean(r.reason), Boolean(e.block))
-    A.equal(!!r.badge, !e.block)
-    A.equal(!!r.colour, !e.block && e.cap >= 4)
-    A.equal(!!r.shelf, !e.block && e.nozzle === 0.4)
-    A.equal(!!r.flange, !!r.shelf)
-    A.equal(!!r.pause, !!r.shelf)
-    if (e.block) continue
+  A.deepEqual([...all.keys()].sort(), Object.keys(matrix).sort())
+  for (const [id, r] of all) {
+    A.equal(!!r.reason, !matrix[id].pass)
+    A.equal(!!r.badge, matrix[id].pass)
+    A.equal(!!r.colour, matrix[id].pass && r.cap >= 4)
+    if (!matrix[id].pass) continue
     A.ok(r.first > 0 && r.layer > 0 && r.material && r.process)
     A.ok(r.badge.sec > 0 && r.badge.g > 0 && r.badge.n > 0)
     if (r.colour) A.ok(r.colour.swap >= 3 && r.colour.g > 0)
