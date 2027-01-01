@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,$,$$,use,call,modal,ic,err} from './base.mjs'
 import {earDefaults,earStyle,earLimit} from '../core/ears-shape.mjs'
 import {nearestEar,checkEar,suggestions,advanceEar} from '../core/ears-outline.mjs'
@@ -5,7 +6,7 @@ import {makeEarStudy} from './ears-study.mjs'
 import {EarScene} from './ears-scene.mjs'
 import {earsBody,earsFoot,notice,inputPanel,proofPanel,metrics,statusText,viewTitle} from './ears-view.mjs'
 
-const failure=e=>err(e)==='Abgebrochen'?'Berechnung abgebrochen. Du kannst erneut starten.':err(e)
+const failure=e=>err(e)===lx('Abgebrochen')?'Berechnung abgebrochen. Du kannst erneut starten.':err(e)
 class EarDialog{
  constructor(study){
   this.study=study

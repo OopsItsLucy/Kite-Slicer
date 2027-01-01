@@ -139,7 +139,7 @@ export function printPlan(state={}){
   kind.hidden=incomplete||!n
  }
  function remember(){if(plan){S.config.plan=options;saveSoon()}}
- const invoke=async fn=>{try{await fn()}catch(e){if(!/Abgebrochen/.test(err(e)))toast(err(e),'error')}}
+ const invoke=async fn=>{try{await fn()}catch(e){if(!/Abgebrochen|Cancelled/.test(err(e)))toast(err(e),'error')}}
  el('all').onchange=e=>{selected.clear();if(e.target.checked)for(const r of entries)selected.add(r.id);update()}
  el('rows').onchange=e=>{
   const id=e.target.dataset.mark

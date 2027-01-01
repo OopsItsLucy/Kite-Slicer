@@ -1,4 +1,4 @@
-import {lx,numberLocale,isEnglish} from './language.mjs'
+import {lx,numberLocale,isEnglish,message} from './language.mjs'
 export const api=window.slicer
 export const $=(selector,root=document)=>root.querySelector(selector)
 export const $$=(selector,root=document)=>[...root.querySelectorAll(selector)]
@@ -81,11 +81,11 @@ const actions=Object.create(null),changes=Object.create(null),input=Object.creat
 export const use=(map,forms={},inputs={})=>{Object.assign(actions,map);Object.assign(changes,forms);Object.assign(input,inputs)}
 export function err(e){
  const s=String(e?.message||e||lx('Fehler')).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/,'').trim()
- return s||lx('Unbekannter Fehler')
+ return message(s)||lx('Unbekannter Fehler')
 }
 export const call=(name,...args)=>actions[name]?.(...args)
 export async function run(name,...args){
- try{return await actions[name]?.(...args)}catch(e){if(!/Abgebrochen$/i.test(err(e)))toast(err(e),'error');console.error(e)}
+ try{return await actions[name]?.(...args)}catch(e){if(!/(?:Abgebrochen|Cancelled)$/i.test(err(e)))toast(err(e),'error');console.error(e)}
 }
 const pub=new EventTarget()
 export const on=(key,fn)=>pub.addEventListener(key,ev=>fn(ev.detail))

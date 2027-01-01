@@ -109,7 +109,10 @@ export function create(m,p,opts={}){
  const {vertices,faces}=weld(p,opts.repair?opts.tolerance||.0001:.00001,opts.repair)
  if(!faces.length)throw Error('Keine gültige Fläche.')
  if(opts.repair)normalizeWinding(vertices,faces,opts.holes??8)
- const mesh=new m.Mesh({numProp:3,vertProperties:new Float32Array(vertices),triVerts:new Uint32Array(faces)})
+ return createIndexed(m,{vertices:new Float32Array(vertices),faces:new Uint32Array(faces)})
+}
+export function createIndexed(m,{vertices,faces}){
+ const mesh=new m.Mesh({numProp:3,vertProperties:vertices,triVerts:faces})
  let result
  try{result=new m.Manifold(mesh)}catch{
   try{mesh.merge();result=new m.Manifold(mesh)}catch{throw Error('Kein geschlossenes Volumen. Mit „Netz reparieren“ zuerst offene Kanten prüfen.')}
@@ -118,7 +121,7 @@ export function create(m,p,opts={}){
  if(result.volume()<-.0001){
   result.delete()
   for(let i=0;i<faces.length;i+=3)[faces[i],faces[i+1]]=[faces[i+1],faces[i]]
-  result=new m.Manifold(new m.Mesh({numProp:3,vertProperties:new Float32Array(vertices),triVerts:new Uint32Array(faces)}))
+  result=new m.Manifold(new m.Mesh({numProp:3,vertProperties:vertices,triVerts:faces}))
  }
  return result
 }

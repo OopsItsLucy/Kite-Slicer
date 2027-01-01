@@ -1,6 +1,6 @@
 # Direkt drucken
 
-**Kite Slicer 0.22.5** · [English instructions](#print-over-lan)
+**Kite Slicer 0.22.6** · [English instructions](#print-over-lan)
 
 Wähle die Verbindung, die auf deinem Drucker oder Druckserver tatsächlich eingerichtet ist. Das [Druckerprofil](PRINTERS.md) legt fest, wie Kite das Modell slict. Für den Start braucht Kite zusätzlich eine erreichbare Gegenstelle mit passenden Rechten. Die folgenden Verbindungen sind in Kite implementiert. Die Tests verwenden simulierte Geräte. Die Firmware deines Druckers kann einzelne Funktionen einschränken.
 

@@ -5,18 +5,30 @@
 Für den Kobra 2 Pro genügt das passende Profil. Die IP-Adresse brauchst du dafür nicht.
 
 1. Verbinde den Drucker mit dem WLAN und kopple ihn einmal über die [Anycubic-App](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start) mit deinem Konto.
-2. Suche in der Einrichtung nach **Kobra 2 Pro** und wähle **Anycubic Cloud**. Nach der Einrichtung findest du die Option unter **Drucker → Drucker hinzufügen**. Wer schon ein passendes Profil hat, kann die Cloud direkt in der Vorschau öffnen.
-3. Slice eine Platte mit einem Material. Prüfe Modell, Düse und Material unter **Vorschau → Anycubic Cloud**. Melde dich auf der eingebetteten Herstellerseite mit demselben Konto an.
-4. Öffne den [Dateibereich](https://cloud-universe.anycubic.com/file), bestätige die Datei und wähle **G-Code übergeben**. Der Upload kann unmittelbar beginnen. Bestätige bei Bedarf die Abfrage auf der Seite. Prüfe vor einem erneuten Versuch, ob die Datei schon vorhanden ist. Wenn die Webseite keine passende Auswahl anbietet oder die Datei größer als 96 MiB ist, wähle **Kopie speichern** und lade sie selbst im Dateibereich hoch.
-5. Prüfe den Dateinamen in der Anycubic-App, wähle den Kobra 2 Pro und kontrolliere das leere Druckbett. Starte dort. Eine Übergabe an die Seite bestätigt weder einen erfolgreichen Upload noch einen laufenden Druck.
+2. Wähle **Kobra 2 Pro → Anycubic Cloud** bei der Einrichtung. Später findest du das Konto unter **Drucker → Konto und Dateien**. Mit passendem Druckerprofil kannst du die Cloud auch gleich in der Vorschau öffnen.
+3. Melde dich auf der Herstellerseite mit dem gekoppelten Konto an. Sobald du deine Dateien siehst, wähle **Druck vorbereiten**. Importiere ein Modell und slice die Platte mit einem Material. War die Platte schon geslict, wähle **Zur Vorschau**.
+4. Öffne **Vorschau → Anycubic Cloud**. Kontrolliere die Datei, das Druckermodell, die Düse und das Material. Sobald der [Dateibereich](https://cloud-universe.anycubic.com/file) eine passende Auswahl anbietet, setze den Haken und wähle **G-Code an Anycubic übergeben**. Klicke auf die Prozentzahl, um die Seite ans Fenster anzupassen, oder ändere die Größe mit **−** und **+**.
+5. Die Website kann sofort mit dem Upload beginnen oder eine Bestätigung verlangen. Warte, bis der neue Dateiname in der Liste steht. Prüfe bei Unsicherheit erst den Inhalt der Cloud, damit du keine Datei doppelt hochlädst. Wähle **Datei ist in der Liste**, wenn du sie dort gefunden hast.
+6. Wähle in der Anycubic-App die Datei und den richtigen Drucker, prüfe die freie Platte und bestätige den Druck dort.
 
-Die Funktion ist experimentell. Kite hat die Anmeldeseite und eine simulierte Dateiübergabe getestet. Ein Kontotest mit realem Drucker steht aus. Beim Anmelden gilt die Datenverarbeitung des Anbieters. Die Website erhält nach deiner Freigabe den Dateinamen und den G-Code einschließlich darin enthaltener Metadaten. Die Anmeldung bleibt im Arbeitsspeicher, bis du Kite beendest oder **Sitzung löschen** wählst. Bereits gespeicherte Dateien im Konto bleiben dort. Die Offline-Funktionen brauchen keine Anmeldung.
+**Keine Dateiauswahl?** Öffne rechts „Upload“, falls vorhanden. Für Dateien über 96 MiB oder bei fehlender direkter Übergabe kannst du **Kopie speichern** wählen und die Kopie bei Anycubic selbst auswählen. Fehlt auf der Webseite die Möglichkeit zum Hochladen ganz, verwende **Auf USB-Stick kopieren**. Für das Slicen und den USB-Weg brauchst du kein Konto.
+
+**Anmeldung auf diesem Gerät.** Auf einem geteilten Computer entferne vor dem Anmelden den Haken bei **Auf diesem Gerät angemeldet bleiben**. Dann endet die lokale Sitzung beim Beenden von Kite. Andernfalls nutzt Kite die von Anycubic gespeicherten Websitedaten beim nächsten Öffnen des Kontos in einem separaten Browserprofil weiter. Anycubic kann eine erneute Anmeldung verlangen. **Abmelden** entfernt die lokalen Sitzungsdaten. Deine Dateien im Konto bleiben erhalten.
+
+Die Funktion ist experimentell. Getestet wurden die echte Anmeldeseite, eine simulierte Dateiübergabe und das Wiederöffnen einer Testsitzung nach einem Neustart. Ein durchgängiger Test mit einem gekoppelten Drucker steht aus. Beim Anmelden gilt die Datenverarbeitung des Anbieters. Nach deiner Freigabe erhält die Website den Dateinamen und den G-Code einschließlich darin enthaltener Metadaten.
 
 ## Anycubic Cloud in English
 
-Pair the printer to your account in the [Anycubic app](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start) once. Choose **Kobra 2 Pro → Anycubic Cloud** during setup, or open **Preview → Anycubic Cloud** after slicing a single-material plate. No printer IP is needed. Sign in on the manufacturer's page, open [Cloud files](https://cloud-universe.anycubic.com/file), check the nozzle, model and material, then approve sharing. The page can start uploading immediately. Verify the file appears in your account before retrying. Select the correct printer and file in the Anycubic app, verify the bed is clear and start there.
+1. Connect the printer to Wi-Fi and pair it once in the [Anycubic app](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start). Select **Kobra 2 Pro → Anycubic Cloud** during setup. No printer IP is needed.
+2. Sign in with the paired account. Once you see your files, choose **Prepare a print**, import a model and slice a single-material plate. If you have already sliced the plate, choose **Go to preview**.
+3. Open **Preview → Anycubic Cloud**. Click the zoom percentage to fit the web page or adjust the zoom with **−** and **+**. Check the file, printer, nozzle and material. When [Cloud files](https://cloud-universe.anycubic.com/file) offers a compatible picker, check the box and choose **Share G-code with Anycubic**.
+4. Uploading may start immediately. Confirm on the website if prompted. Wait until the file appears in your account, then select **I see the file in the list**. Select the file and printer in the Anycubic app, verify the bed is clear and start there.
 
-This experimental feature has been tested with the live sign-in page and a simulated file transfer. A paired account and physical printer have not been tested. A handoff does not verify acceptance, account storage or printing. If the file picker is unavailable or the G-code exceeds 96 MiB, use **Save a copy** and upload manually. The manufacturer receives the file name, G-code and embedded metadata when you share it. The sign-in session is kept in memory until you exit Kite or choose **Clear session**. Files in the cloud are unaffected.
+**No picker?** Open Upload on the website if available. If the picker remains unavailable or the G-code exceeds 96 MiB, use **Save a copy** and select it manually. If the website offers no upload option, choose **Copy to USB**. Slicing and USB work offline.
+
+**Sign-in.** On a shared computer, clear **Keep me signed in on this device** before signing in. The local session then ends when you quit Kite. Otherwise, Kite reuses Anycubic's site data in a separate browser profile when you reopen the portal. Anycubic can expire your session. **Sign out** removes local session data and leaves your cloud files intact.
+
+This experimental workflow has been tested with the live sign-in page, a simulated file transfer and a test session across app restarts. A paired account and physical printer have yet to be verified together. Anycubic receives the file name, G-code and embedded metadata when you share it.
 
 ## Mit einem USB-Stick beginnen
 

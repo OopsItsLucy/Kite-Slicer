@@ -45,14 +45,15 @@ export function introduction(callbacks,pending){
  '<section class="intro-step" data-step="2" hidden><h3>'+t('Möchtest du deinen Drucker verbinden?','Would you like to connect your printer?')+'</h3>'+
  '<div class="intro-current"></div><div id="intro-options"></div>'+
  '<p class="intro-explain">'+t('Zum Slicen brauchst du keine Druckerverbindung. Zugangsdaten bleiben auf diesem Computer.','You can slice without connecting a printer. Credentials stay on this computer.')+'</p></section>'
- let tour=false,route='',committed=null,connected=null
+ let tour=false,prepareNext=false,route='',committed=null,connected=null
  const state=()=>S.boot.catalog.find(x=>x.id===data.id)
  const finish=async()=>{
   await apply()
   Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode,autoUpdates:data.autoUpdates})
   S.mode=data.mode;theme();repaint('all')
   await saveSoon(true)
-  if(first)requestAnimationFrame(()=>{run('afterWelcome',tour);call('startupUpdates')})
+  if(first)requestAnimationFrame(()=>{run('afterWelcome',tour,prepareNext);call('startupUpdates')})
+  else if(prepareNext)requestAnimationFrame(()=>run('navigate','prepare'))
   else if(tour)requestAnimationFrame(()=>run('startTour','first',true))
  }
  const d=modal({title:first?lx('Willkommen bei Kite Slicer'):t('Kite Slicer einrichten','Set up Kite Slicer'),
@@ -203,13 +204,23 @@ export function introduction(callbacks,pending){
    (usbFirst?'':usb)
   get('#intro-next').innerHTML=(current?lx('Loslegen'):t('Erst mal offline arbeiten','Start offline'))+ic('arrow-right',16)
  }
+ async function welcomeCloud(){
+  const result=await api.anycubicCloud({profile:data.id,context:'welcome'})
+  if(result?.go==='welcome'&&d.open){
+   prepareNext=true
+   d.busy=false
+   submit(false)
+   return true
+  }
+  return false
+ }
  async function connect(which){
   if(d.busy)return
   d.busy=true
   try{
    await apply()
    if(which==='cloud'){
-    if(displayedDevice(state(),data.preset||null))return await api.anycubicCloud({profile:data.id})
+    if(displayedDevice(state(),data.preset||null))return await welcomeCloud()
     which='acfiles'
    }
    const dev=displayedDevice(state(),data.preset||null)
@@ -222,11 +233,11 @@ export function introduction(callbacks,pending){
     const actual=S.devices.find(x=>x.id===connected)
     if(actual?.profile===data.id){data.found=null;lan?.select(null);nickname.value='';printer()}
    }
-   if(which==='acfiles'&&editor.returnValue==='ok')await api.anycubicCloud({profile:data.id})
+   if(which==='acfiles'&&editor.returnValue==='ok'&&await welcomeCloud())return
    route='';redrawConnection()
    document.documentElement.dataset.theme=data.theme
   }catch(e){if(err(e)!==lx('Abgebrochen'))toast(err(e),'error')}
-  finally{d.busy=false}
+  finally{if(!prepareNext)d.busy=false}
  }
  function step(n,focus=true){
   if(d.busy)return

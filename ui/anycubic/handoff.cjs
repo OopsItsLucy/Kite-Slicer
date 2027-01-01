@@ -6,7 +6,7 @@ const {ipcRenderer}=require('electron')
 if(process.isMainFrame){
  const atFiles=()=>location.origin==='https://cloud-universe.anycubic.com'&&/^\/file\/?$/.test(location.pathname)
  function target(){
-  const allowed=['.gcode','text/x-gcode','application/x-gcode','application/octet-stream','*/*']
+  const allowed=['.gcode','gcode','application/gcode','text/gcode','text/x-gcode','application/x-gcode','application/octet-stream','*/*']
   const inputs=Array.from(document.querySelectorAll('input[type="file"]')).filter(el=>{
    const accept=String(el.accept||'').trim().toLowerCase()
    return el.isConnected&&!el.matches(':disabled')&&!el.webkitdirectory&&!el.files?.length&&
@@ -15,6 +15,33 @@ if(process.isMainFrame){
   const exact=inputs.filter(el=>/\.gcode\b|x-gcode/i.test(el.accept))
   return exact.length===1?exact[0]:inputs.length===1?inputs[0]:null
  }
+ // Only report a minimum layout width and the existence of a single safe
+ // G-code picker. Never inspect account fields, file lists or session data.
+ let timer,previous=''
+ function inspect(force=false){
+  if(document.readyState==='loading'||!document.body)return
+  const width=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)
+  const need=width>innerWidth+3?Math.min(2048,Math.ceil(width+12)):0
+  const accept=atFiles()&&!!target()
+  const key=location.pathname+'|'+need+'|'+accept
+  if(!force&&previous===key)return
+  previous=key
+  ipcRenderer.send('ac:layout',{need,accept})
+ }
+ function schedule(){
+  if(timer)return
+  timer=setTimeout(()=>{timer=undefined;inspect()},100)
+ }
+ ipcRenderer.on('ac:inspect',()=>inspect(true))
+ window.addEventListener('resize',schedule)
+ window.addEventListener('pageshow',()=>inspect(true))
+ window.addEventListener('DOMContentLoaded',()=>{
+  new ResizeObserver(schedule).observe(document.body)
+  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,
+   attributeFilter:['accept','disabled','type','webkitdirectory','class','style']})
+  document.addEventListener('change',schedule,true)
+  inspect(true)
+ },{once:true})
  ipcRenderer.on('kite-ac-file',(evt,meta)=>{
   const port=evt.ports?.[0]
   if(!port)return
@@ -51,6 +78,7 @@ if(process.isMainFrame){
      // confirmation. Do not equate dispatching change with success.
      input.dispatchEvent(new Event('input',{bubbles:true,composed:true}))
      input.dispatchEvent(new Event('change',{bubbles:true}))
+     schedule()
      end('offered')
     } catch {end('missing')}
    }

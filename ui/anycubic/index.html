@@ -12,6 +12,11 @@
     <div id="brand"><img width="29" height="29" alt="" src="/assets/mark.svg"><b>Kite</b><span></span>Anycubic Cloud</div>
     <div id="bar">
       <span id="host"></span>
+      <div id="zoom" hidden>
+        <button type="button" class="btn small ghost" id="smaller">−</button>
+        <button type="button" class="btn small ghost" id="fit"></button>
+        <button type="button" class="btn small ghost" id="bigger">+</button>
+      </div>
       <button type="button" class="btn small ghost" id="reload" hidden></button>
       <button type="button" class="btn small ghost" id="forget" hidden></button>
       <button type="button" class="btn small" id="close"></button>
@@ -19,10 +24,17 @@
     <aside id="ac-left">
       <div id="job"></div>
       <div id="guide"></div>
+      <div id="next-step" hidden>
+        <p id="next-copy"></p>
+        <button type="button" class="btn primary full" id="next"></button>
+      </div>
       <div id="controls" hidden>
+        <p id="feedback" aria-live="polite"></p>
         <label id="review"><input type="checkbox" id="ok"><span></span></label>
         <button type="button" id="handoff" class="btn full primary" disabled></button>
-        <p id="feedback" aria-live="polite"></p>
+        <button type="button" id="verify" class="btn full primary" hidden></button>
+        <button type="button" id="done" class="btn full primary" hidden></button>
+        <button type="button" id="usb" class="btn full" hidden></button>
         <button type="button" id="save" class="btn full outline"></button>
         <p id="saved" role="status" hidden></p>
       </div>
@@ -33,6 +45,7 @@
         <div id="path" aria-hidden="true"></div>
         <h1 id="title"></h1>
         <p id="info"></p>
+        <label id="remember-choice"><input type="checkbox" id="remember" checked><span></span></label>
         <button type="button" class="btn primary big" id="connect"></button>
         <small id="hosts"></small>
       </div>

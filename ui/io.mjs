@@ -94,12 +94,13 @@ async function recover(){
  else S.deferredRecovery=true
  if(S.view==='home')call('home')
 }
-async function afterWelcome(tour=false){
+async function afterWelcome(tour=false,prepareNext=false){
  await recover()
  const opening=S.boot.opening
  S.boot.opening=null
  if(opening?.files?.length||opening?.error)await incoming(opening)
- if(S.view==='home')call('home')
+ if(prepareNext&&!opening?.files?.length)await call('navigate','prepare')
+ else if(S.view==='home')call('home')
  if(tour===true)await call('startTour','first',true)
 }
 function exportSettings(){

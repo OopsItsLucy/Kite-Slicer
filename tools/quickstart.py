@@ -14,11 +14,11 @@ for a,b in [('R','regular'),('B','semibold'),('H','extrabold')]:
  pdfmetrics.registerFont(TTFont(a,str(Path('assets/fonts')/('inter_'+b+'.ttf'))))
 p=Canvas(str(dest),pagesize=A4,pageCompression=1,invariant=1)
 p.setAuthor('Kite Slicer contributors')
-p.setTitle('Kite Slicer 0.22.5 | Schnellstart / Quick start')
+p.setTitle('Kite Slicer 0.22.6 | Schnellstart / Quick start')
 p.setSubject('Windows x64 and macOS | Install, select a printer, slice and export')
 dark='#131F2C';ink='#162331';text='#344657';muted='#586878';teal='#00695F';mint='#59E4C9';thin='#D6E4E7'
 site='https://github.com/OopsItsLucy/Kite-Slicer/'
-get=site+'releases/download/v0.22.5/Kite-Slicer-'
+get=site+'releases/download/v0.22.6/Kite-Slicer-'
 def width(s,face,n):return pdfmetrics.stringWidth(s,face,n)
 def tx(x,y,s,face='R',n=10,c=ink,right=False,cap=None):
  w=width(s,face,n)
@@ -56,7 +56,7 @@ def page(en):
  rect(0,0,W,149,dark)
  p.drawImage('assets/icon.png',36,H-53,width=29,height=29,mask='auto')
  tx(73,44,'Kite Slicer','H',14.8,'#FFFFFF')
- tx(173,43,'0.22.5','B',10,mint)
+ tx(173,43,'0.22.6','B',10,mint)
  tx(39,94,t('Dein erster Druck','Your first print'),'H',29,'#FFFFFF',cap=364)
  tx(40,119,t('Schnellstart für Windows und macOS','Quick start for Windows and macOS'),'R',11.4,'#D6E8EE')
  p.drawImage('assets/knot.png',363,H-146,width=200,height=143.75,mask='auto')
@@ -78,7 +78,7 @@ def page(en):
  rect(39,595,2.4,55,teal)
  tx(51,606,'Anycubic Kobra','B',10.4)
  tx(51,622,t('WLAN, LAN oder USB','Wi-Fi, LAN or USB'),'R',9.4,muted)
- para(181,606,t('Kobra S1 im LAN-Modus verbinden. Düse und ACE prüfen. Kobra 2 Pro ohne IP einrichten. Wähle „Anycubic Cloud“ in der Vorschau und starte in der Anycubic-App. Für USB wähle „G-Code speichern“.','For Kobra S1, enable LAN mode and check nozzle and ACE slots. Kobra 2 Pro needs no IP. Choose “Anycubic Cloud” in Preview, then start in the Anycubic app. For USB choose “Save G-code”.'),W-221,9.85,13.4,4)
+ para(181,606,t('Kobra S1 im LAN-Modus verbinden. Düse und ACE prüfen. Kobra 2 Pro ohne IP einrichten. In der Vorschau „Anycubic Cloud“ wählen. Datei in der Liste prüfen, dann in der Anycubic-App starten. Für USB wähle „G-Code speichern“.','For Kobra S1, enable LAN mode and check nozzle and ACE slots. Kobra 2 Pro needs no IP. Choose “Anycubic Cloud” in Preview, check the file list and start in the Anycubic app. For USB choose “Save G-code”.'),W-221,9.85,13.4,4)
  rect(39,657,2.4,55,teal)
  tx(51,668,'Creality K1','B',10.4)
  tx(51,684,t('Lokales Netz','Local network'),'R',9.4,muted)
@@ -88,14 +88,14 @@ def page(en):
  para(133,748,t('Kite prüft beim Start auf Updates. Klicke für eine sofortige Prüfung auf die Version der Startseite. Wähle „Update laden und prüfen“. Speichere Projekte und warte laufende Drucke ab, bevor du die Installation bestätigst.','Kite checks on launch. Click the version on Home to check now and choose “Download and verify”. Save open projects and wait for active prints to finish before confirming installation.'),W-173,9.85,13.4,3)
  link(39,820,t('Druckerkatalog','Printer list'),site+'blob/main/docs/PRINTERS.md',size=9.6)
  link(158,820,t('Hilfe und Installation','Setup and help'),site+'blob/main/docs/INSTALL.md'+('' if en else '#kite-slicer-installieren'),size=9.6)
- link(313,820,t('Quellcode','Source code'),site+'tree/v0.22.5',size=9.6)
+ link(313,820,t('Quellcode','Source code'),site+'tree/v0.22.6',size=9.6)
  tx(W-39,820,code+'    '+('02' if en else '01')+' / 02','B',9.2,muted,right=True)
  p.showPage()
 page(False);page(True);p.save()
 reader=PdfReader(dest)
 for i,page in enumerate(reader.pages):
  text=' '.join(page.extract_text().split())
- assert 'Kobra S1' in text and '0.22.5' in text and ('Save G-code' if i else 'G-Code speichern') in text
+ assert 'Kobra S1' in text and '0.22.6' in text and ('Save G-code' if i else 'G-Code speichern') in text
  assert len(page['/Annots'])==5
  print(i+1,len(text),'characters, 5 links')
 print('bytes',dest.stat().st_size)

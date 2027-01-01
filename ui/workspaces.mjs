@@ -9,7 +9,7 @@ const normalized=x=>normalizeLayout(x,clean)
 const available=()=>normalizeLayouts(S.config.layouts,clean)
 const currentDark=()=>matchMedia('(prefers-color-scheme: dark)').matches
 const palette=['#52e0bc','#6fb1f7','#9087f5','#df86be','#ee775d','#efb751','#93c779']
-const switches=[['grid','Raster'],['volume','Bauvolumen'],['bedLabel','Druckername auf dem Bett'],['shadows','Modellschatten'],['motion','Ansicht animieren'],['hints','Schnellhilfen']]
+const switches=[['grid','Raster'],['volume','Bauvolumen'],['bedLabel','Druckername auf dem Bett'],['clearUnderside','Platte von unten transparent'],['shadows','Modellschatten'],['motion','Ansicht animieren'],['hints','Schnellhilfen']]
 function mini(c){
  const scheme=activeScheme(c,currentDark())
  const {accent,adjusted}=accentFor(c.accent,scheme)

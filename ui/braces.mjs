@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,$,$$,call,use,modal,h,fmt,err,ic,toast} from './base.mjs'
 import {freshBraces,editBraces,braceSelection,remainingBraces} from '../core/braces-edit.mjs'
 import {makeBraceStudy} from './braces-study.mjs'
@@ -8,7 +9,7 @@ import {bracesBody,bracesFoot,notice,selectionBar,welcome,pointPanel,stemPanel,p
 const guide={
  new:'Unterseite anklicken',move:'Neue Kontaktposition wählen',foot:'Neue Fußposition auf dem Bett wählen',branch:'Nächsten Ast unter dem Teil setzen'
 }
-const failure=e=>err(e)==='Abgebrochen'?'Berechnung abgebrochen. Du kannst erneut starten.':err(e)
+const failure=e=>err(e)===lx('Abgebrochen')?lx('Berechnung abgebrochen. Du kannst erneut starten.'):err(e)
 const legend=(color,text)=>'<span><i style="background:'+color+'"></i>'+h(text)+'</span>'
 class BraceDialog{
  constructor(study){
@@ -17,7 +18,7 @@ class BraceDialog{
   this.history=[];this.future=[]
   this.mode='new';this.tab='point';this.view='scene';this.lensMode='both'
   this.risk=!study.restored;this.ghost=false;this.version=0;this.closed=false
-  const d=this.dialog=modal({title:study.restored?'Abreißstützen bearbeiten':'Abreißstützen setzen',subtitle:study.label+' · '+S.meta.id.split('/').at(-1),
+  const d=this.dialog=modal({title:study.restored?lx('Abreißstützen bearbeiten'):lx('Abreißstützen setzen'),subtitle:study.label+' · '+S.meta.id.split('/').at(-1),
    cls:'braces-dialog',width:1320,icon:'git-fork',body:bracesBody(),foot:bracesFoot(),onClose:()=>this.close()})
   this.el=q=>$(q,d);this.all=q=>$$(q,d)
   this.control=k=>this.el('[name="'+k+'"]')
@@ -47,7 +48,7 @@ class BraceDialog{
  }
  async start(){
   if(this.busy||!this.active)return
-  this.error='';this.busy='Ausgangslage vorbereiten …'
+  this.error='';this.busy=lx('Ausgangslage vorbereiten …')
   this.render()
   try{
    const ref=await this.study.start(message=>this.stage(message))
@@ -73,12 +74,12 @@ class BraceDialog{
   if(!this.active)return
   if(this.busy){
    this.study.run.cancel()
-   this.stage('Berechnung beenden …')
+   this.stage(lx('Berechnung beenden …'))
    return
   }
   if(!this.study.run.ready){await this.start();return}
   if(!this.layout||this.pending||this.uncommitted)return
-  this.busy='Vergleich vorbereiten …';this.error=''
+  this.busy=lx('Vergleich vorbereiten …');this.error=''
   this.proof=null;this.view='scene'
   this.render()
   try{
@@ -193,7 +194,7 @@ class BraceDialog{
  status(text=''){
   if(!this.active)return
   const status=this.el('.br-status')
-  status.textContent=text||'Ziehen zum Drehen · Rechts zum Verschieben · Rad zum Zoomen'
+  status.textContent=text||lx('Ziehen zum Drehen · Rechts zum Verschieben · Rad zum Zoomen')
  }
  bind(){
   const d=this.dialog
@@ -216,7 +217,7 @@ class BraceDialog{
    const value=t.type==='number'?t.valueAsNumber:Number(t.value)
    if(!Number.isFinite(value)||!t.checkValidity()){
     this.uncommitted=false;this.render()
-    this.warn('Zahl im angegebenen Bereich wählen.')
+    this.warn(lx('Zahl im angegebenen Bereich wählen.'))
     return
    }
    const {point:p,family:f}=this.selection
@@ -338,7 +339,7 @@ class BraceDialog{
    if(k==='risk')node.disabled=!ref
    if(k==='test'){
     node.disabled=footer?!!busy&&!!study.run.active?.cancelled||!busy&&study.run.ready&&!ready:!ready
-    if(footer)node.innerHTML=busy?ic('square',15)+'Abbrechen':!study.run.ready?ic('rotate-ccw',16)+'Neu starten':ic('layers-3',16)+'Bahnen prüfen'
+    if(footer)node.innerHTML=busy?ic('square',15)+lx('Abbrechen'):!study.run.ready?ic('rotate-ccw',16)+lx('Neu starten'):ic('layers-3',16)+lx('Bahnen prüfen')
    }
    if(k==='mode'&&v!=='new'&&!p||k==='tab'&&!p&&v!=='point')node.disabled=true
    if(k==='view'&&v==='lens'&&!proof)node.disabled=true
@@ -346,25 +347,25 @@ class BraceDialog{
    if(k==='apply')node.disabled=!ready||!proof
   }
   this.control('with-auto').disabled=locked
-  const summary=busy?'Probe läuft …':pending?'Geometrie prüfen …':proof?fmt(proof.checked,0)+' Stammschichten geprüft':layout?study.restored?'Entwurf geladen · erneut prüfen':'Geometrie geprüft':study.run.ready?'Original bleibt erhalten':''
+  const summary=busy?lx('Probe läuft …'):pending?lx('Geometrie prüfen …'):proof?fmt(proof.checked,0)+(' '+lx('Stammschichten geprüft')):layout?study.restored?lx('Entwurf geladen · erneut prüfen'):lx('Geometrie geprüft'):study.run.ready?lx('Original bleibt erhalten'):''
   el('.br-note-foot').textContent=summary
   const badge=el('.br-pill'),overlay=el('.br-overlay')
   if(lens){
    const check=proof.checks.find(c=>c.id===p?.id)
    this.lens.set(check,this.lensMode)
-   badge.textContent='P'+p.id+' · S'+(check.top+1)+' → S'+(check.target+1)+' · '+fmt(check.gap,3)+' mm Luft'
+   badge.textContent='P'+p.id+' · S'+(check.top+1)+' → S'+(check.target+1)+' · '+fmt(check.gap,3)+(' '+lx('mm Luft'))
    overlay.innerHTML=''
    el('.br-lens-legend').innerHTML=this.lensMode==='both'?
-    legend('#f1ae62','Auflage')+legend('#669fde','Modell')+legend('#73efca','Zusätzliche Deckung'):
-    h(this.lensMode==='cap'?'Letzte gedruckte Auflage':this.lensMode==='before'?'Ausgangsbahnen ohne Stützen':'Modell und vorherige Schicht')
+    legend('#f1ae62',lx('Auflage'))+legend('#669fde',lx('Modell'))+legend('#73efca',lx('Zusätzliche Deckung')):
+    h(this.lensMode==='cap'?lx('Letzte gedruckte Auflage'):this.lensMode==='before'?lx('Ausgangsbahnen ohne Stützen'):lx('Modell und vorherige Schicht'))
   }else{
    this.scene.view.resize()
    this.scene.refresh({edit,layout,risk:this.risk,ghost:this.ghost,mode:this.mode,
     suggestions:ref?.suggestions||[],locked,error:!!this.error})
-   badge.textContent=locked?'Vorschau der Kopie':guide[this.mode]
+   badge.textContent=locked?lx('Vorschau der Kopie'):lx(guide[this.mode])
    overlay.innerHTML=this.risk&&ref?
-    legend('#ffb35e','Brücke')+legend('#ff767e','Einseitig frei'):
-    p&&layout?legend('#49e5c4','Stamm')+legend('#ffc472','Auflage'):''
+    legend('#ffb35e',lx('Brücke'))+legend('#ff767e',lx('Einseitig frei')):
+    p&&layout?legend('#49e5c4',lx('Stamm'))+legend('#ffc472',lx('Auflage')):''
    this.status()
   }
  }
@@ -372,7 +373,7 @@ class BraceDialog{
 
 let opening=false
 export async function braces(input){
- if(S.working)throw Error('Die laufende Berechnung zuerst beenden.')
+ if(S.working)throw Error(lx('Die laufende Berechnung zuerst beenden.'))
  if(opening||$('.braces-dialog[open]'))return
  opening=true
  try{

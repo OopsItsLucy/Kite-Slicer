@@ -104,18 +104,23 @@ function bedTexture(e,multi){
 }
 export function makeBed(e,multi){
  const g=new T.Group(),max=Math.max(e.W,e.D),thickness=max*.018
+ // Hide the opaque underside, texture and its shadow as a single unit.
+ // The outline and build-volume guides remain useful when working below Z=0.
+ const surface=new T.Group()
+ g.surface=surface
+ g.add(surface)
  const shape=footprint(e,Math.min(e.W,e.D)*.023)
  const body=new T.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:true,bevelSize:max*.0028,bevelThickness:max*.0028,bevelSegments:3,curveSegments:12})
  const frame=new T.Mesh(body,new T.MeshStandardMaterial({color:(S.uiTheme||S.config.theme)==='light'?0x8996a9:0x242b34,metalness:.3,roughness:.65}))
  frame.position.z=-thickness-max*.0028-.13
- g.add(frame)
+ surface.add(frame)
  const top=new T.ShapeGeometry(shape,14)
  const {position,uv}=top.attributes
  for(let i=0;i<position.count;i++)uv.setXY(i,(position.getX(i)-e.minX)/e.W,(position.getY(i)-e.minY)/e.D)
  const bed=new T.Mesh(top,new T.MeshBasicMaterial({map:bedTexture(e,multi),side:T.DoubleSide,toneMapped:false}))
- bed.position.z=-.064;g.add(bed)
+ bed.position.z=-.064;surface.add(bed)
  const shadow=new T.Mesh(top.clone(),new T.ShadowMaterial({opacity:(S.uiTheme||S.config.theme)==='light'?.19:.33,transparent:true,depthWrite:false}))
- shadow.position.z=-.04;shadow.receiveShadow=true;shadow.renderOrder=1;g.add(shadow)
+ shadow.position.z=-.04;shadow.receiveShadow=true;shadow.renderOrder=1;surface.add(shadow)
  const outline=shape.getPoints(12),outer=[]
  for(let i=0;i<outline.length-1;i++)outer.push(outline[i].x,outline[i].y,-.03,outline[i+1].x,outline[i+1].y,-.03)
  const border=lineSegments(outer,(S.uiTheme||S.config.theme)==='light'?'#627488':'#afc4db',.59)

@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,$,$$,use,call,modal,ic,err,fmt,clone,clamp} from './base.mjs'
 import {latticeDefaults,latticeRequest} from '../core/lattice-profile.mjs'
 import {makeLatticeStudy} from './lattice-study.mjs'
@@ -5,7 +6,7 @@ import {LatticeScene} from './lattice-scene.mjs'
 import {LatticeCanvas} from './lattice-canvas.mjs'
 import {latticeBody,latticeFoot,latticeInputs,latticeResults,latticeMetrics,statusText,notice} from './lattice-view.mjs'
 
-const failure=e=>err(e)==='Abgebrochen'?'Probeschnitt abgebrochen. Du kannst erneut starten.':err(e)
+const failure=e=>err(e)===lx('Abgebrochen')?'Probeschnitt abgebrochen. Du kannst erneut starten.':err(e)
 const copyRequest=(edit,changes)=>({...edit,request:{...edit.request,...changes}})
 const cap=history=>{if(history.length>60)history.shift()}
 

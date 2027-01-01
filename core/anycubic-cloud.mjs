@@ -13,6 +13,19 @@ export const filesURL='https://cloud-universe.anycubic.com/file'
 export const uploadLimit=96*1024*1024
 export const uploadPart=512*1024
 
+// Coordinates are already in Electron's device-independent pixels. The
+// vendor's desktop layout has fixed-width content and a different login UI.
+export function portalGeometry(width,height){
+ const x=width<1100?290:332,y=54
+ return {x,y,width:Math.max(1,width-x),height:Math.max(1,height-y)}
+}
+export function portalZoom(width,page,required=0,manual=0){
+ if(Number.isFinite(manual)&&manual>0)return Math.max(.4,Math.min(1.5,manual))
+ const minimum=page==='login'?1024:1400
+ const target=Math.max(minimum,Math.min(2048,Number.isFinite(required)?required:0))
+ return Math.min(1,Math.max(.4,Math.floor((width-2)*100/target)/100))
+}
+
 function parse(value) {
   try {
     const u=new URL(value)

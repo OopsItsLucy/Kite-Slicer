@@ -162,7 +162,7 @@ async function labPlan(kind,b,previous){
    ready();makePlate(plan,0)
    d.close()
    try{await runStudy(plan)}catch(e){
-    if(!/Abgebrochen$/i.test(err(e)))modal({title:'Reihe nicht bestätigt',subtitle:cfg.title,icon:'triangle-alert',cls:'ml-modal',
+    if(!/(?:Abgebrochen|Cancelled)$/i.test(err(e)))modal({title:'Reihe nicht bestätigt',subtitle:cfg.title,icon:'triangle-alert',cls:'ml-modal',
      body:hint(err(e),'triangle-alert','warn')+'<p>Es wurde kein Ergebnis gespeichert. Projekt und Spulen bleiben unverändert.</p>',
      foot:btn('dismiss','Schließen')+submitBtn('Einstellungen prüfen','settings-2'),submit:()=>labPlan(kind,null,params)})
    }
@@ -225,7 +225,7 @@ async function labUse(id,b){
    return verifyControl(p,entry.pages,page,chosen)
   })
  }catch(e){
-  if(!/Abgebrochen$/i.test(err(e)))modal({title:'Übernahme nicht bestätigt',subtitle:labDevice(p.device),icon:'triangle-alert',
+  if(!/(?:Abgebrochen|Cancelled)$/i.test(err(e)))modal({title:'Übernahme nicht bestätigt',subtitle:labDevice(p.device),icon:'triangle-alert',
    body:hint(err(e),'triangle-alert','warn'),foot:btn('dismiss','Zurück')})
   return
  }

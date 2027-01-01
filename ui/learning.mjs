@@ -447,7 +447,7 @@ async function act(t, key) {
     else if (key === 'gear') await call('shape', 'gear')
     else if (key === 'media') await call('printMedia')
   } catch (e) {
-    if (!/Abgebrochen/.test(err(e))) toast(err(e), 'error')
+    if (!/Abgebrochen|Cancelled/.test(err(e))) toast(err(e), 'error')
   } finally {
     t.waiting = false
     sync(true)

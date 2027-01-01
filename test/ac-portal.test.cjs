@@ -4,8 +4,25 @@ const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
 const {MessageChannel}=require('node:worker_threads')
 const {prepareCloudFile,handoff}=require('../core/anycubic-file.cjs')
+const {portalZoom,portalGeometry}=require('../core/anycubic-cloud.mjs')
 const {filesURL,portalPage,allowResource,cloudModel,acceptsCloud,uploadPart,uploadLimit}=require('../core/anycubic-cloud.mjs')
 const model='Anycubic Kobra 2 Pro',profile='Anycubic/'+model+' 0.4 nozzle'
+test('Anycubic fits its available column at common desktop scales without enlarging the page',()=>{
+ for(const [w,h] of [[900,548],[1024,700],[1099,720],[1100,768],[1414,886],[1920,1080]]){
+  const rect=portalGeometry(w,h)
+  assert.equal(rect.width+rect.x,w)
+  assert.equal(rect.height+rect.y,h)
+  assert.equal(rect.x,w>=1100?332:290)
+  for(const need of [0,1400,1516]){
+   const z=portalZoom(rect.width,'files',need)
+   assert.ok(z>=.4&&z<=1)
+   assert.ok(Math.max(1400,need)*z<=rect.width)
+  }
+  assert.ok(portalZoom(rect.width,'login')>=portalZoom(rect.width,'files'))
+ }
+ assert.equal(portalZoom(1024,'files',1400,1.35),1.35)
+ assert.equal(portalZoom(1024,'files',1400,2.4),1.5)
+})
 const code='; Test cube\nG1 X1 Y2\n'
 function fixture(){
  const item={id:profile,code:{bytes:Buffer.byteLength(code),sha:createHash('sha256').update(code).digest('hex')},

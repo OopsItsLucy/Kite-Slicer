@@ -153,7 +153,7 @@ function plateMenu(v,b){
 }
 function viewMenu(v,b){
  const row=(key,label,enabled)=>menuItem('toggleView',label,enabled?'square-check':'square',key)
- menu(b,row('grid',lx('Raster'),S.config.grid!==false)+row('zones',lx('Sperrzonen'),S.config.zones!==false)+row('volume',lx('Bauvolumen'),S.config.volume)+row('bedLabel',lx('Druckername auf Bett'),S.config.bedLabel!==false)+row('axes',lx('Achsen'),S.config.axes!==false)+row('shadows',lx('Schatten'),S.config.shadows!==false)+row('wireframe',lx('Drahtmodell'),S.wireframe)+'<hr>'+menuItem('camera',lx('Von oben'),'arrow-down-to-line','top')+menuItem('camera',lx('Von vorn'),'arrow-up-to-line','front')+menuItem('camera',lx('Isometrisch'),'box','iso'))
+ menu(b,row('grid',lx('Raster'),S.config.grid!==false)+row('zones',lx('Sperrzonen'),S.config.zones!==false)+row('volume',lx('Bauvolumen'),S.config.volume)+row('bedLabel',lx('Druckername auf Bett'),S.config.bedLabel!==false)+row('clearUnderside',lx('Platte von unten transparent'),S.config.clearUnderside!==false)+row('axes',lx('Achsen'),S.config.axes!==false)+row('shadows',lx('Schatten'),S.config.shadows!==false)+row('wireframe',lx('Drahtmodell'),S.wireframe)+'<hr>'+menuItem('camera',lx('Von oben'),'arrow-down-to-line','top')+menuItem('camera',lx('Von unten'),'arrow-up-from-line','bottom')+menuItem('camera',lx('Von vorn'),'arrow-up-to-line','front')+menuItem('camera',lx('Isometrisch'),'box','iso'))
 }
 function switchPlate(index){
  if(index<0||index>=S.plates.length||S.working||+index===S.current)return

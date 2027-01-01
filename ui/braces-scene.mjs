@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import * as T from 'three'
 import {MeshBVH,acceleratedRaycast} from '../lib/bvh.js'
 import {PartView} from './part-view.mjs'
@@ -257,11 +258,11 @@ export class BraceScene{
  bind(canvas){
   let start
   const message=(p,mode)=>{
-   if(!p)return mode==='foot'?'Zur Fußposition von unten oder oben auf das Bett blicken.':'Eine freie Unterseite anklicken.'
-   if(p.kind==='wall')return 'Modell drehen und eine Unterseite wählen.'
-   if(p.kind==='bed')return 'Diese Fläche liegt bereits auf dem Druckbett.'
-   if(p.kind==='point')return 'Punkt '+p.id+' wählen · Umschalt + Klick entfernt ihn.'
-   if(p.kind==='suggest')return 'Vorschlag übernehmen'
+   if(!p)return mode==='foot'?lx('Zur Fußposition von unten oder oben auf das Bett blicken.'):lx('Eine freie Unterseite anklicken.')
+   if(p.kind==='wall')return lx('Modell drehen und eine Unterseite wählen.')
+   if(p.kind==='bed')return lx('Diese Fläche liegt bereits auf dem Druckbett.')
+   if(p.kind==='point')return (lx('Punkt')+' ')+p.id+(' '+lx('wählen · Umschalt + Klick entfernt ihn.'))
+   if(p.kind==='suggest')return lx('Vorschlag übernehmen')
    return 'X '+fmt(p.x,2)+'  ·  Y '+fmt(p.y,2)+'  ·  Z '+fmt(p.z,2)+' mm'
   }
   canvas.ondblclick=null

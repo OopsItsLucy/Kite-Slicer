@@ -124,6 +124,9 @@ export class Stage{
   key.shadow.bias=-.00032;key.shadow.normalBias=.25
   scene.add(key,key.target)
   const fill=new T.DirectionalLight(0xd7e9ff,.84);fill.position.set(1,-.7,.8);scene.add(fill)
+  this.undersideLight=new T.DirectionalLight(0xfffaf4,0)
+  this.undersideLight.position.set(-.35,.48,-1)
+  scene.add(this.undersideLight)
   const rim=new T.DirectionalLight(0xe4f7ff,1.9);rim.position.set(.35,1.2,.9);scene.add(rim)
   const controls=this.controls=new OrbitControls(camera,el)
   controls.enableDamping=true;controls.dampingFactor=.15;controls.screenSpacePanning=true;controls.zoomToCursor=true
@@ -183,6 +186,9 @@ export class Stage{
   this.controls.update()
   const near=clamp(this.camera.position.distanceTo(this.controls.target)*.028,.04,16)
   if(Math.abs(this.camera.near-near)>.005){this.camera.near=near;this.camera.updateProjectionMatrix()}
+  // Evaluate the eye relative to the print surface on every frame.
+  // This includes orbit controls, animated view changes and layer preview.
+  this.syncBedSurface()
   this.gl.render(this.scene,this.camera)
   if(this.cube)drawCube(this.cube,this.camera)
   if(this.labels?.length){
@@ -229,10 +235,15 @@ export class Stage{
   dir.setLength(clamp(dir.length()*factor,this.controls.minDistance,this.controls.maxDistance))
   this.camera.position.copy(this.controls.target).add(dir);this.request()
  }
+ syncBedSurface(){
+  const below=S.config.clearUnderside!==false&&this.camera.position.z<0
+  if(this.bed)this.bed.surface.visible=!below
+  if(this.undersideLight)this.undersideLight.intensity=below?1.9:0
+ }
  redrawBed(){
   const e=bed(),max=Math.max(e.W,e.D,e.H)
   if(this.bed)dispose(this.bed)
-  this.bed=makeBed(e,S.tools.length>1);this.scene.add(this.bed)
+  this.bed=makeBed(e,S.tools.length>1);this.syncBedSurface();this.scene.add(this.bed)
   this.gl.shadowMap.enabled=S.config.graphics!=='low'&&S.config.shadows!==false
   this.key.position.set(e.cx-max*.85,e.cy-max*.62,1.65*max)
   this.key.target.position.set(e.cx,e.cy,0)

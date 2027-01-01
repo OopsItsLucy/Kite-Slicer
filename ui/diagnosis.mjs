@@ -115,7 +115,7 @@ async function inspect(compare,b){
  if(!st?.key||S.working||st.details?.open)return
  let result
  try{result=await inspectDiagnosis(ctx,st,compare)}catch(e){
-  if(!/Abgebrochen$/i.test(err(e)))modal({title:'Prüfung nicht abgeschlossen',icon:'triangle-alert',
+  if(!/(?:Abgebrochen|Cancelled)$/i.test(err(e)))modal({title:'Prüfung nicht abgeschlossen',icon:'triangle-alert',
    body:hint(err(e),'triangle-alert','warn')+'<p class="copy mt">Es wurde keine Platte hinzugefügt. Das Projekt bleibt erhalten.</p>',foot:btn('dismiss','Zurück')})
   return
  }

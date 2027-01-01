@@ -1,15 +1,12 @@
-import {backend,create,asPoints} from './solid.mjs'
-import {topology,extent} from './inspect.mjs'
+import {backend,create,createIndexed,asPoints} from './solid.mjs'
+import {closedMesh} from './indexed-mesh.mjs'
+import {extent} from './inspect.mjs'
 import {bedCheck,expanded,touches} from './bed.mjs'
-import {braceSettings,normalizeBraces} from './braces-profile.mjs'
+import {braceSettings,normalizeBraces,checkBraceBudget} from './braces-profile.mjs'
 import {contactLayer,headAxis,segmentDistance} from './braces-motion.mjs'
 import {treeFrames,loft} from './braces-shapes.mjs'
 
 const dispose=items=>{for(const s of items)try{s.delete()}catch{}}
-function closed(points,name){
- const {open,nonmanifold,reverse}=topology(points)
- if(open||nonmanifold||reverse)throw Error(name+' hat offene oder widersprüchliche Kanten. Zuerst das Netz reparieren.')
-}
 function checkBed(test,p){
  for(let i=0;i<p.length;i+=9){
   let problem=test.triangle(p,i)
@@ -52,15 +49,13 @@ function tipClearance(tips,line){
 export async function createBraceContext(models,bed,toolCount=1){
  if(!Array.isArray(models)||!models.length)throw Error('Ein geschlossenes Druckteil auswählen.')
  const triangles=models.reduce((sum,row)=>sum+(row.points?.length||0)/9,0)
- if(!triangles||triangles>500000)throw Error('Für die Stützen höchstens 500.000 Dreiecke auswählen.')
+ checkBraceBudget(triangles)
  if(!bed||![bed.minX,bed.minY,bed.maxX,bed.maxY,bed.H].every(Number.isFinite))throw Error('Bauraum prüfen.')
  const m=await backend(),test=bedCheck(bed,toolCount),sources=[]
  try{
   for(const [i,row] of models.entries()){
    const p=row.points
-   if(!p?.length||p.length%9||!p.every(Number.isFinite))throw Error('Ungültige Modellgeometrie.')
-   closed(p,row.name||'Teil '+(i+1))
-   const solid=create(m,p)
+   const solid=createIndexed(m,closedMesh(p,row.name||'Teil '+(i+1)))
    sources.push({solid,b:extent(p),id:row.id??i,name:row.name||'Teil '+(i+1)})
    if(!(solid.volume()>.00001))throw Error('Das Bauteil hat kein geschlossenes Volumen.')
   }
@@ -105,8 +100,7 @@ export async function createBraceContext(models,bed,toolCount=1){
     checkBed(test,points)
     // Mesh export uses 32-bit coordinates. Validate the actual soup that
     // will be handed to the slicer, including the branch union seam.
-    closed(points,'Stamm '+family.id)
-    const final=keep(create(m,points))
+    const final=keep(createIndexed(m,closedMesh(points,'Stamm '+family.id)))
     const limit=Math.max(.018,Math.min(.3*line,settings.layer*settings.gap*.31))
     let clearance=3
     for(const src of sources){

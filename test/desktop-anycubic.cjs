@@ -32,6 +32,8 @@ async function portalSmoke(app,page,plate,shot=async()=>{}){
   assert.equal(await app.evaluate(()=>global.portalSessions),0)
   assert.match(await panel.locator('#job').textContent(),/Kobra 2 Pro/)
   await shot(app,'cloud-portal',panel)
+  assert.ok(await panel.locator('#remember').isChecked())
+  await press('#remember') // exercise shared-device mode
   await press('#connect')
   await panel.waitForFunction(()=>document.querySelector('#host')?.textContent.trim().endsWith('cloud-universe.anycubic.com'),null,{timeout:3500,polling:150})
   const readGuest=()=>app.evaluate(async({BrowserWindow,session})=>{
@@ -48,6 +50,7 @@ async function portalSmoke(app,page,plate,shot=async()=>{}){
   }
   assert.deepEqual(await readGuest(),{bridge:['undefined','undefined','undefined'],count:0,inputs:2})
   assert.equal(await app.evaluate(()=>global.portalSessions),1)
+  await panel.waitForFunction(()=>!document.querySelector('#review').hidden,null,{timeout:3500,polling:100})
   await press('#ok')
   assert.ok(await panel.locator('#handoff').isEnabled())
   await press('#handoff')
@@ -62,6 +65,9 @@ async function portalSmoke(app,page,plate,shot=async()=>{}){
   assert.equal(actual.hash,hash)
   await panel.evaluate(()=>window.kiteCloud.send())
   assert.equal((await readGuest()).count,1)
+  await press('#verify')
+  assert.ok(await panel.locator('#done').isVisible())
+  assert.equal((await readGuest()).count,1)
   await press('#forget')
   await panel.waitForSelector('#connect:visible')
   assert.equal(await panel.locator('#forget').isVisible(),false)
@@ -71,5 +77,61 @@ async function portalSmoke(app,page,plate,shot=async()=>{}){
   await panel.evaluate(()=>{window.kiteCloud.close()}).catch(()=>{})
  }
  assert.deepEqual(await page.evaluate(()=>window.panelComplete),{offered:true})
+ await accountSmoke(app,page,plate.profile)
+}
+async function accountSmoke(app,page,profile){
+ // This second fixture is deliberately wider than the panel. No upload
+ // control exists. The user must still be able to move on to Prepare.
+ await app.evaluate(({app})=>{
+  global.accountFixture=s=>s.protocol.handle('https',async()=>new Response(
+   '<!doctype html><meta charset="utf-8"><style>body{margin:0;min-width:1516px}</style>Offline test account',
+   {headers:{'content-type':'text/html'}}))
+  app.on('session-created',global.accountFixture)
+ })
+ let panel
+ const open=async()=>{
+  const ready=app.waitForEvent('window',{timeout:13000})
+  await page.evaluate(profile=>{window.panelComplete=window.slicer.anycubicCloud({profile})},profile)
+  panel=await ready
+  await panel.waitForSelector('#portal:not([hidden])')
+ }
+ const press=s=>panel.evaluate(sel=>document.querySelector(sel).click(),s)
+ try{
+  await open()
+  await press('#connect')
+  await panel.waitForSelector('#next:visible')
+  const checked=await app.evaluate(async({BrowserWindow,session})=>{
+   const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/ui/anycubic/index.html'))
+   const g=w.contentView.children.find(v=>v.webContents!==w.webContents).webContents
+   if(g.session===session.defaultSession||w.isVisible()||g.getURL()!=='https://cloud-universe.anycubic.com/file')throw Error('Isolation')
+   global.testAccount=g.session
+   for(let i=0;i<30;i++){
+    if(await g.executeJavaScript('document.body.scrollWidth <= innerWidth+2'))return g.session.isPersistent()
+    await new Promise(resolve=>setTimeout(resolve,100))
+   }
+   return false
+  })
+  assert.ok(checked)
+  await press('#next')
+  assert.deepEqual(await page.evaluate(()=>window.panelComplete),{offered:false,go:'prepare'})
+  await open()
+  await panel.waitForSelector('#next:visible')
+  assert.ok(await app.evaluate(({BrowserWindow})=>{
+   const w=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/ui/anycubic/index.html'))
+   return w.contentView.children.some(v=>v.webContents.session===global.testAccount)
+  }))
+  await press('#forget')
+  await panel.waitForSelector('#connect:visible')
+  assert.equal((await panel.evaluate(async()=>(await window.kiteCloud.info()).state)).remember,false)
+  console.log('Isolated account reuse, fit, sign-out and onward navigation passed.')
+ }finally{
+  await app.evaluate(({app})=>{
+   app.removeListener('session-created',global.accountFixture)
+   delete global.accountFixture
+   delete global.testAccount
+  })
+  await panel?.evaluate(()=>window.kiteCloud.close()).catch(()=>{})
+ }
+ await page.evaluate(()=>window.panelComplete)
 }
 module.exports={portalSmoke}

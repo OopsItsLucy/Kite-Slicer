@@ -6,7 +6,7 @@ export const defaultAccents={dark:'#52e0bc',light:'#087c67',night:'#e7ad73'}
 const oneOf=(x,values,fallback)=>values.includes(x)?x:fallback
 const clock=s=>typeof s==='string'&&/^(?:2[0-3]|[01]\d):[0-5]\d$/.test(s)?s:''
 const hex=s=>typeof s==='string'&&/^#[a-f\d]{6}$/i.test(s)?s.toLowerCase():null
-const keys=['hints','grid','bedLabel','shadows','motion','volume']
+const keys=['hints','grid','bedLabel','clearUnderside','shadows','motion','volume']
 export const layoutName=name=>typeof name==='string'?name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().normalize('NFC').slice(0,55):''
 export function normalizeLayout(source,clean){
  const c=source&&typeof source==='object'&&!Array.isArray(source)?source:{}
