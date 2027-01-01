@@ -21,7 +21,7 @@ $removalLog = Join-Path $env:RUNNER_TEMP 'kite-uninstall.log'
 if ($Smoke) {
     $smokeScript = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'desktop-smoke.cjs')).ProviderPath
     $smokeLog = Join-Path $env:RUNNER_TEMP 'kite-desktop-smoke.log'
-    $node = (Get-Command -Name node.exe -CommandType Application -ErrorAction Stop).Source
+    $node = Get-Command -Name node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1 -ExpandProperty Source
 }
 $folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Kite Slicer'
 $app = Join-Path $folder 'Kite Slicer.exe'
