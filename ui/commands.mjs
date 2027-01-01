@@ -62,7 +62,7 @@ async function execute(r){
 function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
  return {id,title,icon,section,value,keywords}
 }
-const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
+const destinations=[['home','Startseite','house'],['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
  newCommand('systemTest','Systemtest','scan-line','Allgemein',undefined,'Programm Diagnose Rechenmodule Probeschnitt Installation testen prüfen'),
  newCommand('handbook','English quick start','book-open','Allgemein','ENGLISH','Englisch Einstieg Einführung internationale Hilfe english guide'),

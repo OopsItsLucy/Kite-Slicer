@@ -1,9 +1,9 @@
 import {lx,isEnglish,languageOptions,uiLanguage} from './language.mjs'
-import {printerName} from '../core/printer-name.mjs'
 import {matchPrinter,orderPrinterRows,printerQuery} from '../core/printer-finder.mjs'
 import {setupFinder} from './printer-finder.mjs'
 import {fitsDevice,machineKey} from '../core/machine.mjs'
-import {displayedDevice,welcomeName} from './printer-name.mjs'
+import {displayedDevice} from './printer-name.mjs'
+import {introduction} from './introduction.mjs'
 import {mateIssue,tandemNotice} from '../core/tandem.mjs'
 import {materialForSlot} from '../core/variant.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,opt,opts,toggle,hint,confirmFoot,submitBtn,numberInput,empty,color} from './base.mjs'
@@ -214,61 +214,7 @@ function modeChoices(value){
  return '<div class="mode-choice">'+Object.entries(modeLabels).map(([id,label],i)=>'<button type="button" class="mode-card '+(value===id?'chosen':'')+'" data-mode-id="'+id+'">'+ic(['sparkles','sliders-horizontal','settings-2'][i],19)+'<div class="grow"><b>'+label+'</b><p>'+lx(modeInfo[id])+'</p></div>'+ic(value===id?'circle-check':'circle',16)+'</button>').join('')+'</div>'
 }
 export function welcome(pending){
- const resume=pending?.draftNames instanceof Map?pending:null
- let tour=false
- const first=!S.config.introduced
- const e=bed()
- let data=resume?.data||{id:e.id,preset:S.profiles.machines?.find(x=>x.id===S.setup.preset),theme:S.config.theme,mode:S.mode}
- const body=('<div class="start-grid"><div><p class="eyebrow">'+lx('01 · Dein Drucker')+'</p><div id="intro-device"></div><label class="intro-nickname"><span>'+lx('Anzeigename in Kite')+' <small>'+lx('Optional')+'</small></span><input id="intro-printer-name" autocomplete="off" maxlength="60"></label><p class="eyebrow">'+lx('02 · Bedienung')+'</p><div id="intro-modes">')+modeChoices(data.mode)+'</div></div>'+
- ('<div><p class="eyebrow">'+lx('03 · Darstellung')+'</p><div id="intro-themes">')+themeChoices(data.theme)+('</div><div class="intro-help"><h3>'+lx('Dein erster Druck')+'</h3>')+
- [['folder-open',lx('Modell öffnen'),lx('Ziehe eine Datei auf die Druckplatte oder probiere den Spiralbecher aus.')],['layers-3',lx('Platte slicen'),lx('Wähle das passende Filament und ein Profil. Die Vorschau zeigt jede Schicht.')],['file-check-2',lx('Druckdatei prüfen'),lx('Kontrolliere Düse, erste Schicht und Farbplätze. Speichere oder übertrage die Datei.')]].map(([icon,title,text])=>'<div class="row">'+ic(icon,18)+'<div><b>'+title+'</b><p>'+text+'</p></div></div>').join('')+'</div></div></div>'
- const d=modal({title:lx('Willkommen bei Kite Slicer'),subtitle:lx('Richte deinen Arbeitsplatz ein. Alles lässt sich später ändern.'),width:825,cls:'welcome',body,closable:!first,foot:'<span class="row muted small grow">'+ic('hard-drive',15)+(lx('Lokal gespeichert · Kein Konto nötig')+'</span>')+'<button type="button" class="btn ghost small" data-a="handbook" data-v="ENGLISH" lang="en">English quick start</button><button type="button" class="btn" id="start-lessons">'+ic('compass',16)+(lx('Mit Rundgang')+'</button>')+submitBtn(first?lx('Loslegen'):lx('Übernehmen'),'arrow-right','primary icon-r'),submit:async()=>{
-  const name=nickname.value.trim()?printerName(nickname.value):''
-  if(await activatePrinter(data.id,data.preset,first)===false)return false
-  if(name&&name!==nickname.placeholder)await welcomeName(name,nickname.dataset.device)
-  Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode});S.mode=data.mode
-  theme();repaint('all');await saveSoon(true)
-  if(first)requestAnimationFrame(()=>run('afterWelcome',tour))
-  else if(tour)requestAnimationFrame(()=>run('startTour','first',true))
- }})
- $('#start-lessons',d).onclick=()=>{tour=true;$('form',d).requestSubmit()}
- $('[type=submit]',d).addEventListener('click',()=>{tour=false})
- const nickname=$('#intro-printer-name',d),draftNames=resume?.draftNames||new Map()
- const button=document.createElement('button')
- button.id='intro-language';button.type='button';button.className='btn small'
- button.lang=isEnglish()?'de':'en'
- button.textContent=isEnglish()?'Deutsch':'English'
- button.setAttribute('aria-label',isEnglish()?'Auf Deutsch umstellen':'Switch to English')
- button.onclick=()=>{
-  if(d.busy)return
-  draftNames.set(nickname.dataset.key,nickname.value)
-  d.addEventListener('close',()=>{
-    switchLanguage(isEnglish()?'de':'en')
-    const next=welcome({data,draftNames})
-    document.documentElement.dataset.theme=data.theme
-    $('#intro-language',next).focus()
-  },{once:true})
-  d.close('language')
- }
- $('.dialog-head .grow',d).after(button)
- function printer(){
-  if(nickname.dataset.key)draftNames.set(nickname.dataset.key,nickname.value)
-  const e=S.boot.catalog.find(x=>x.id===data.id),device=displayedDevice(e,data.preset||null)
-  nickname.dataset.key=JSON.stringify([e.id,data.preset?.id,device?.id])
-  nickname.dataset.device=device?.id||''
-  nickname.placeholder=displayPrinter(e,data.preset||null)
-  nickname.value=draftNames.get(nickname.dataset.key)||''
-  $('#intro-device',d).innerHTML='<button type="button" class="printer-select">'+printerImage(e,'',true,device,data.preset?.id)+'<span class="grow"><b class="clip">'+h(nickname.placeholder)+'</b><small>'+(data.preset?.setup.machine?.size?fmt(e.nozzle,2)+(' '+lx('mm Düse ·')+' ')+['width','depth','height'].map(k=>fmt(data.preset.setup.machine.size[k])).join(' × ')+' mm':machineDesc(e))+'</small></span>'+ic('chevrons-up-down',16)+'</button>'
-  $('#intro-device button',d).onclick=()=>machineCatalog({active:data.id,variant:data.preset?.id||null,choose:(key,preset)=>{data.id=key;data.preset=preset;printer()}})
- }
- printer()
- d.addEventListener('click',e=>{
-  let t=e.target.closest('[data-theme-id]'),m=e.target.closest('[data-mode-id]')
-  if(t){data.theme=t.dataset.themeId;$('#intro-themes',d).innerHTML=themeChoices(data.theme);document.documentElement.dataset.theme=data.theme}
-  if(m){data.mode=m.dataset.modeId;$('#intro-modes',d).innerHTML=modeChoices(data.mode)}
- })
- d.addEventListener('close',()=>theme())
- return d
+ return introduction({activatePrinter,machineCatalog,themeChoices,modeChoices,machineDesc},pending)
 }
 const relatedNames={temp:'Düsentemperatur',firstTemp:'Düse am Anfang',plate:'Druckbett',firstPlate:'Bett am Anfang',flow:'Flussfaktor',volumetric:'Max. Volumenstrom',fanMin:'Lüfter min.',fanMax:'Lüfter max.',density:'Dichte',price:'Preis je kg',pressure:'Pressure Advance'}
 
@@ -384,14 +330,14 @@ function preferences(){
  let modified=false
  const body='<div class="row mb"><label class="row gap4 small"><span>'+lx('Sprache')+'</span><select name="language" aria-label="Sprache · Language">'+languageOptions()+'</select></label><span class="grow small">'+(c.systemTheme?lx('Farben wie im System'):lx('Darstellung'))+(c.nightSchedule?(' '+lx('· Nachtmodus nach Zeitplan')):'')+'</span><button type="button" class="btn small" id="pref-workspace">'+ic('panels-top-left',15)+(lx('Arbeitsplätze …')+'</button></div><div id="options-theme">')+themeChoices(c.theme)+'</div><div class="grid2 mt20">'+field(lx('Darstellungsgröße'),'<select name="density">'+Object.entries({compact:lx('Kompakt'),normal:lx('Standard'),large:lx('Groß')}).map(([v,k])=>opt(v,k,c.density||'normal')).join('')+'</select>')+field(lx('Grafik'),'<select name="graphics">'+opt('auto',lx('Normale Qualität'),c.graphics)+opt('low',lx('Leistung bevorzugen'),c.graphics)+'</select>')+
  field(lx('Akzentfarbe'),'<div class="row"><input type="color" value="'+color(c.accent||getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())+('" name="tint"><button type="button" class="btn small" id="default-accent">'+lx('Standard')+'</button></div>'))+field(lx('Bedienung'),'<select name="mode">'+Object.entries(modeLabels).map(([v,k])=>opt(v,k,c.mode)).join('')+'</select>')+('</div><hr><h3 class="mb">'+lx('Druckplatte')+'</h3><div class="grid2">')+field(lx('Objektabstand'),numberInput('spacing',c.spacing??6,1,100,.5,'mm','required'))+field(lx('Überhang ab Senkrechter'),numberInput('overhangAngle',c.overhangAngle??48,1,89,1,'°','required'))+
- [['snapBed',lx('Nach Drehen aufsetzen')],['allowTurn',lx('Anordnen mit Drehung')],['grid',lx('Raster')],['thumbnails',lx('Vorschaubilder im Export')],['packets',lx('Druckpakete vorbereiten')],['volume',lx('Bauvolumen anzeigen'),false],['shadows',lx('Schatten')],['motion',lx('Ansicht animieren')],['autosave',lx('Automatische Sicherung')],['hints',lx('Schnellhilfen')]].map(([key,label,yes=true])=>'<label class="toggle"><input type="checkbox" name="'+key+'" '+((c[key]??yes)?'checked':'')+'><span></span><b>'+label+'</b></label>').join('')+
+ [['startHome',lx('Beim Öffnen die Startseite zeigen')],['snapBed',lx('Nach Drehen aufsetzen')],['allowTurn',lx('Anordnen mit Drehung')],['grid',lx('Raster')],['thumbnails',lx('Vorschaubilder im Export')],['packets',lx('Druckpakete vorbereiten')],['volume',lx('Bauvolumen anzeigen'),false],['shadows',lx('Schatten')],['motion',lx('Ansicht animieren')],['autosave',lx('Automatische Sicherung')],['hints',lx('Schnellhilfen')]].map(([key,label,yes=true])=>'<label class="toggle"><input type="checkbox" name="'+key+'" '+((c[key]??yes)?'checked':'')+'><span></span><b>'+label+'</b></label>').join('')+
   ('</div><hr><h3 class="mb">'+lx('Lokale Daten')+'</h3><div class="grid2 mb20">')+toggle('logJobs',c.logJobs!==false,lx('Druckverlauf erfassen'))+toggle('printNotice',c.printNotice!==false,lx('Druckende anzeigen'))+'</div><div class="row wrap">'+btn('backup',lx('Sichern'),'download')+btn('restoreBackup',lx('Einlesen'),'upload')+btn('welcome',lx('Einführung'),'book-open')+btn('about',lx('Über Kite Slicer'),'info','ghost')+('</div><p class="small mt">'+lx('Einstellungen, eigene Profile, Material und Verlauf bleiben auf diesem Computer. Eine Sicherung enthält keine API-Schlüssel. Ohne Druckverlauf pausiert auch die automatische Verbrauchserfassung.')+'</p>')
  const d=modal({title:lx('Einstellungen'),cls:'app-preferences',body,icon:'settings-2',foot:confirmFoot(lx('Speichern')),width:620,submit:f=>{
-  for(let k of ['snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets'])c[k]=f.has(k)
+  for(let k of ['startHome','snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets'])c[k]=f.has(k)
   if(c.logJobs!==S.config.logJobs)call('monitorReset')
   for(let k of ['density','graphics','mode'])c[k]=f.get(k)
   c.spacing=+f.get('spacing');c.overhangAngle=+f.get('overhangAngle')
-  for(const k of ['snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets','density','graphics','mode','spacing','overhangAngle','theme','accent','systemTheme','nightSchedule'])S.config[k]=c[k]
+  for(const k of ['startHome','snapBed','allowTurn','grid','volume','shadows','motion','autosave','hints','logJobs','printNotice','thumbnails','packets','density','graphics','mode','spacing','overhangAngle','theme','accent','systemTheme','nightSchedule'])S.config[k]=c[k]
   S.mode=c.mode
   if(f.get('language')!==uiLanguage())switchLanguage(f.get('language'),{persist:false})
   theme();saveSoon();repaint('all')

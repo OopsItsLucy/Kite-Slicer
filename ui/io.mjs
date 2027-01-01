@@ -15,7 +15,7 @@ async function autoSave(){
  checkpointJob=task('pack',{doc:projectData(),level:1},true)
  try{
   const bytes=await checkpointJob
-  if(S.dirty&&S.serial===serial){await api.checkpoint(bytes);S.checkpointTime=Date.now()}
+  if(S.dirty&&S.serial===serial){await api.checkpoint(bytes);S.checkpointTime=Date.now();S.deferredRecovery=false;S.boot.recovery=null;if(S.view==='home')call('home')}
  }catch(e){toast((lx('Automatische Sicherung fehlgeschlagen ·')+' ')+err(e),'warn')}
  finally{checkpointJob=null}
 }
@@ -28,7 +28,7 @@ function schedule(){
 }
 async function clearSave(){
  clearTimeout(saveTimer);S.dirty=false
- try{await api.checkpoint(null)}catch{}
+ if(!S.deferredRecovery)try{await api.checkpoint(null)}catch{}
 }
 async function save(){
  if(S.working)return false
@@ -40,7 +40,8 @@ async function save(){
  })
  if(!result)return false
  S.boot.recent=result.recent
- if(S.serial===serial){await clearSave();header()}
+ if(S.serial===serial){await clearSave();header();call('recentPreview',result.recent?.[0])}
+ if(S.view==='home')call('home')
  toast((lx('Gespeichert ·')+' ')+result.name)
  return true
 }
@@ -80,19 +81,25 @@ async function recover(){
   $('form',d).onsubmit=e=>{e.preventDefault();d.close('yes')}
  })
  if(action==='yes'){
+  S.deferredRecovery=true
+  if(S.dirty&&!await confirmReplace())return
   const bytes=await api.recover()
   if(bytes){
    const doc=await working(lx('Sicherung lesen'),()=>task('unpack',bytes))
    if(await restoreDoc(doc,{recovered:true})){
-    resetHistory();header();toast(lx('Arbeitskopie wiederhergestellt.'));S.deferredRecovery=false;schedule()
+    resetHistory();header();toast(lx('Arbeitskopie wiederhergestellt.'));S.deferredRecovery=false;S.boot.recovery=null;schedule()
    }
   }
- }else if(action==='discard'){await clearSave();S.boot.recovery=null;S.deferredRecovery=false}
+ }else if(action==='discard'){S.deferredRecovery=false;S.boot.recovery=null;await api.checkpoint(null)}
  else S.deferredRecovery=true
+ if(S.view==='home')call('home')
 }
 async function afterWelcome(tour=false){
  await recover()
- if(S.boot.opening?.files?.length)await incoming(S.boot.opening)
+ const opening=S.boot.opening
+ S.boot.opening=null
+ if(opening?.files?.length||opening?.error)await incoming(opening)
+ if(S.view==='home')call('home')
  if(tour===true)await call('startTour','first',true)
 }
 function exportSettings(){
@@ -153,7 +160,7 @@ export function registerIO(){
  use({fromFiles:incoming,confirmReplace,closeApp,save,exportSettings,importSettings,backup,restoreBackup,afterWelcome,recover,resetHistory,
   new:async()=>{
    if(!await confirmReplace())return
-   await clearSave();startDoc(false)
+   await clearSave();startDoc()
    if(S.view!=='prepare')await call('navigate','prepare')
    call('prepare');S.renderer?.view('home')
   },

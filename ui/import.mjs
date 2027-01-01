@@ -275,12 +275,14 @@ export async function incoming(list,skipPrompt=false){
   return result
  })
  const first=decoded[0]
+ const saved=files.length===1&&list.recent?.[0]?.name===files[0].name?list.recent[0]:null
+ const fresh=S.plates.length===1&&!S.models.length
  if(decoded.length>1&&decoded.some(d=>d.external))throw Error(lx('Druckpakete für die Vorschau einzeln öffnen.'))
  if(first.external)return call('externalCode',first.external,first.name)
  if(first.project){
   if(!skipPrompt&&S.dirty&&!await call('confirmReplace'))return
   const ok=await restoreDoc(first.project)
-  if(ok){call('resetHistory');emit('loaded',true);toast((lx('Projekt geöffnet ·')+' ')+S.name)}
+  if(ok){call('resetHistory');emit('loaded',true);call('recentPreview',saved);toast((lx('Projekt geöffnet ·')+' ')+S.name)}
   return
  }
  const native=decoded.length===1&&first.setup
@@ -307,7 +309,7 @@ export async function incoming(list,skipPrompt=false){
   const doc={setup:native,plates:plates.map(({index,...p})=>p),name:first.name,current}
   const ok=await restoreDoc(doc,{exchange:true})
   if(ok){
-   call('resetHistory');emit('loaded',true);toast((lx('3MF-Projekt geladen ·')+' ')+plates.length+(plates.length===1?(' '+lx('Platte')):(' '+lx('Platten'))))
+   call('resetHistory');emit('loaded',true);call('recentPreview',saved);toast((lx('3MF-Projekt geladen ·')+' ')+plates.length+(plates.length===1?(' '+lx('Platte')):(' '+lx('Platten'))))
    for(const warning of first.warnings)toast(warning,'warn')
   }
   return
@@ -358,11 +360,13 @@ export async function incoming(list,skipPrompt=false){
    if(scale)scaleLocal(current,fit(current,bed(),4));else center(current)
   }
   const sample=S.showcase
+  const unnamed=!S.models.length&&S.plates.length===1&&!S.dirty&&S.name===lx('Unbenannt')
   if(sample){S.plate.models=[];S.plate.events=[];S.plate.tower=null}
   appendModels(current,{replaceSample:false,keep:(!S.models.length&&collections.length===1)||asGroup})
-  if(sample&&first.name)S.name=first.name.slice(0,170)
+  if((sample||unnamed)&&first.name)S.name=first.name.slice(0,170)
   S.tool='select'
  },'all')
+ if(fresh)call('recentPreview',saved)
  for(let item of collections)for(let w of item.data.warnings||[])toast(w,'warn')
  if(scale)toast(lx('Proportional eingepasst. Maße vor dem Slicen prüfen.'),'info')
  if(all.length===1&&Math.max(...Object.values(extent(all[0].points)).map(Math.abs))<2)toast(lx('Sehr kleines Bauteil. Die Einheit dieser Datei könnte Zoll sein.'),'warn')

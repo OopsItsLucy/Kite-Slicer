@@ -37,7 +37,12 @@
 .cam-buttons .lit{color:var(--warm)}
 #cam-slot{display:flex;background:var(--base);flex:1;align-items:stretch}
 .camera-frame{display:flex;align-items:center;justify-content:center;position:relative;min-height:240px;min-width:0;flex:1;overflow:hidden;aspect-ratio:16/9;max-height:clamp(314px,43vh,562px);background:#0b0d12}
-.camera-frame:fullscreen{max-height:none;aspect-ratio:auto;background:#000}
+.camera-frame.cam-expanded:popover-open{display:flex;position:fixed;inset:0;width:100vw;height:100vh;min-height:0;max-height:none;max-width:none;aspect-ratio:auto;background:#000;border:0;border-radius:0;margin:0;padding:0;overflow:hidden}
+.camera-frame.cam-expanded::backdrop{background:#000}
+.camera-frame.cam-expanded:popover-open .cam-zoom{bottom:22px;right:22px;height:44px;width:44px;border-radius:11px;border:1px solid #ffffff3b;background:#14191edd}
+.camera-frame.cam-expanded:popover-open .cam-zoom:hover{background:#39434e}
+.camera-frame img{cursor:zoom-in}
+.camera-frame.cam-expanded img{cursor:zoom-out}
 .camera-frame img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain}
 .cam-placeholder{position:absolute;inset:0;display:grid;gap:13px;align-content:center;justify-items:center;color:#8f9daa}
 .cam-placeholder .icon{color:#8190a2}

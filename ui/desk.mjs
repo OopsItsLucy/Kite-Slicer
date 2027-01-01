@@ -1,5 +1,6 @@
 import {$,h,fmt,clamp,ic,loadIcons,time,opt} from './base.mjs'
 import {signals} from '../core/signals.mjs'
+import {etaText} from './eta.mjs'
 const desk=window.desk
 const labels={idle:'Bereit',paused:'Pausiert',printing:'Druckt',failed:'Fehler',cancelled:'Abgebrochen',finished:'Fertig',busy:'Beschäftigt',attention:'Bitte prüfen'}
 const button=(op,icon,label,cls='')=>'<button class="ib tiny '+cls+'" type="button" data-op="'+op+'" aria-label="'+label+'" title="'+label+'">'+ic(icon,17)+'</button>'
@@ -37,7 +38,7 @@ function draw(v){
  state.className='clip '+(d.online?d.attention||['paused','failed','cancelled'].includes(d.state)?'warn':'accent':'muted')
  const percent=d.online&&(d.active||d.state==='finished')&&d.percent!=null?clamp(d.percent,0,100):null
  $('#progress strong').textContent=percent!=null?fmt(percent,1)+' %':'–'
- $('#progress span').textContent=d.active&&d.left>0?'Noch '+time(d.left):d.active&&d.layer>0?'Schicht '+fmt(d.layer,0):state.textContent
+ $('#progress span').textContent=etaText(d)?.title||state.textContent
  $('.meter i').style.width=(percent||0)+'%'
  const field=(icon,value)=>'<span class="row gap6">'+ic(icon,15)+h(value)+'</span>'
  refresh($('#numbers'),field('thermometer',d.online?temp(d.nozzle):'–')+field('heater',d.online?temp(d.bed):'–')+

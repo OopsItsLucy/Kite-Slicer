@@ -258,12 +258,12 @@ class HttpDevice{
 }
 
 function uploadName(name){
- const base=clean(name,58).replace(/\.gcode$/i,'').normalize('NFD').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[.-]+|[.-]+$/g,'').replace(/\.{2,}/g,'-').slice(0,40)||'Platte'
+ const base=clean(name,58).replace(/\.gcode$/i,'').normalize('NFD').replace(/\p{M}+/gu,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-{2,}/g,'-').replace(/^[.-]+|[.-]+$/g,'').replace(/\.{2,}/g,'-').slice(0,40)||'Platte'
  return base+'-'+randomUUID().slice(0,8)+'.gcode'
 }
-async function upload(item,key,name,code){
+async function upload(item,key,name,code,proof){
  if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{1,78}\.gcode$/.test(name))throw Error('Dateiname ungültig.')
- if(item.type==='prusalink')return uploadPrusa(item,key,name,code,endpoint=>request(item,endpoint,{},key))
+ if(item.type==='prusalink')return uploadPrusa(item,key,name,code,endpoint=>request(item,endpoint,{},key),proof)
  const body=new FormData()
  body.append('file',new Blob([code],{type:'application/octet-stream'}),name)
  let endpoint
@@ -273,6 +273,10 @@ async function upload(item,key,name,code){
  else throw Error('Gerät empfängt keine Dateien.')
  const reply=await request(item,endpoint,{method:'POST',body},key,180000)
  if(item.type==='creality'&&+reply.code!==200||item.type==='moonraker'&&!reply.item?.path||item.type==='octoprint'&&!reply.files?.local)throw Error('Die Übertragung wurde nicht durch das Gerät bestätigt.')
+ if(proof){
+  if(item.type==='moonraker' && (reply.item.path!==name || (reply.item.root && reply.item.root!=='gcodes') || reply.print_started===true))throw Error('Zieldatei von Moonraker prüfen.')
+  if(item.type==='octoprint' && ((reply.files.local.path||reply.files.local.name)!==name || reply.done===false))throw Error('Zieldatei von OctoPrint prüfen.')
+ }
  return name
 }
 class DeviceHub{
@@ -384,4 +388,4 @@ class DeviceHub{
  }
  close(){for(let c of this.links.values())c.close();this.links.clear()}
 }
-module.exports={DeviceHub,HttpDevice,Creality,parseK1,parseK1history,parseMoon,parseOcto,local,deviceConfig,display,boxes,allowed,crealityCommand,upload,uploadName}
+module.exports={request,DeviceHub,HttpDevice,Creality,parseK1,parseK1history,parseMoon,parseOcto,local,deviceConfig,display,boxes,allowed,crealityCommand,upload,uploadName}

@@ -17,7 +17,7 @@ import {modes,modeBy,PathView,ramp,motionAt,rangeFor} from './paths.mjs'
 import {printPlan} from './plan.mjs'
 import {thermalLimits} from '../core/temperature.mjs'
 import {bearingLegend,registerBearing,bearingData,bearingSummary} from './bearing.mjs'
-import {attachTransferOptions,afterTransfer,timeExperience} from './transfers.mjs'
+import {sendPlate,timeExperience} from './transfers.mjs'
 import {fitsDevice} from '../core/machine.mjs'
 import {imprint} from './imprint.mjs'
 import {supportKeys} from '../core/support.mjs'
@@ -206,7 +206,7 @@ function previewSidebar(){
  const root=$('#rail'),scroll=$('.rail-scroll',root)?.scrollTop||0
  root.innerHTML='<div class="rail-scroll simulation"><section class="panel-top">'+
   ('<div class="line"><h3>'+lx('Druckübersicht')+'</h3>')+ib('printDetail','chart-no-axes-combined',lx('Detaillierte Auswertung'),'','tiny')+'</div>'+
-  ('<div class="preview-info"><div class="preview-time"><small>'+lx('Geschätzte Druckzeit')+'</small><strong>')+time(s.seconds)+'</strong><span class="clip" data-tip="'+h(p.machine||s.printer||'')+'">'+h(p.external?p.name:(p.profile||'')+' · '+shortProcess(p.process))+'</span></div>'+
+  ('<div class="preview-info"><div class="preview-time"><small>'+lx('Geschätzte Druckzeit')+'</small><strong>')+(s.timing&&s.seconds<3600?time(s.seconds,true)+' min':time(s.seconds))+'</strong><span class="clip" data-tip="'+h(p.machine||s.printer||'')+'">'+h(p.external?p.name:(p.profile||'')+' · '+shortProcess(p.process))+'</span></div>'+
   '<div class="preview-metrics"><span><small>Filament</small><b>'+grams(s.total)+('</b></span><span><small>'+lx('Schichten')+'</small><b>')+fmt(p.layers.length,0)+'</b></span><button type="button"'+act('costDialog')+('><small>'+lx('Kosten')+' ')+ic('pencil',11)+'</small><b>'+money(c.base)+'</b></button></div></div>'+
   (s.tandem?'<p class="muted mt">'+h((s.tandem==='copy'?lx('Kopiermodus'):lx('Spiegelmodus'))+(' '+lx('· Gezeigt wird Kopf 1. Gewicht und Kosten gelten für beide Teile zusammen.')))+'</p>':'')+
   timeExperience(p)+
@@ -592,39 +592,10 @@ async function enqueue(){
    toast(lx('Auftrag unter „Drucker“ vorgemerkt.'))
   }})
 }
-function transferAlerts(d,p){
- const s=d.status,alerts=[]
- if(['elegoo','duet','dsf'].includes(d.type))return []
- if(!s?.online)return [lx('Gerät ist offline.')]
- if(s.active)alerts.push(lx('Dieses Gerät druckt gerade.'))
- if(S.meta.system==='CFS'&&(S.meta.multi||p.stats.used.length>1||s.cfs)){
-  if(!s.cfs)alerts.push(lx('Kein verbundenes CFS gemeldet.'))
-  for(let n of p.stats.used){
-   const slot=s.slots?.find(t=>t.slot===n+1)
-   const tool=p.tools[n]
-   if(!slot?.loaded)alerts.push((lx('Platz')+' ')+(n+1)+(' '+lx('ist nicht als belegt gemeldet.')))
-   else if(tool?.type&&slot.type.toLowerCase()!==tool.type.toLowerCase())alerts.push((lx('Platz')+' ')+(n+1)+(' '+lx('· Material weicht ab.')))
-   else if(slot.color&&slot.color.toUpperCase()!==tool?.color?.toUpperCase())alerts.push((lx('Platz')+' ')+(n+1)+(' '+lx('· Farbe weicht ab.')))
-  }
- }
- return alerts
-}
-function transfer(){
- const p=S.preview
- if(!p?.token||p.external)throw Error(lx('Nur eine aktuell berechnete Datei kann übertragen werden.'))
- const list=S.devices.filter(d=>d.type!=='storage'&&fitsDevice(d,p.id,p.hardware))
- if(!list.length)throw Error(lx('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.'))
- const body=field(lx('Zielgerät'),'<select name="target">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,S.currentDevice?.id)).join('')+'</select>')+
- '<div class="mt">'+field(lx('Dateiname'),'<input name="name" maxlength="82" required value="'+h(p.name.slice(0,82))+'">')+'</div><div class="mt">'+hint(lx('Prüfe Düse, Druckplatte und Filamentbelegung am Gerät. Der Auftrag wird auf das Gerät kopiert und muss dort gestartet werden.'))+'</div><div class="column mt" id="transfer-info"></div><div id="receipt-options"></div>'
- const d=modal({title:lx('Druckdatei übertragen'),subtitle:p.profile+' · '+time(p.stats.seconds)+' · '+grams(p.stats.total),icon:'send',width:500,body,foot:confirmFoot(lx('Weiter')),submit:async f=>{
-  const id=f.get('target'),name=f.get('name')
-  if(!S.devices.some(x=>x.id===id&&x.status?.online))throw Error(lx('Gerät ist offline.'))
-  const r=await api.upload({id,token:p.token,name})
-  return afterTransfer(d,id,r,{...p,name},f)
- }})
- const current=$('[name=target]',d)
- const draw=()=>{attachTransferOptions(d,current.value,p);$('#transfer-info',d).innerHTML=[...transferAlerts(list.find(x=>x.id===current.value),p),...warningList(p)].map(t=>hint(t,'triangle-alert','warn')).join('')}
- current.onchange=draw;draw()
+function sendCurrent(print=false){
+ const p=S.view==='home'?S.previews.get(S.plate.id):S.preview
+ if(!p?.token||p.external||p.plate!==S.plate.id||p.token!==S.previews.get(S.plate.id)?.token)throw Error(lx('Bitte die aktuelle Druckplatte neu slicen.'))
+ return sendPlate(p,{print,warnings:warningList(p)})
 }
 function sliceMenu(v,b){
  const available=S.previews.has(S.plate.id)
@@ -636,7 +607,7 @@ function exportMenu(v,b){
 }
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
- use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast(lx('Druckpaket gespeichert.'))},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer,compare,
+ use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast(lx('Druckpaket gespeichert.'))},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer:()=>sendCurrent(),printNow:()=>sendCurrent(true),compare,
   stopPreview:stop,reach,restRolls:()=>spoolRelay(S.preview),jumpChange:ev=>{
    if(!S.preview||!ui)return
    const l=S.preview.layers[ev.layer-1]

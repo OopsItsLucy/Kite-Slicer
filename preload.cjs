@@ -14,10 +14,10 @@ if(process.isMainFrame){
  api.estimate=job=>request('estimate',job)
  for(const name of ['media','plateCode','releasePlates','archivePlates'])api[name]=data=>ipcRenderer.invoke('desktop:'+name,data)
  api.packet=data=>ipcRenderer.invoke('desktop:packet',data)
- for(const name of ['boot','meta','slice','cancel','export3MF','chooseFiles','saveFile','saveCode','saveState','checkpoint','recover','enqueue','dequeue','openQueue','hub','setDevice','renamePrinter','unlink','history','deviceFiles','action','upload','close','openRecent','forgetRecent','snapshot']){
+ for(const name of ['boot','meta','slice','cancel','export3MF','chooseFiles','saveFile','saveCode','saveState','checkpoint','recover','enqueue','dequeue','openQueue','hub','setDevice','renamePrinter','unlink','history','deviceFiles','action','upload','close','openRecent','forgetRecent','recentPreview','snapshot','cameraDisplay']){
   api[name]=data=>request(name,data)
  }
- for(const evt of ['media','progress','printer','opening','closing','command','desk']){
+ for(const evt of ['media','progress','printer','opening','closing','command','desk','cameraExit']){
   api['on'+evt[0].toUpperCase()+evt.slice(1)]=handler=>{
    const run=(_,value)=>handler(value)
    ipcRenderer.on('desktop:'+evt,run)

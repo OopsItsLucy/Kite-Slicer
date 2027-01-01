@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kite Slicer</title>
+  <link rel="stylesheet" href="setup.css">
+  <script defer src="setup.js"></script>
+</head>
+<body>
+  <header>
+    <div><img src="../assets/mark.svg" height="32" width="32" alt="">Kite Slicer</div>
+    <button id="lang" type="button" class="quiet" aria-label="Sprache · Language">English</button>
+  </header>
+  <main>
+    <div class="eyebrow" id="step"></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+    <section>
+      <div class="row"><strong id="phase" role="status"></strong><span id="bytes"></span></div>
+      <progress id="bar" max="1" value="0" aria-label="Download"></progress>
+      <div class="row" id="foot">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 4v6q-1 7-9 10Q4 19 3 12V6z"/><path d="m8 12 3 3 6-7"/></svg>
+        <span id="security"></span>
+      </div>
+    </section>
+    <div id="error" role="alert" hidden></div>
+    <details>
+      <summary id="details"></summary>
+      <p id="detailText"></p>
+      <ul id="files"></ul>
+    </details>
+  </main>
+  <footer>
+    <button id="later" class="quiet"></button>
+    <span></span>
+    <button id="offline"></button>
+    <button id="start" class="primary" autofocus></button>
+  </footer>
+</body>
+</html>

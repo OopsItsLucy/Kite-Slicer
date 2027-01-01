@@ -7,7 +7,7 @@ import {manualSlots,cameraOnly} from '../core/station.mjs'
 import {deviceShelf} from './device-shelf.mjs'
 import {registerAlerts} from './alerts.mjs'
 import {registerWatch,parkCameras,syncCameras,watchTools} from './watch.mjs'
-import {registerTransfers,attachTransferOptions,afterTransfer} from './transfers.mjs'
+import {registerTransfers,sendPlate} from './transfers.mjs'
 import {attachReceipt,interruptReceipts,observeReceipt} from '../core/transfers.mjs'
 import {machineKey,fitsDevice} from '../core/machine.mjs'
 import {bed,edit,select,matchesCurrent} from './document.mjs'
@@ -74,18 +74,19 @@ function devices(){
 }
 function historyWords(s){return s.online?(lx('Seit')+' ')+time(s.elapsed):lx('Offline')}
 function temperature(v,target){return '<b>'+fmt(v,0)+'°</b>'+(target>0?'<small> / '+fmt(target,0)+'°</small>':'')}
+import {etaText} from './eta.mjs'
 function statusBox(d){
  if(d.type==='storage')return stationOverview(d)
  const s=d.status||{}
  if(!s.online)return ('<div class="line"><h3>'+lx('Druckstatus')+'</h3>')+statusLabel(d)+'</div>'+empty('wifi-off',d.enabled?lx('Keine Verbindung'):lx('Verbindung deaktiviert'),s.message||lx('Prüfe, ob Gerät und Computer im selben Netzwerk erreichbar sind.'),btn('reconnect',lx('Erneut verbinden'),'refresh-cw','',d.id))
  const current=s.active||['finished','failed','cancelled'].includes(s.state)
  const percent=clamp(s.percent||0,0,100)
- const eta=s.active&&s.left>0?new Date(Date.now()+s.left*1000).toLocaleTimeString(numberLocale(),{hour:'2-digit',minute:'2-digit'}):''
+ const estimate=etaText(s),eta=estimate?.end||''
  const heading=('<div class="line"><h3>'+lx('Druckstatus')+'</h3>')+statusLabel(d)+'</div>'
  let content=''
  if(current){
   content='<div class="current-title"><div class="icon-tile">'+ic('box',23)+'</div><div class="grow"><b class="clip" data-tip="'+h(s.file)+'">'+h(s.file||lx('Druckauftrag'))+'</b><p>'+h(s.layers>0?(lx('Schicht')+' ')+fmt(s.layer,0)+' '+lx('von')+' '+fmt(s.layers,0):s.model||lx('Datei vom Drucker'))+'</p></div></div>'+
-  '<div class="job-meter"><div class="line"><strong>'+fmt(percent,0)+' <span>%</span></strong><div><b>'+h(s.active&&s.left>0?(lx('Noch')+' ')+time(s.left):deviceStatus(d))+'</b>'+(eta?('<p>'+lx('Ende ca.')+' ')+eta+(' '+lx('Uhr')+'</p>'):'')+'</div></div><div class="meter"><i style="width:'+percent+'%"></i></div></div>'+
+  '<div class="job-meter"><div class="line"><strong>'+fmt(percent,0)+' <span>%</span></strong><div'+(estimate?.details?' data-tip="'+h(estimate.details)+'"':'')+'><b>'+h(estimate?.title||deviceStatus(d))+'</b>'+(eta?('<p>'+lx('Ende ca.')+' ')+eta+(' '+lx('Uhr')+'</p>'):'')+'</div></div><div class="meter"><i style="width:'+percent+'%"></i></div></div>'+
   ('<div class="device-summary"><div><small>'+lx('Laufzeit')+'</small><b>')+time(s.elapsed)+('</b></div><div><small>'+lx('Filament')+'</small><b>')+(s.mm!=null?fmt(s.mm/1000,2)+' m':'–')+('</b></div><div><small>'+lx('Tempo')+'</small><b>')+(s.speed!=null?fmt(s.speed,0)+' mm/s':s.speedPercent!=null?fmt(s.speedPercent,0)+' %':'–')+'</b></div></div>'
  }else content='<div class="idle-state">'+ic('circle-check',32)+('<h3>'+lx('Kein aktiver Auftrag')+'</h3><p>'+lx('Druckdateien lassen sich aus der Vorschau übertragen.')+'</p></div>')
  if(!current&&(s.busy||s.attention||s.state==='unknown'))content='<div class="idle-state">'+ic(s.attention?'triangle-alert':'info',30)+'<h3>'+h(deviceStatus(d))+('</h3><p>'+lx('Status direkt am Drucker prüfen.')+'</p></div>')
@@ -176,7 +177,8 @@ async function applyDevice(value){
  saveSoon()
  header();footer();call('sidebar');devices()
 }
-function editor(id,pref){
+function editor(id,pref,setup=false){
+ setup=setup===true
  const dev=id&&target(id)
  const variant=dev?dev.variant:S.setup.preset
  const choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
@@ -187,7 +189,7 @@ function editor(id,pref){
   if(!e)return []
   try{return [{...e,key:'variant@'+item.id,variant:item.id,custom:item.name,hardware:machineKey(e,item.setup.machine)}]}catch{return []}
  })
- const picks=[...variants,...originals]
+ const picks=[...variants,...originals].filter(x=>!setup||(x.key||x.id)===choice)
  const match=x=>(x.custom?'★ '+x.custom+' · ':'')+(x.machine||x.label||x.model+' · '+fmt(x.nozzle,2)+' mm')
  const body='<div class="grid2">'+field('Name','<input name="name" required maxlength="60" value="'+h(dev?.name||displayPrinter())+'">')+
  field(lx('Verbindung'),'<select name="type">'+Object.entries(adapters).map(([v,n])=>opt(v,n,type)).join('')+'</select>')+'</div>'+
@@ -224,10 +226,10 @@ function editor(id,pref){
   if(data.cam&&!data.cameraPath)throw Error(lx('Kamerapfad angeben oder Kamera deaktivieren.'))
   if(dev&&(dev.ip!==data.ip||dev.type!==data.type)&&!await ask(lx('Adresse ändern?'),lx('Die bisherigen Zuordnungen zwischen Filamentplätzen und Spulen werden gelöst. Bereits erfasste Aufträge bleiben erhalten.'),lx('Adresse ändern')))return false
   await applyDevice({...data,id:dev?.id,enabled:!!data.enabled,cameraPath:data.cam?data.cameraPath:''})
-  if(S.view!=='devices')await navigate('devices')
+  if(!setup&&S.view!=='devices')await navigate('devices')
  }})
  const inp=name=>$('[name='+name+']',d)
- let autoName=dev?null:inp('name').value
+ let autoName=dev||setup?null:inp('name').value
  inp('name').oninput=()=>{autoName=null}
  let original=dev?.places||Math.max(1,S.tools.length),last=choice
  const showPrinter=()=>{
@@ -307,6 +309,12 @@ function editor(id,pref){
  }
  inp('cam').onchange=inp('cameraMode').onchange=fields
  inp('auth').onchange=()=>{inp('apiKey').value='';fields()};fields()
+ if(setup){
+  inp('modelQuery').closest('label').hidden=true
+  inp('profile').setAttribute('aria-readonly','true')
+  inp('profile').onchange=()=>{inp('profile').value=choice;showPrinter()}
+ }
+ return d
 }
 function deviceChanged(){
  header();footer();call('sidebar');devices()
@@ -350,21 +358,8 @@ async function queueOpen(id,what){
  }else if(what==='send'){
   if(data.issue)throw Error(data.issue)
   if(!data.token||data.id!==item.profile||typeof data.hardware!=='string'||data.hardware!==item.hardware)throw Error(lx('Die Zuordnung dieser älteren Druckdatei ist unbekannt. Bitte neu slicen.'))
-  const list=S.devices.filter(d=>fitsDevice(d,data.id,data.hardware)&&d.status?.online)
-  if(!list.length)throw Error(lx('Kein passender Drucker verbunden.'))
-  const d=modal({title:lx('Auftrag übertragen'),subtitle:item.name,icon:'send',width:475,
-   body:field(lx('Zielgerät'),'<select name="id">'+list.map(x=>opt(x.id,x.name+' · '+x.ip,item.device)).join('')+'</select>')+
-   '<div class="mt">'+hint(lx('Vor dem Druck prüfen, ob Düse, Bett und Material noch zur vorbereiteten Datei passen. Der Druck startet nicht automatisch.'))+'</div>'+
-   '<div class="mt column">'+(item.tools||[]).map((t,i)=>item.stats.grams[i]>0?'<span class="row">'+chip(t.color,i+1)+h(t.material)+' · '+grams(item.stats.grams[i])+'</span>':'').join('')+'</div><div id="receipt-options"></div>',
-   foot:confirmFoot(lx('Weiter')),submit:async f=>{
-    const v=await api.upload({id:f.get('id'),token:data.token,name:item.name})
-    if(!v)return false
-    item.sent={at:Date.now(),device:f.get('id'),file:v};saveSoon()
-    return afterTransfer(d,f.get('id'),v,item,f)
-   }})
-  const dest=$('[name=id]',d)
-  dest.onchange=()=>attachTransferOptions(d,dest.value,item)
-  dest.onchange()
+  const result=await sendPlate({...item,id:data.id,profile:item.printer,token:data.token,machine:data.machine,hardware:data.hardware},{deviceId:item.device})
+  if(result){item.sent={at:Date.now(),device:result.id,file:result.filename};saveSoon()}
  }else await call('externalCode',data.code,item.name,{tools:item.tools,process:item.process,profile:item.printer,review:data.issue,queued:data.token,warnings:[...(data.issue?[data.issue]:[]),lx('Vorgemerkter Auftrag. Änderungen am Projekt wirken sich nicht auf diese Druckdatei aus.')]})
 }
 function moveQueue(v){
@@ -472,7 +467,7 @@ function observe({d,status:s,was}){
 }
 export function registerDevices(){
  registerTransfers();registerWatch();registerAlerts()
- use({devices,deviceShelf,stationSync,addStation:()=>editor(null,'storage'),addNetwork:()=>editor(null,'network'),addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
+ use({devices,deviceShelf,stationSync,setupDevice:(id,kind)=>editor(id,kind,true),addStation:()=>editor(null,'storage'),addNetwork:()=>editor(null,'network'),addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
   chooseDevice:id=>{if(S.config.device!==id){S.config.device=id;saveSoon();deviceChanged()}},
   reconnect:id=>applyDevice({...target(id),enabled:true}),
   useDeviceProfile:async id=>{

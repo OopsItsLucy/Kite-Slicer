@@ -18,11 +18,17 @@ class PlateStore{
   // The host holds the single-instance lock before initialising this cache.
   for(const name of fs.readdirSync(this.dir))if(/^[a-f0-9-]{36}\.(?:code|packet)$/.test(name))remove(path.join(this.dir,name))
  }
- async stage(data){
+ async stage(data,{direct=false}={}){
   const token=randomUUID()
   const {code,packet,stats={},id,machine,process:profile}=data
   if(typeof code!=='string'||!code.length)throw broken()
   const row={id,machine,profile,slots:data.tools?.length??data.slots,hardware:data.hardware,total:stats.total,grams:stats.grams,seconds:stats.seconds,changes:stats.changes,layers:stats.layerCount}
+  if(direct===true && Array.isArray(data.tools) && Array.isArray(stats.used)){
+   row.direct=true
+   row.used=stats.used.slice()
+   row.tools=data.tools.map(t=>({color:t.color,material:t.material,type:t.type}))
+   row.warnings=Array.isArray(data.warnings)?data.warnings.slice(0,40):[]
+  }
   const files=[]
   const store=async(bytes,key)=>{
    const file=path.join(this.dir,token+'.'+key)

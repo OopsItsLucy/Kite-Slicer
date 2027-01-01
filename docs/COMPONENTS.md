@@ -7,7 +7,7 @@ Kite Slicer is an independent project. Brand names and model names identify prof
 | Component | Origin | Purpose |
 | --- | --- | --- |
 | [Electron 45.8.3](https://github.com/electron/electron/releases/tag/v45.8.3) | MIT and separate Chromium, Node.js and third-party notices supplied with the runtime | Sandboxed desktop host |
-| [Creality Print 7.3.2](https://github.com/CrealityOfficial/CrealityPrint/releases/tag/v7.3.2) | [Source revision](https://github.com/CrealityOfficial/CrealityPrint/tree/6262848e302b8c0d593f2b341cd01310aa2f58a1), GNU AGPL v3 and third-party notices | Native FFF slicing, printer and material presets |
+| [Creality Print 7.3.4](https://github.com/CrealityOfficial/CrealityPrint/releases/tag/v7.3.4) | [Source revision](https://github.com/CrealityOfficial/CrealityPrint/tree/0ca06cbc37a23d96681dc9641e4c22516590fb18), GNU AGPL v3 and third-party notices | Native FFF slicing, printer and material presets |
 | [OrcaSlicer 2.5.5](https://github.com/OrcaSlicer/OrcaSlicer/releases/tag/v2.5.5) | [Source revision](https://github.com/OrcaSlicer/OrcaSlicer/tree/3c88cf761ea11187b6b7fb48b2e0dd85ddf8a49a), GNU AGPL v3 and third-party notices | Native FFF slicing, print packets and profiles |
 | [rcedit](https://github.com/electron/rcedit/releases/tag/v2.0.0) | MIT | Windows build tool for user-facing metadata and artwork |
 

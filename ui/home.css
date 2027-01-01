@@ -1,0 +1,110 @@
+/* The start view shares the editor palette, type settings and navigation. */
+.home-main{--home-gap:clamp(22px,2.7vw,42px);width:min(92%,1220px);margin:clamp(20px,4.2vh,55px) auto;padding-bottom:26px}
+.home-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:20px;display:flex;align-items:center;min-height:clamp(198px,27vh,288px);background:linear-gradient(108deg,var(--panel) 30%,color-mix(in srgb,var(--accent) 10%,var(--panel)))}
+.home-hero:before,.home-hero:after,.home-art:before,.home-art:after{content:'';position:absolute;inset:0;pointer-events:none}
+.home-hero:before{background:radial-gradient(ellipse 32% 110% at 79% 100%,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.home-hero:after{left:31%;mask-image:linear-gradient(to right,transparent,#000 52%);background:radial-gradient(circle at center,color-mix(in srgb,var(--accent) 20%,transparent) 1px,transparent 1.3px) center/18px 18px;z-index:-1}
+.home-intro{padding:clamp(26px,3.8vh,44px) 2% clamp(26px,3.8vh,44px) 4.7%;z-index:1;max-width:60%}
+.home-wordmark{display:flex;align-items:center;gap:15px}
+.home-wordmark h1{font-size:clamp(36px,3.4vw,52px);font-weight:730;letter-spacing:-.06em;line-height:1.04;margin:0}
+.home-wordmark span{font-size:.92em;letter-spacing:0;font-weight:545;color:var(--muted);padding:3px 8px;border:1px solid var(--stroke);border-radius:7px;line-height:1.32}
+.home-intro p{font-size:1.11em;letter-spacing:-.016em;color:var(--muted);line-height:1.48;margin:12px 0 clamp(19px,3.4vh,32px)}
+.home-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.home-actions .btn{font-size:1.07em;font-weight:620;gap:9px;min-height:44px;padding:0 20px;border-radius:10px}
+.home-actions .btn .icon{width:18px;height:18px;stroke-width:2}
+.home-art{position:absolute;inset:0 1.8% 0 56%;z-index:0}
+.home-art:before{inset:73% 10% 1%;background:radial-gradient(ellipse closest-side,#04151476,transparent);transform:rotate(-4deg);filter:blur(8px)}
+.home-art:after{inset:4% 2% 5%;background:url('/assets/knot.png') no-repeat center/contain;filter:drop-shadow(1px 9px 16px #041e2236)}
+[data-theme=night] .home-art:after{filter:hue-rotate(220deg) saturate(.89) brightness(.93) drop-shadow(1px 9px 16px #10090546)}
+.home-columns{display:grid;grid-template-columns: minmax(0,1.65fr) minmax(320px,1fr);gap:var(--home-gap);margin-top:clamp(16px,3vh,35px)}
+.home-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px;min-height:34px}
+.home-heading h2{font-size:1.4em;font-weight:655;letter-spacing:-.034em;line-height:1.22;margin:0}
+.home-heading .btn{color:var(--muted);margin-right:-8px}
+.home-heading .ib{margin-right:0}
+.home-heading :is(.btn,.ib):hover{color:var(--text)}
+.home-machine,.home-empty,.home-files,.home-resume{border:1px solid var(--line);background:var(--panel);border-radius:15px}
+.home-resume{display:flex;gap:14px;align-items:center;text-align:left;background:var(--shade);padding:15px 19px;width:100%;margin-bottom:20px;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+.home-resume:hover{border-color:var(--accent)}
+.home-print{display:flex;align-items:center;gap:12px;margin:-8px 0 22px}
+.home-print .btn{min-height:37px;flex:1}
+@media(max-width:1240px){#plates .plate-actions .btn.big{padding-inline:11px;font-size:1em}#plates .plate-actions{gap:5px}}
+@media(max-width:1090px){#plates .store-plate .icon{display:none}}
+.home-resume>span{display:grid;flex:1;min-width:0;gap:3px}
+.home-resume strong{font-size:1.03em}
+.home-resume small,.home-machine-label small{font-size:.95em;color:var(--muted)}
+.home-empty{border-style:dashed;border-color:var(--stroke);background:color-mix(in srgb,var(--panel) 57%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;min-height:clamp(231px,33vh,340px)}
+.home-empty>span{color:var(--muted);display:grid;place-items:center;width:54px;height:54px;border-radius:17px;background:var(--ctrl);margin-bottom:15px}
+.home-empty h3{margin:0;font-size:1.14em;font-weight:630;letter-spacing:-.022em;color:var(--text)}
+.home-empty p{margin:6px 0 18px;max-width:330px;color:var(--muted);line-height:1.55}
+.home-empty .btn{min-height:33px;padding:0 12px}
+.home-files{list-style:none;padding:0;margin:0;overflow:hidden}
+.home-file,.home-file-open,.home-choose,.home-settings,.home-settings button,.home-start,.home-shortcuts button,.home-status{display:flex;align-items:center}
+.home-file{padding-right:13px;gap:9px}
+.home-file + .home-file{border-top:1px solid var(--line)}
+.home-file:hover,.home-file:focus-within,.home-choose:hover,.home-shortcuts button:hover,.home-settings button:hover{background:var(--elev)}
+.home-file-open{flex:1;min-width:0;padding:12px 4px 12px 16px;gap:15px;text-align:left;outline-offset:-3px}
+.home-file-picture{flex:none;width:52px;height:45px;border-radius:9px;background:var(--ctrl);color:var(--muted);display:grid;place-items:center}
+.home-file-picture img{display:block;width:100%;height:100%;object-fit:contain}
+.home-file-open strong{font-size:1.025em;font-weight:600;flex:1}
+.home-file-open time{flex:none;color:var(--muted);font-size:.93em}
+.home-file .home-forget{color:var(--dim)}
+.home-file-open:hover strong,.home-shortcuts button:hover span,.home-settings button:hover,.home-choose:hover strong{color:var(--accent)}
+.home-machine{overflow:hidden}
+.home-choose{width:100%;gap:15px;text-align:left;padding:16px 18px;outline-offset:-3px}
+.home-choose .printer-pic{width:clamp(60px,5vw,81px);height:clamp(60px,5vw,81px);border-radius:10px}
+.home-machine-label{display:grid;min-width:0;gap:4px;flex:1}
+.home-machine-label strong{font-size:1.1em;font-weight:645;letter-spacing:-.018em}
+.home-machine-label #home-print-state:empty{display:none}
+.home-status{font-size:.91em;gap:6px;color:var(--muted)}
+.home-choose>.icon,.home-shortcuts button>.icon:last-child{color:var(--dim)}
+.home-settings{border-top:1px solid var(--line);gap:1px;background:var(--line)}
+.home-settings button{justify-content:center;flex:1;min-width:0;gap:7px;padding:12px 10px;color:var(--muted);background:var(--panel);font-weight:530;font-size:.96em;outline-offset:-3px}
+.home-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.home-shortcuts button{gap:9px;min-height:48px;min-width:0;padding:9px 13px;background:var(--panel);border-radius:10px;border:1px solid var(--line);font-size:1em;font-weight:545}
+.home-shortcuts button span{flex:1;text-align:left}
+.home-shortcuts button>.icon:first-child{color:var(--muted)}
+.home-start{gap:8px;color:var(--muted);font-size:.94em;margin-top:22px;cursor:pointer;width:fit-content}
+.home-start input{margin:0;accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.home-start:hover{color:var(--text)}
+#frame[data-page=home] .title-edit,#frame[data-page=home] .brand .sep{display:none}
+#head .nav-tab:first-child{padding-inline:13px}
+@media(max-width:1440px){
+ #head .nav-tab{padding-inline:clamp(7px,.73vw,11px);gap:6px}
+ #head .title-edit{max-width:114px}
+}
+@media(max-width:1300px){
+ #head .nav-tab{padding-inline:7px;gap:5px}
+ #head .head-tools{gap:0}
+ #head .nav-tab:not(.current)>.icon{display:none}
+}
+@media(max-width:1160px){
+ #head .brand .sep,#head .title-edit,#head .tool-launch>span{display:none}
+ #head .tool-launch{padding-inline:8px}
+ .home-main{width:94%}
+ .home-columns{grid-template-columns:minmax(0,1.45fr) minmax(335px,1fr)}
+ .home-shortcuts button{gap:7px;padding:8px 10px}
+}
+@media(max-height:790px){
+ .home-main{margin-top:18px;padding-bottom:13px}
+ .home-hero{min-height:177px}
+ .home-intro{padding-block:23px}
+ .home-heading{margin-bottom:8px}
+ .home-columns{margin-top:15px}
+ .home-intro p{margin:10px 0 18px}
+ .home-art:after{inset:3% 3% 5%}
+ .home-shortcuts{margin-top:12px}
+ .home-shortcuts button{min-height:42px}
+ .home-start{margin-top:16px}
+ .home-choose{padding:13px 15px}
+ .home-empty{min-height:239px;padding:18px}
+}
+@media(max-width:1030px){
+ #head .nav-tab{padding-inline:6px}
+ .home-shortcuts button>.icon:last-child{display:none}
+}
+@media(max-width:850px){
+ .home-columns{grid-template-columns:minmax(0,1fr)}
+ .home-intro{max-width:72%}
+ .home-art{left:68%;right:0}
+ .home-wordmark h1{font-size:32px}
+}

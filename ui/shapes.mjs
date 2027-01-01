@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lx} from './language.mjs'
 import {colorSteps} from './color-steps.mjs'
 import {printBadge} from '../core/kite-sample.mjs'
 import {typeface,fonts} from './fonts.mjs'
@@ -142,7 +143,7 @@ async function badgeExample(){
  S.renderer.view('home')
 }
 function examplesDialog(){
- const d=modal({title:'Beispiele',subtitle:'Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.',icon:'library',body:'<div class="grid2">'+[...examples,{id:'badge',icon:'layers-3',name:'Kite-Anhänger',desc:'Eine Öse und drei erhabene Flächen. Nutzt bis zu vier eingerichtete Filamentplätze.'}].map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+x.name+'</b><p>'+x.desc+'</p></button>').join('')+'</div>',foot:btn('dismiss','Schließen')})
+ const d=modal({title:lx('Beispiele'),subtitle:lx('Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.'),icon:'library',body:'<div class="grid2">'+[...examples,{id:'badge',icon:'layers-3',name:'Kite-Anhänger',desc:'Eine Öse und drei erhabene Flächen. Nutzt bis zu vier eingerichtete Filamentplätze.'}].map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+h(lx(x.name))+'</b><p>'+h(lx(x.desc))+'</p></button>').join('')+'</div>',foot:btn('dismiss',lx('Schließen'))})
 }
 export function registerShapes(){
  use({addMenu,badgeExample,colorSteps,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
@@ -151,8 +152,8 @@ export function registerShapes(){
    const sample=examples.find(x=>x.id===id)
    b?.closest('dialog')?.close()
    await call('navigate','prepare')
-   const m=makeModel(sample.build(),sample.name,{smooth:id!=='gear'})
-   edit('Beispiel einfügen',()=>{appendModels([m]);S.tool='select'})
+   const m=makeModel(sample.build(),lx(sample.name),{smooth:id!=='gear'})
+   edit(lx('Beispiel einfügen'),()=>{appendModels([m]);S.tool='select'})
    S.renderer.view('home')
   },
   relief:async()=>{const f=await api.chooseFiles('image');if(f)await call('fromFiles',f)}

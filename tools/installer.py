@@ -216,6 +216,8 @@ def dialogs(db, label, private, root):
         return dialog, nodes
 
     privacy = "Diese Ausgabe enthält persönliche Druckerdaten. Bitte nicht weitergeben." if private else "Die App enthält alle Rechenmodule. Ein Konto ist nicht erforderlich."
+    if (root / "resources/app/runtime.json").is_file():
+        privacy = "Beim ersten Start richtet Kite die Rechenmodule ein. Danach kannst du offline arbeiten."
     dlg, buttons = page("KiteWelcome", "Kite Slicer installieren",
                         "Kite Slicer wird für dein Windows-Konto installiert. Du findest die Anwendung danach im Startmenü.\r\n\r\n" + privacy,
                         [("Go", "&Installieren"), ("Abort", "&Abbrechen")], "Go")

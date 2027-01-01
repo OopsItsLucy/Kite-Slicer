@@ -1,9 +1,9 @@
 {
   "CrealityOfficial/CrealityPrint": {
-    "url": "https://codeload.github.com/CrealityOfficial/CrealityPrint/tar.gz/refs/tags/v7.3.2",
-    "file": "CrealityPrint-7.3.2.tar.gz",
-    "sha256": "b428a540789ba237a834e89306fea7e92b5f01913c2c345f34c7596d54cb62d1",
-    "commit": "6262848e302b8c0d593f2b341cd01310aa2f58a1"
+    "url": "https://codeload.github.com/CrealityOfficial/CrealityPrint/tar.gz/refs/tags/v7.3.4",
+    "file": "CrealityPrint-7.3.4.tar.gz",
+    "sha256": "a20d61cc74a974a4e531cd6bdb2d80ad80bda4556a2f6d82c3e3aede404a0ef1",
+    "commit": "0ca06cbc37a23d96681dc9641e4c22516590fb18"
   },
   "kovacsv/occt-import-js": {
     "url": "https://codeload.github.com/kovacsv/occt-import-js/tar.gz/c2148e54b456b571238d35cac037d304053d64b2",

@@ -1,7 +1,10 @@
 import {lx,isEnglish,labels,setLanguage,uiLanguage} from './language.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess} from './base.mjs'
 import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,hasTower,towerRect,checkPlate,canUndo,canRedo,undo,edit,arrange,autoPlates,nextPlate,copyModels,newPlate} from './document.mjs'
+import {fitsDevice} from '../core/machine.mjs'
+import {startSupported} from '../core/print-capability.mjs'
 const views=[
+ ['home','Start','house'],
  ['prepare','Vorbereiten','box'],
  ['preview','Vorschau','layers-3'],
  ['devices','Drucker','printer'],
@@ -35,7 +38,7 @@ export function theme(){
 }
 export function header(){
  $('#head').innerHTML='<div class="brand"><button class="logo"'+act('fileMenu','',lx('Kite Slicer · Datei und Projekt'))+'><img src="/assets/mark.svg" height="32" width="32" alt=""><b>Kite</b>'+ic('chevron-down',14)+'</button><span class="sep"></span><button class="title-edit clip"'+act('renameProject','',lx('Projekt umbenennen'))+'><span class="clip">'+h(S.name)+'</span>'+(S.dirty?'<i></i>':'')+'</button></div><nav>'+views.map(([key,label,icon])=>'<button type="button" class="nav-tab '+(S.view===key?'current':'')+'"'+act('navigate',key)+' aria-label="'+lx(label)+'" aria-current="'+(S.view===key?'page':'false')+'">'+ic(icon,17)+'<span>'+lx(label)+'</span>'+(key==='devices'&&S.devices.some(d=>d.status?.online)?'<u></u>':'')+'</button>').join('')+'</nav><div class="head-tools">'+ib('save','save',lx('Projekt speichern · Strg+S'))+'<button type="button" class="tool-launch"'+act('toolbox','',(lx('Werkzeugkasten ·')+' ')+(/Mac/.test(navigator.platform)?'⌘J':lx('Strg+J')))+'>'+ic('layout-grid',17)+('<span>'+lx('Werkzeuge')+'</span></button>')+ib('search','search',lx('Befehl oder Einstellung suchen · Strg+K'))+'<span class="sep"></span>'+ib('eventsLog','bell',lx('Druckerhinweise'),'','event-bell '+(S.unread?'unread':''))+ib('help','circle-help',lx('Kurzanleitung · F1'))+ib('preferences','settings-2',lx('Einstellungen'))+'</div>'
- document.title=(S.dirty?'• ':'')+S.name+' – Kite Slicer'
+ document.title=S.view==='home'?lx('Startseite')+' – Kite Slicer':(S.dirty?'• ':'')+S.name+' – Kite Slicer'
 }
 const modeNames=labels({attention:'Eingriff erforderlich',busy:'Beschäftigt',idle:'Bereit',printing:'Druckt',finished:'Fertig',failed:'Fehler',cancelled:'Abgebrochen',paused:'Pausiert',unknown:'Verbunden'})
 export function deviceStatus(d){return d?.type==='storage'?lx('Datenträger'):d?.status?.online?d.status.attention?lx('Eingriff erforderlich'):d.status.phase||modeNames[d.status.state]||lx('Verbunden'):d?.enabled===false?lx('Getrennt'):'Offline'}
@@ -69,7 +72,13 @@ export function plates(){
  }).join('')
  let busy=S.working
  let actions=is?'<div class="split-button">'+btn('export',lx('G-Code speichern'),'download','big primary')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>':'<div class="split-button">'+btn('slice',lx('Platte slicen'),'layers-3','big primary','',lx('Druckdatei berechnen · Strg+R'),!S.models.some(x=>x.printable)||!!S.meta.block)+ib('sliceMenu','chevron-up',lx('Weitere Optionen'))+'</div>'
- if(is&&!external&&S.preview?.token)actions=ib('enqueue','list-plus',lx('Für später vormerken'),'','outline')+(S.devices.some(x=>x.profile===S.meta.id&&x.type!=='storage')?btn('transfer',lx('Übertragen'),'send','big'):btn('printMedia',lx('Datenträger'),'usb','big'))+actions
+ if(is&&!external&&S.preview?.token){
+  const targets=S.devices.filter(d=>d.type!=='storage'&&fitsDevice(d,S.preview.id,S.preview.hardware))
+  const direct=targets.some(d=>startSupported(d.type,S.meta.model))
+  const copy=targets.length?btn('transfer',lx('Nur übertragen'),'send','big store-plate'):btn('printMedia',lx('Datenträger'),'usb','big')
+  if(direct)actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('printNow',lx('Druck starten'),'printer','big primary')
+  actions=ib('enqueue','list-plus',lx('Für später vormerken'),'','outline')+copy+actions
+ }
  if(busy)actions='<div class="row busy-action">'+ic('loader-circle',20,'spin')+'<span class="clip" id="progress-label">'+h(S.progress||lx('Berechne …'))+'</span>'+btn('abortWork',lx('Abbrechen'),'x','small')+'</div>'
  const add=(is?'':ib('addPlate','plus',lx('Druckplatte hinzufügen'))+ib('plateMenu','ellipsis',lx('Platte umbenennen, duplizieren oder entfernen')))+(S.plates.length>1&&!busy?ib('archive','list-checks',lx('Druckplan, Aufträge und ZIP')):'')
  $('#plates').innerHTML='<div class="plate-scroll">'+(external?'<div class="row">'+ic('file-code-2',17)+h(S.preview.name)+'</div>':tabs)+'</div>'+(!external?'<div class="row gap0">'+add+'</div>':'')+'<div class="grow"></div>'+(!is&&!busy?call('quickTools')||'':'')+'<div class="row plate-actions">'+actions+'</div>'
@@ -129,6 +138,7 @@ export function repaint(kind){
  }
  if(S.view==='preview'&&kind!=='preview')call('previewSidebar')
  header();plates();dock();footer()
+ if(S.view==='home')call('home')
 }
 function fileMenu(v,b){
  let recent=S.boot.recent.slice(0,5)
@@ -155,14 +165,13 @@ export function switchLanguage(value,{persist=true}={}){
  if(previous===current)return
  S.config.language=current
  S.config.commandEnglish=isEnglish()
- if(S.showcase&&!S.dirty&&S.plates.length===1&&S.models.length===1&&S.models[0].source==='Beispiel'){
-   if(['Spiralbecher','Spiral cup'].includes(S.models[0].name))S.models[0].name=lx('Spiralbecher')
+ if(!S.dirty&&S.plates.length===1&&!S.models.length){
    if(['Druckplatte 1','Plate 1'].includes(S.plate.name))S.plate.name=lx('Druckplatte 1')
    if(['Unbenannt','Untitled'].includes(S.name))S.name=lx('Unbenannt')
  }
  if(persist)saveSoon()
  repaint('all')
- if(!['prepare','preview'].includes(S.view))call(S.view)
+ if(!['home','prepare','preview'].includes(S.view))call(S.view)
  emit('languageChanged',current)
 }
 export function registerShell(){

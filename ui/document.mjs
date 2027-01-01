@@ -5,7 +5,6 @@ import {earPlateIssue} from '../core/ears-audit.mjs'
 import {extent} from '../core/inspect.mjs'
 import {customBed,bedCheck,box,rect,corners,planBed,towerPosition,towerSize} from '../core/bed.mjs'
 import {effective,normalizePreset} from '../core/options.mjs'
-import {ripple} from '../core/shapes.mjs'
 import {readMask,flipPaint} from '../core/annotations.mjs'
 import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
 import {placementVerified} from '../core/nest-proof.mjs'
@@ -362,13 +361,11 @@ export function autoPlates(){
  if(overflow.length)throw Error((lx('Für diese Modelle werden mehr als 24 weitere Platten benötigt.')))
  select([],false)
 }
-export function startDoc(showcase=false){
- S.name=lx('Unbenannt');S.plates=[newPlate()];S.current=0;S.tool='select';S.showcase=showcase
+export function startDoc(){
+ S.name=lx('Unbenannt');S.plates=[newPlate()];S.current=0;S.tool='select';S.showcase=false
  S.slot=1;select([],false);resetHistory();S.previews.clear()
- if(showcase){
-  const m=makeModel(ripple(),lx('Spiralbecher'),{smooth:true,source:'Beispiel'})
-  S.models.push(m);fit([m],bed(),10)
- }
+ S.analysis=false;S.tree=false;S.preview=null
+ S.renderer?.measure([]);S.renderer?.cutPlane(null)
  S.dirty=false;S.serial++
 }
 export function appendModels(items,{replaceSample=true,keep=false,auto=true}={}){

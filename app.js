@@ -38,10 +38,11 @@ import {registerLearning} from './ui/learning.mjs'
 import {registerGuide} from './ui/guide.mjs'
 import {registerStudy} from './ui/study.mjs'
 import {registerProduction} from './ui/production.mjs'
+import {registerHome} from './ui/home.mjs'
 import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mjs'
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
- events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
+ events();registerShell();registerHome();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
  registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBridges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
@@ -58,7 +59,7 @@ async function startup(){
  const e=await api.meta(id)
  try{putSetup(e,c.lastSetup?.id===id?c.lastSetup:{})}
  catch{putSetup(e);toast('Gespeichertes Profil nicht vollständig kompatibel. Vorlage geladen.','warn',7200)}
- startDoc(true)
+ startDoc()
  use({refreshSettings:theme,prepare:()=>{repaint('all');S.renderer?.mode()}})
  $('#frame').hidden=false
  S.renderer=new Stage($('#canvas-host'))
@@ -75,8 +76,9 @@ async function startup(){
  call('startMonitor')
  api.onCommand(key=>run('nativeCommand',key))
  api.onOpening(result=>run('fromFiles',result))
+ if(c.startHome!==false)S.view='home'
  showShell()
- call('prepare')
+ call(S.view)
  $('#splash').hidden=true
  document.body.dataset.ready='true'
  if(!c.introduced)call('welcome')

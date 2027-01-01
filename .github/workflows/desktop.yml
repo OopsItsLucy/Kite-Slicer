@@ -1,0 +1,92 @@
+name: Build macOS disk image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+# Manual builds only. Both architectures test the same disk image.
+# No credentials are passed to the desktop app. Publishing stays manual.
+jobs:
+  apple:
+    name: Universal DMG on Apple Silicon
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Assemble, verify and run the installed application
+        run: |
+          test "$(uname -m)" = arm64
+          export NODE_PATH="$RUNNER_TEMP/desktop-test"
+          python tools/desktop-smoke-deps.py "$NODE_PATH"
+          python tools/mac_release.py dist/Kite-Slicer-macOS.dmg --test-desktop
+          cd dist
+          shasum -a 256 *.dmg > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macOS
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  intel:
+    name: Install same DMG on Intel
+    runs-on: macos-15-intel
+    needs: apple
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macOS
+          path: dist/
+      - name: Check checksum, copy from DMG and slice on Intel
+        run: |
+          test "$(uname -m)" = x86_64
+          (cd dist && shasum -a 256 -c SHA256SUMS.txt)
+          export NODE_PATH="$RUNNER_TEMP/desktop-test"
+          python tools/desktop-smoke-deps.py "$NODE_PATH"
+          python tools/mac_release.py dist/Kite-Slicer-macOS.dmg --verify-only --test-desktop
+
+  draft:
+    name: Stage verified files for manual review
+    needs: intel
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macOS
+          path: dist/
+      - name: Create an unpublished preview
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.22.1-mac.1 --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Kite Slicer 0.22.1 · macOS Preview" \
+            --notes "Universal macOS 13+ disk image. Local ad-hoc signature only. No Apple notarization." \
+            Kite-Slicer-macOS.dmg SHA256SUMS.txt

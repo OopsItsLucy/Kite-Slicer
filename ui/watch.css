@@ -25,7 +25,7 @@
 .watch-grab:active{cursor:grabbing}
 .watch-grab>.icon{color:var(--dim)}
 .watch-holder{background:#060809}
-.watch-holder .camera-frame:not(:fullscreen){min-height:0;width:100%;max-height:calc(65vh - 60px);aspect-ratio:16/9}
+.watch-holder .camera-frame:not(.cam-expanded){min-height:0;width:100%;max-height:calc(65vh - 60px);aspect-ratio:16/9}
 .watch-holder .cam-placeholder{font-size:.92em;gap:6px}
 .watch-holder .live-label{left:10px;top:10px;font-size:9px}
 .watch-holder .cam-zoom{bottom:8px;right:8px}

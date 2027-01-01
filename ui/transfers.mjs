@@ -1,8 +1,9 @@
-import {S,h,ic,ib,chip,color,$,$$,uid,opt,fmt,grams,time,money,date,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,shortProcess,toast,call,use,on,saveSoon,err,toggle,tag,empty} from './base.mjs'
+import {api,S,h,ic,ib,chip,color,$,$$,uid,opt,fmt,grams,time,money,date,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,shortProcess,toast,call,use,on,saveSoon,err,toggle,tag,empty} from './base.mjs'
 import {normalize,spoolBy,isActive,usageFor} from '../core/ledger.mjs'
 import {prediction,canEstimate,recordTransfer,lookupTransfer,learnedTime,comparing} from '../core/transfers.mjs'
-import {isDuet,duetUploadBlock} from '../core/duet-profile.mjs'
-import {uploadBlock} from '../core/connected-slots.mjs'
+import {lx} from './language.mjs'
+import {fitsDevice} from '../core/machine.mjs'
+import {startSupported} from '../core/print-capability.mjs'
 import {usageLines} from '../core/relay-use.mjs'
 import {localRelay} from './relay-session.mjs'
 import {linkedDevice} from './document.mjs'
@@ -19,32 +20,66 @@ export function timeExperience(p){
  const info='Median der Laufzeitverhältnisse von '+v.count+' abgeschlossenen Drucken mit dieser Maschinenvariante. Erkannte Pausen sind ausgeschlossen. Typische Abweichung vom Median '+fmt(v.spread*100,1)+' Prozentpunkte.'
  return '<button type="button" class="forecast-time" data-a="receipts" data-v="'+h(d.id)+'" data-tip="'+h(info)+'">'+ic('history',15)+'<span class="clip">Erfahrungswert · '+h(d.name)+'</span><b>≈ '+time(v.seconds)+'</b></button>'
 }
-export function attachTransferOptions(d,id,p){
- const slot=$('#receipt-options',d)
- if(!slot)return
- const target=device(id)
- updateUpload(d,slot,target,p)
- if(!target||S.config.logJobs===false){slot.innerHTML='';return}
- const draft=prediction(S.inventory,target,p,localRelay(p))
- const missing=draft.usage.filter(r=>!r.spool).length
- const mismatched=draft.usage.some(r=>r.conflict)
- const label=draft.pellet?'Granulat · Verbrauch in mm³, keine Spulenbuchung.':draft.relay?'Der Wechselplan mit '+draft.relay.steps.length+' Restrollen wird lokal für den Verlauf gespeichert. Mengen nach dem Druck prüfen.':draft.manualChanges?'Die Datei enthält Pausen. Nach dem Druck die verwendeten Spulen im Verlauf zuordnen.':mismatched?'Die gewählten Spulen passen teilweise nicht zur Zuordnung am Gerät.':missing?'Für '+missing+' Plätze fehlt eine Spule im Bestand.':'Alle verwendeten Plätze sind einer Spule zugeordnet.'
- slot.innerHTML='<div class="forecast-note"><div class="line"><b>Mit Druckverlauf verknüpfen</b>'+ic('history',16)+'</div><p class="small">'+h(label)+' Der Vergleich beginnt beim Druck derselben Datei auf diesem Gerät.</p>'+
- (canEstimate(target,draft)?'<div class="mt">'+toggle('estimateDebit',false,'Bei Erfolg einmalig '+grams(draft.grams)+' als Schätzung abbuchen')+'</div><small>Nur bei bestätigter Einzelspule, laufender App und beobachtetem Druck von Beginn bis Ende. Du kannst die Buchung stornieren.</small>':'')+'</div>'
- slot.draft=draft
-}
-export async function afterTransfer(d,id,filename,values,form){
- if(!filename)return false
- if(S.config.logJobs!==false){
-  try{
-   const target=device(id)
-   if(!target)throw Error('Zielgerät fehlt.')
-   recordTransfer(S.inventory,target,filename,values,{auto:form.has('estimateDebit'),prepared:$('#receipt-options',d)?.draft})
-   await saveSoon(true)
-  }catch(e){toast('Datei übertragen. Lokaler Vergleich konnte nicht gespeichert werden. '+err(e),'warn');return true}
+const awaiting=new Map()
+function trackStart(d,filename){
+ const token={filename}
+ awaiting.set(d.id,token)
+ const detect=()=>{
+  if(awaiting.get(d.id)!==token)return false
+  if(d.status?.online&&d.status?.active&&d.status.file===filename){
+   awaiting.delete(d.id)
+   toast(lx('Drucker bestätigt den Auftrag.')+' · '+d.name)
+   return true
+  }
+  return false
  }
- toast('Druckdatei übertragen · '+filename)
- return true
+ token.detect=detect
+ if(detect())return
+ toast(lx('Start angefordert. Warte auf die Bestätigung des Druckers.')+' · '+d.name,'info',7500)
+ setTimeout(()=>{
+  if(awaiting.get(d.id)!==token||detect())return
+  awaiting.delete(d.id)
+  toast(lx('Start noch nicht bestätigt. Bitte vor einem neuen Versuch den Drucker prüfen.')+' · '+d.name,'warn',10000)
+ },45000)
+}
+function noteFor(draft){
+ if(draft.pellet)return lx('Granulat · Verbrauch in mm³, keine Spulenbuchung.')
+ if(draft.relay)return lx('Der Wechselplan bleibt im lokalen Druckverlauf. Mengen nach dem Druck prüfen.')
+ if(draft.manualChanges)return lx('Nach den manuellen Wechseln die Spulen im Verlauf zuordnen.')
+ if(draft.usage.some(r=>r.conflict))return lx('Spulen im Bestand und Belegung am Gerät weichen voneinander ab.')
+ if(draft.usage.some(r=>!r.spool))return lx('Für mindestens einen Platz fehlt eine Spule im Bestand.')
+ return lx('Alle verwendeten Plätze sind einer Spule zugeordnet.')
+}
+export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
+ if(S.working||!p?.token||p.external)throw Error(lx('Nur eine aktuell berechnete Datei kann übertragen werden.'))
+ const targets=S.devices.filter(d=>d.type!=='storage'&&fitsDevice(d,p.id,p.hardware)&&(!print||startSupported(d.type,S.meta.model)))
+ if(!targets.length)throw Error(lx('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.'))
+ const drafts=new Map(),notes=[]
+ if(S.config.logJobs!==false)for(const d of targets){
+  const draft=prediction(S.inventory,d,p,localRelay(p))
+  drafts.set(d.id,draft)
+  notes.push({id:d.id,note:noteFor(draft),estimate:canEstimate(d,draft)})
+ }
+ const result=await api.upload({token:p.token,id:deviceId||S.currentDevice?.id,name:p.name,intent:print?'print':'store',notes,warnings})
+ if(!result)return null
+ const {id,filename,state}=result
+ const target=device(id)
+ if(target&&S.config.logJobs!==false){
+  try{
+   recordTransfer(S.inventory,target,filename,{...p,name:result.title},{auto:!!result.estimate,prepared:drafts.get(id)})
+   await saveSoon(true)
+  }catch(e){toast(lx('Datei übertragen. Lokaler Vergleich konnte nicht gespeichert werden.')+' '+err(e),'warn')}
+ }
+ if(state==='stored')toast(lx('Druckdatei übertragen')+' · '+filename)
+ else if(state==='withheld')toast(lx('Datei übertragen. Kein Startbefehl gesendet.')+' '+lx(result.reason),'warn',12000)
+ else if(state==='uncertain')toast(lx('Start unbestätigt. Bitte am Drucker prüfen und nicht erneut starten.')+' · '+filename,'warn',14000)
+ else if(state==='requested'&&target)trackStart(target,filename)
+ if(target&&['requested','uncertain'].includes(state)){
+  S.config.device=id;saveSoon()
+  if(S.view!=='devices')await call('navigate','devices')
+  else call('devices')
+ }
+ return result
 }
 function forecastRows(plan){
  return '<div class="forecast-tools">'+usageLines(plan).map(row=>{
@@ -110,32 +145,8 @@ function receipts(preferred=''){
  render()
  return d
 }
-function updateUpload(d,slot,target,plate){
- const next=$('button[type=submit]',d)
- if(!next)return
- let block=$('[data-cc-check]',d)
- if(!block){
-  block=document.createElement('div')
-  block.dataset.ccCheck=''
-  block.setAttribute('role','status')
-  slot.before(block)
- }
- block.transfer=target?.type==='elegoo'||isDuet(target?.type)?{id:target.id,plate}:null
- if(!block.transfer){block.replaceChildren();next.disabled=false;return}
- const duet=isDuet(target.type)
- const issue=duet?duetUploadBlock(target,S.boot.catalog.find(e=>e.id===target.profile)):uploadBlock(target,plate)
- next.disabled=!!issue
- block.innerHTML='<div class="mt">'+(issue?hint(issue,'triangle-alert','warn'):hint(duet?'Duet meldet passenden Bauraum und Leerlauf. Ablage unter 0:/gcodes. Prüfe Düse, Werkzeug und Filament vor dem Druckstart am Gerät.':'Der Centauri Carbon ist bereit. Vergleiche Düse und eingelegtes Filament vor dem Start am Gerät.','circle-check','good'))+'</div>'
-}
 export function registerTransfers(){
- on('printer',({d})=>{
-  if(d.type!=='elegoo'&&!isDuet(d.type))return
-  for(const block of $$('dialog[open] [data-cc-check]')){
-   if(block.transfer?.id!==d.id)continue
-   const dialog=block.closest('dialog')
-   attachTransferOptions(dialog,d.id,block.transfer.plate)
-  }
- })
+ on('printer',({d})=>awaiting.get(d.id)?.detect())
  use({receipts,forgetReceipt:async(id,b)=>{
   const inv=S.inventory
   if(!await ask('Vergleich entfernen?','Die lokale Planung für diese Datei und eine eventuell vorgemerkte Buchung entfallen. Druckerdatei, Druckverlauf und Materialbuchungen bleiben erhalten.','Entfernen',true))return

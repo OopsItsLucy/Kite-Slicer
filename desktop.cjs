@@ -6,7 +6,9 @@ const fs=require('node:fs'),path=require('node:path')
 const {readJSON,writeJSON,replace,createStore}=require('./core/storage.cjs')
 const {isDuet,allowsDuet}=require('./core/duet-profile.mjs')
 const {allowsElegoo}=require('./core/elegoo-lan-profile.mjs')
-const {DeviceHub,allowed,upload,uploadName}=require('./core/devices.cjs')
+const {DeviceHub,allowed}=require('./core/devices.cjs')
+const {review}=require('./core/review-window.cjs')
+const {deliverJob,reviewSettings}=require('./core/deliver-job.cjs')
 const {machineKey,fitsDevice}=require('./core/machine.mjs')
 const {MediaCopy}=require('./core/media.cjs')
 const {equipment,reviewQueued}=require('./core/output-review.cjs')
@@ -15,7 +17,8 @@ const {ReelStore}=require('./core/reels.cjs')
 const {Library}=require('./core/library.cjs')
 const {Desk}=require('./core/desk.cjs')
 const base=__dirname,mac=process.platform==='darwin',scheme='slicer',origin=scheme+'://studio'
-const covers=process.env.SLICER_COVERS||path.join(base,'covers')
+let covers=process.env.SLICER_COVERS||path.join(base,'covers')
+let inSetup=false
 const fileTypes={
  webm:['Zeitraffer','webm'],jpg:['Kamerabild','jpg'],
  packet:['Druckpaket mit Werkzeugwegen','3mf'],
@@ -29,6 +32,12 @@ const bookPages=new Set(require('./core/handbook.mjs').chapters.map(c=>'docs/'+c
 const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm','.typeface':'application/json','.ttf':'font/ttf','.otf':'font/otf','.glb':'model/gltf-binary','.jpg':'image/jpeg','.md':'text/plain'}
 let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
 let pendingFiles=[]
+const {PrintClock}=require('./core/print-clock.mjs')
+const clock=new PrintClock()
+function withEstimate(d){
+ return {...d,status:{...d.status,forecast:clock.current(d.id,d.status)}}
+}
+const visibleDevices=()=>hub?.list().map(withEstimate)||[]
 let slices,queueToken
 app.setName('Kite Slicer')
 if(process.platform==='win32')app.setAppUserModelId('org.kiteslicer.desktop')
@@ -74,12 +83,13 @@ function workerClient(){
 }
 const safeName=(s='Projekt')=>String(s).replace(/[<>:"|?*\\/\x00-\x1f]/g,'-').trim().slice(0,120).replace(/[. ]+$/,'')||'Projekt'
 const extension=name=>path.extname(name).slice(1).toLowerCase()
-const sendRecent=()=>recents.map(({id,name,when})=>({id,name,when}))
+const recentThumbnail=value=>typeof value==='string'&&value.length<=48000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(value)?value:undefined
+const sendRecent=()=>recents.map(({id,name,when,thumb})=>({id,name,when,thumb:recentThumbnail(thumb)}))
 function remember(file){
  if(!['slicer','3mf','gcode','stl','obj','step','stp','glb','svg'].includes(extension(file)))return
  const item={id:randomUUID(),path:file,name:path.basename(file),when:Date.now()}
  recents=[item,...recents.filter(x=>x.path!==file)].slice(0,12)
- writeJSON(recentFile,recents,100000,false)
+ writeJSON(recentFile,recents,760000,false)
 }
 async function loadFiles(filePaths){
  const out=[]
@@ -167,15 +177,25 @@ function registerContent(){
 }
 async function prepare(){
  const {defaultDevice,...backend}=await engine.call('boot')
- hub=new DeviceHub(home,defaultDevice,value=>post('printer',value),safeStorage)
+ hub=new DeviceHub(home,defaultDevice,({id,status})=>{
+  const forecast=clock.update(hub?.get(id)||{id},status)
+  post('printer',{id,status:{...status,forecast}})
+ },safeStorage)
  const thumbnails=readJSON(path.join(covers,'index.json'),{})
  for(let e of backend.catalog){
   e.cover=thumbnails[e.v+'/'+e.model+(e.multi?'_CFS-C':'')]||thumbnails[e.v+'/'+e.model]||thumbnails[e.v+'/'+e.series]||null
  }
  return backend
 }
+function approval(model,handle){
+ return review(main,model,handle,{hidden:hiddenTest})
+}
+function currentReviewSettings(){
+ const config=store.read().config
+ return reviewSettings({...config,theme:desk?.theme||config?.theme})
+}
 async function confirmAction(question,detail,action){
- return (await dialog.showMessageBox(main,{type:'warning',title:'Drucker',buttons:['Zurück',action],defaultId:0,cancelId:0,message:question,detail,noLink:true})).response===1
+ return approval({...currentReviewSettings(),kind:'confirm',question,detail,action},input=>input?.approve===true)
 }
 async function checkEquipment(rows){
  const detail=equipment(rows,bootData.catalog)
@@ -237,11 +257,11 @@ function registerIPC(){
   bootData=await bootstrap
   const opening=pendingFiles.length?await loadFiles(pendingFiles.splice(0)):null
   rendererReady=true
-  return {...bootData,version:app.getVersion(),host:{os:process.platform,arch:process.arch},workspace:store.read(),recent:sendRecent(),devices:hub.list(),opening,recovery:store.recoveryInfo(),dark:nativeTheme.shouldUseDarkColors}
+  return {...bootData,version:app.getVersion(),host:{os:process.platform,arch:process.arch},workspace:store.read(),recent:sendRecent(),devices:visibleDevices(),opening,recovery:store.recoveryInfo(),dark:nativeTheme.shouldUseDarkColors}
  })
  expose('meta',id=>engine.call('meta',id))
  expose('slice',async job=>{
-  const result=await slices.stage(await engine.call('slice',job))
+  const result=await slices.stage(await engine.call('slice',job),{direct:true})
   if(job.compact)delete result.code
   return result
  })
@@ -263,15 +283,26 @@ function registerIPC(){
   if(!item||!fs.existsSync(item.path))throw Error('Diese Datei ist nicht mehr am bisherigen Speicherort.')
   return loadFiles([item.path])
  })
+ expose('recentPreview',({id,png})=>{
+  const item=recents.find(x=>x.id===id),thumb=recentThumbnail(png)
+  if(!item||!thumb)return false
+  item.thumb=thumb
+  writeJSON(recentFile,recents,760000,false)
+  return true
+ })
  expose('forgetRecent',id=>{
   recents=recents.filter(x=>x.id!==id)
-  writeJSON(recentFile,recents,100000,false)
+  writeJSON(recentFile,recents,760000,false)
   return sendRecent()
  })
  expose('saveFile',({name,format,data})=>save(name,format,data))
  expose('saveCode',async({name,token})=>await checkEquipment([slices.get(token)])?save(name,'gcode',()=>slices.read(token)):null)
  expose('snapshot',async name=>save(name,'png',async()=>(await main.webContents.capturePage()).toPNG()))
- expose('saveState',a=>store.save(a))
+ expose('saveState',a=>{
+  const saved=store.save(a)
+  clock.configure(a.config.logJobs===false?{}:a.inventory)
+  return saved
+ })
  expose('checkpoint',data=>store.checkpoint(data))
  expose('recover',()=>store.recover())
  expose('enqueue',async token=>{
@@ -288,7 +319,7 @@ function registerIPC(){
   queueToken=row.token
   return row
  })
- expose('hub',()=>hub.list())
+ expose('hub',visibleDevices)
  expose('renamePrinter',({id,name})=>hub.rename(id,name))
  expose('setDevice',d=>{
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
@@ -315,22 +346,7 @@ function registerIPC(){
   if(link!==hub.link(id)||link.latest.jobId!==target)throw Error('Der aktive Auftrag hat gewechselt.')
   return link.command(cmd)
  })
- expose('upload',async({id,token,name})=>{
-  const link=hub.link(id),d=hub.get(id),item=slices.get(token)
-  if(!link.isFresh())throw Error('Druckerstatus veraltet.')
-  if(!fitsDevice(d,item.id,item.hardware))throw Error('Drucker und geslicte Variante stimmen nicht überein. Verbindung oder Profil prüfen.')
-  const deliver=isDuet(d.type)?link.prepareUpload(item,bootData.catalog.find(e=>e.id===item.id)):d.type==='elegoo'?link.prepareUpload(item):null
-  const filename=uploadName(name)
-  const setup=JSON.parse(item.hardware||'{}')
-  const size=setup.size
-  const label=size?[size.width,size.depth,size.height].join(' × ')+' mm · '+(size.origin==='center'?'Ursprung in der Mitte':'Ursprung vorn links'):''
-  const confirmFeed=equipment([item],bootData.catalog)
-  const detail=[d.name+' · '+d.ip,item.machine,...(label?[label]:[]),filename,'',...(confirmFeed?[confirmFeed,'']:[]),...(deliver?.detail?[deliver.detail,'']:[]),'Die Datei wird nur gespeichert. Vor dem Start am Gerät Druckbett, Düse und Filamentbelegung prüfen.'].join('\n')
-  if(!await confirmAction('Druckdatei an dieses Gerät übertragen?',detail,'Datei übertragen'))return null
-  const code=await slices.read(token)
-  if(link!==hub.link(id)||!link.isFresh())throw Error('Verbindung vor der Übertragung prüfen.')
-  return deliver?deliver(filename,code):upload(d,hub.key(d),filename,code)
- })
+ expose('upload',request=>deliverJob({hub,slices,catalog:bootData.catalog,review:approval,settings:currentReviewSettings()},request))
  expose('close',({discard=false}={})=>{
   if(media.busy)throw Error('Datenträger wird noch geprüft. Bitte die Prüfung abschließen oder abbrechen.')
   if(discard)store.checkpoint(null)
@@ -351,8 +367,19 @@ function setMenu(){
 }
 async function start(){
  fs.mkdirSync(home,{recursive:true})
+ if(fs.existsSync(path.join(base,'runtime.json'))){
+  inSetup=true
+  const installed=await require('./setup/host.cjs').ensureRuntime({home,hidden:hiddenTest})
+  if(!installed){allowClose=true;app.quit();return}
+  covers=installed.covers
+  process.env.SLICER_RUNTIME=installed.runtime
+  delete process.env.SLICER_ENGINE
+  delete process.env.SLICER_ORCA
+ }
  recents=readJSON(recentFile,[])
  store=createStore(home)
+ const workspace=store.read()
+ clock.configure(workspace.config.logJobs===false?{}:workspace.inventory)
  slices=new PlateStore(home)
  engine=workerClient()
  bootstrap=prepare()
@@ -360,8 +387,16 @@ async function start(){
  registerContent();registerIPC();setMenu()
  main=new BrowserWindow({title:'Kite Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
  webPreferences:{preload:path.join(base,'preload.cjs'),sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,webviewTag:false,allowRunningInsecureContent:false,backgroundThrottling:!hiddenTest,spellcheck:false}})
+ inSetup=false
  const wc=main.webContents
- desk=new Desk({home:main,origin,devices:()=>hub?.list()||[],post,hidden:hiddenTest,
+ const cameraWindow=require('./core/camera-window.cjs').attachCameraWindow(main,()=>post('cameraExit'))
+ expose('cameraDisplay',id=>{
+  if(id==null)return cameraWindow(false)
+  const d=hub.get(id)
+  if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
+  return cameraWindow(true)
+ })
+ desk=new Desk({home:main,origin,devices:visibleDevices,post,hidden:hiddenTest,
   restoreThrottle:active=>wc.setBackgroundThrottling(!hiddenTest&&!active&&!reels.live)})
  wc.setWindowOpenHandler(()=>({action:'deny'}))
  wc.on('will-navigate',e=>e.preventDefault())
@@ -389,5 +424,5 @@ else{
  app.on('open-file',(e,f)=>{e.preventDefault();eventFiles([f])})
  eventFiles(process.argv.slice(app.isPackaged?1:2))
  app.whenReady().then(start).catch(e=>{dialog.showErrorBox('Kite Slicer konnte nicht starten',e.message);allowClose=true;app.quit()})
- app.on('window-all-closed',()=>{hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
+ app.on('window-all-closed',()=>{if(inSetup)return;hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
 }

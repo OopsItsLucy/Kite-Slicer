@@ -108,7 +108,7 @@ function chooseStorage(storage,all,size){
  if(measured(volume.free_space)!=null&&Number(volume.free_space)<size)throw Error('Zu wenig Speicherplatz auf dem Drucker.')
  return volume.path.replace(/\/$/,'')
 }
-async function uploadPrusa(d,key,name,code,read){
+async function uploadPrusa(d,key,name,code,read,proof){
  const {storage}=await read(statusPath)
  const devices=storage?null:await read('/api/v1/storage')
  const body=Buffer.from(code)
@@ -120,6 +120,7 @@ async function uploadPrusa(d,key,name,code,read){
  },key)
  if(r.body)await r.body.cancel().catch(()=>{})
  if(r.status!==201)throw Error('PrusaLink hat die Datei nicht bestätigt · HTTP '+r.status+'. Speicher prüfen.')
+ if(proof)proof.storage=target
  return name
 }
 async function queryPrusa(prev,read){

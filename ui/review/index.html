@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kite Slicer</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ui/review/sheet.css">
+</head>
+<body>
+  <form id="review" hidden>
+    <header><img src="/assets/mark.svg" height="27" width="27" alt=""><b>Kite Slicer</b><button type="button" class="ib" id="exit" aria-label="Schließen">×</button></header>
+    <main>
+      <h1 id="question"></h1>
+      <div id="body"></div>
+    </main>
+    <div id="controls">
+      <div id="status" role="status" aria-live="polite"></div>
+      <footer>
+        <button type="button" class="btn" id="cancel">Abbrechen</button>
+        <button type="submit" class="btn primary" id="approve" disabled></button>
+      </footer>
+    </div>
+  </form>
+  <script type="module" src="/ui/review/sheet.mjs"></script>
+</body>
+</html>

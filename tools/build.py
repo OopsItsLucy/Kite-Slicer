@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a self-contained, unsigned development distribution from pinned releases."""
+"""Assemble Kite Slicer with either managed components or a local bundled runtime."""
 import argparse
 import contextlib
 import hashlib
@@ -100,13 +100,13 @@ def extract_zip(archive, destination, selection=lambda path: path):
                 shutil.copyfileobj(contents, file, length=1024**2)
 
 
-def sources(archive, destination):
+def sources(archive, destination, prefix=ORCA_PREFIX, images=True):
     with tarfile.open(archive, "r:gz") as source:
         for record in source:
-            if not record.isfile() or not record.name.startswith(ORCA_PREFIX):
+            if not record.isfile() or not record.name.startswith(prefix):
                 continue
-            rel = record.name[len(ORCA_PREFIX):]
-            if not rel.lower().endswith((".json", "_cover.png")):
+            rel = record.name[len(prefix):]
+            if not rel.lower().endswith((".json", "_cover.png") if images else ".json"):
                 continue
             target = long_path(destination.joinpath(*safe_parts(rel)))
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -124,10 +124,20 @@ def app_files(destination, options, inputs, temp):
     subprocess.run([NODE, TOOLS / "handbook.cjs", destination / "docs"], check=True)
     log("Building profiles")
     orca, cp = temp / "profiles-orca", temp / "profiles-cp"
-    sources(inputs["orca-source"], orca)
-    prefix = CP_PREFIX + "resources/profiles/"
-    extract_zip(inputs["cp-win"], cp, lambda s:
-                s[len(prefix):] if s.startswith(prefix) and s.lower().endswith((".json", "_cover.png")) else None)
+    managed = getattr(options, "managed", False)
+    sources(inputs["orca-source"], orca, images=not managed)
+    if managed:
+        if options.personal:
+            raise ValueError("Public installers must not include a personal configuration")
+        sources(inputs["cp-source"], cp, "CrealityPrint-7.3.4/resources/profiles/", images=False)
+        shutil.copytree(SRC / "setup", destination / "setup")
+        pins = ("cp-win", "orca-win") if options.platform == "win-x64" else ("cp-mac-arm64", "cp-mac-x64", "orca-mac")
+        manifest = {key: ASSETS[key] for key in pins}
+        (destination / "runtime.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    else:
+        prefix = CP_PREFIX + "resources/profiles/"
+        extract_zip(inputs["cp-win"], cp, lambda s:
+                    s[len(prefix):] if s.startswith(prefix) and s.lower().endswith((".json", "_cover.png")) else None)
     subprocess.run([NODE, TOOLS / "pack.cjs", orca, destination / "profiles.gz", cp], check=True)
     subprocess.run([NODE, TOOLS / "covers.cjs", destination / "covers", cp, orca], check=True)
     if options.personal:
@@ -140,7 +150,7 @@ def app_files(destination, options, inputs, temp):
                 output = private / "user" / kind / file.name
                 output.parent.mkdir(exist_ok=True, parents=True)
                 shutil.copyfile(file, output)
-    data = {"version": VERSION, "platform": options.platform, "personal": bool(options.personal),
+    data = {"version": VERSION, "platform": options.platform, "personal": bool(options.personal), "managed": managed,
             "inputs": {name: ASSETS[name] for name in inputs},
             "handbook": {p.name: sha256(p) for p in sorted((destination / "docs").glob("*.md"))}}
     (destination / "distribution.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -169,12 +179,13 @@ def windows(destination, app, inputs):
             return name
         return None
 
-    extract_zip(inputs["cp-win"], runtime / "cp", keep_cp)
-    extract_zip(inputs["orca-win"], runtime / "orca", keep_orca)
-    for item in ("cp/CrealityPrint.exe", "cp/CrealityPrint_Slicer.dll", "cp/LICENSE.txt",
-                 "orca/orca-slicer.exe", "orca/LICENSE.txt", "orca/python/LICENSE.txt"):
-        if not (runtime / item).is_file():
-            raise FileNotFoundError(item)
+    if "cp-win" in inputs:
+        extract_zip(inputs["cp-win"], runtime / "cp", keep_cp)
+        extract_zip(inputs["orca-win"], runtime / "orca", keep_orca)
+        for item in ("cp/CrealityPrint.exe", "cp/CrealityPrint_Slicer.dll", "cp/LICENSE.txt",
+                     "orca/orca-slicer.exe", "orca/LICENSE.txt", "orca/python/LICENSE.txt"):
+            if not (runtime / item).is_file():
+                raise FileNotFoundError(item)
     if "rcedit-win" in inputs:
         version = VERSION.split("-")[0] + ".0"
         subprocess.run([inputs["rcedit-win"], destination / "Kite Slicer.exe", "--set-icon", app / "assets/icon.ico",
@@ -287,6 +298,7 @@ def dmg_bundle(archive, image, target, original, canonical, options):
 
 def mac_info(content):
     info = plistlib.loads(content)
+    info.pop("ElectronAsarIntegrity", None)  # The upstream demo ASAR is never shipped.
     version = VERSION.split("-")[0]
     info.update(CFBundleName="Kite Slicer", CFBundleDisplayName="Kite Slicer", CFBundleExecutable="Kite Slicer",
                 CFBundleIconFile="Kite Slicer.icns", CFBundleIdentifier="org.kiteslicer.desktop",
@@ -347,11 +359,14 @@ def cli():
     parser.add_argument("--platform", choices=["win-x64", "mac-arm64", "mac-x64"], default=default)
     parser.add_argument("--cache", type=Path, default=SRC / ".build-cache")
     parser.add_argument("--out", type=Path, help="New directory for Windows or a new ZIP path for macOS")
+    parser.add_argument("--managed", action="store_true", help="Build a public Windows app. On macOS use mac_release.py")
     parser.add_argument("--personal", type=Path, help="PRIVATE build only. A prepared directory with device.json and user/")
     parser.add_argument("--sevenzip", type=Path, help="7-Zip executable for building macOS ZIPs outside macOS")
     parser.add_argument("--offline", action="store_true", help="Use verified cached archives only")
     opt = parser.parse_args()
     win = opt.platform == "win-x64"
+    if opt.managed and (not win or opt.personal):
+        parser.error("--managed requires --platform win-x64 and cannot include --personal")
     opt.cache = opt.cache.resolve()
     opt.cache.mkdir(parents=True, exist_ok=True)
     name = "Kite-Slicer-" + opt.platform + ("-private" if opt.personal else "") + ("" if win else ".zip")
@@ -365,9 +380,10 @@ def cli():
         if not (opt.personal / "device.json").is_file() or not (opt.personal / "user").is_dir():
             raise ValueError("Not a prepared local setup")
     started = time.monotonic()
-    keys = ["electron-" + opt.platform, "orca-source", "cp-win"]
+    keys = ["electron-" + opt.platform, "orca-source", "cp-source" if opt.managed else "cp-win"]
     if win:
-        keys.append("orca-win")
+        if not opt.managed:
+            keys.append("orca-win")
         if os.name == "nt":
             keys.append("rcedit-win")
     else:

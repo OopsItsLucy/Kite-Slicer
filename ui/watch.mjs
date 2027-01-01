@@ -3,6 +3,7 @@ import {lx,isEnglish,numberLocale} from './language.mjs'
 // persists across views, never across application launches. The stream and
 // camera credentials stay behind the main process' device boundary.
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,ask,clamp,fmt,time,date,use,emit,on,call,toast,saveSoon,err} from './base.mjs'
+import {etaText} from './eta.mjs'
 import {registerAlbum} from './album.mjs'
 const stopped=new Set(),feeds=new Map()
 const device=id=>S.devices.find(x=>x.id===id)
@@ -44,11 +45,59 @@ async function cameraShot(id){
  if(await api.saveFile({name:'Kamera-'+Date.now(),data,format:'png'}))toast(lx('Kamerabild gespeichert.'))
 }
 const flipped=d=>S.config.cameraTurn?.[d.id]===180
+let expanded=null
+function zoomState(frame,on){
+ const b=$('.cam-zoom',frame)
+ if(!b)return
+ const label=on?lx('Vollbild verlassen · Esc'):lx('Vollbild')
+ b.setAttribute('aria-label',label)
+ b.dataset.tip=label
+ b.setAttribute('aria-pressed',String(on))
+ b.innerHTML=ic(on?'minimize':'maximize',on?21:18)
+}
+function restoreCamera(nativeExit=false){
+ if(!expanded)return
+ const {frame,focus}=expanded
+ expanded=null
+ if(frame.matches(':popover-open'))frame.hidePopover()
+ frame.removeAttribute('popover')
+ frame.classList.remove('cam-expanded')
+ zoomState(frame,false)
+ if(!nativeExit)api.cameraDisplay(null).catch(()=>{})
+ if(focus?.isConnected)focus.focus({preventScroll:true})
+ positionPanel()
+}
+async function cameraFull(id){
+ if(expanded){restoreCamera();return}
+ const f=feeds.get(id||selected()?.id),frame=f?.frame
+ if(!frame?.isConnected||!f.img||f.img.hidden||frame.parentElement===parking)return
+ const view=expanded={frame,focus:document.activeElement}
+ try{
+  frame.setAttribute('popover','manual')
+  frame.classList.add('cam-expanded')
+  frame.showPopover()
+  zoomState(frame,true)
+  $('.cam-zoom',frame)?.focus({preventScroll:true})
+ }catch(e){restoreCamera();throw e}
+ try{await api.cameraDisplay(f.id)}
+ catch{
+  if(expanded===view)toast(lx('Die Kamera ist auf Fenstergröße vergrößert.'),'info')
+ }
+}
+function cameraKeys(e){
+ if(!expanded)return
+ if(['Escape','F11'].includes(e.key)){
+  e.preventDefault();e.stopImmediatePropagation();restoreCamera()
+ }else if(e.key==='Tab'){
+  e.preventDefault();e.stopImmediatePropagation()
+  $('.cam-zoom',expanded.frame)?.focus({preventScroll:true})
+ }else if(!e.altKey&&!e.metaKey&&!e.ctrlKey)e.stopPropagation()
+}
 function clearFeed(feed){
  const {img,frame}=feed
  clearTimeout(feed.retry);clearTimeout(feed.snapshot);clearTimeout(feed.loading)
  if(img){img.onload=null;img.onerror=null;img.removeAttribute('src');img.remove();feed.img=null}
- if(document.fullscreenElement===frame)document.exitFullscreen().catch(()=>{})
+ if(expanded?.frame===frame)restoreCamera()
  frame.remove()
  feeds.delete(feed.id)
 }
@@ -57,6 +106,13 @@ function makeFeed(d,key,active){
  const feed={id,key,frame:document.createElement('div'),arrived:0,version:0}
  const frame=feed.frame
  frame.className='camera-frame'
+ frame.addEventListener('dblclick',e=>{
+  if(e.target.closest('button')||e.button!==0)return
+  e.preventDefault();call('cameraFull',id)
+ })
+ frame.addEventListener('toggle',()=>{
+  if(expanded?.frame===frame&&!frame.matches(':popover-open'))restoreCamera()
+ })
  feeds.set(id,feed)
  const placeholder=stopped.has(id)?lx('Kamera angehalten'):!cameraReady(d)?lx('Drucker offline'):d.cameraPath?lx('Kamera deaktiviert'):lx('Keine Kamera eingerichtet')
  frame.innerHTML='<div class="cam-placeholder">'+ic(active?'loader-circle':'video-off',34,active?'spin':'')+'<span>'+h(active?lx('Kamera wird verbunden …'):placeholder)+'</span></div>'
@@ -88,6 +144,7 @@ function makeFeed(d,key,active){
   if(feed.img!==img)return
   clearTimeout(feed.loading)
   clearTimeout(feed.snapshot)
+  if(expanded?.frame===frame)restoreCamera()
   img.onerror=null;img.onload=null;img.removeAttribute('src');img.remove();feed.img=null
   frame.innerHTML='<div class="cam-placeholder">'+ic('video-off',30)+('<span>'+lx('Kein Kamerabild erreichbar')+'</span>')+btn('retryCamera',lx('Neu verbinden'),'refresh-cw','small',id)+'</div>'
   if((running(d)||id===pinned||id===outside)&&available(device(id)))feed.retry=setTimeout(()=>retry(id),15000)
@@ -156,7 +213,7 @@ function updatePanel(d){
  if(!d||!panel||panel.hidden)return
  const s=d.status||{}
  $('.watch-grab b',panel).textContent=d.name
- const stat=s.active&&s.online?fmt(s.percent||0,0)+' %'+(s.left>0?(' '+lx('· noch')+' ')+time(s.left):s.state==='paused'?(' '+lx('· Pausiert')):' · '+time(s.elapsed)):labelOf(d)
+ const stat=s.active&&s.online?fmt(s.percent||0,0)+' %'+(' · '+(etaText(s)?.title||time(s.elapsed))):labelOf(d)
  $('.watch-stat',panel).textContent=stat
  const buttons=(running(d)?btn('recordStatus',fmt(record.count,0),'circle-stop','ghost small is-rec'):ib('timeLapse','timer',lx('Zeitraffer aufnehmen'),d.id,'tiny',!available(d)||!!record))+ib('cameraShot','camera',lx('Bild speichern'),d.id,'tiny',!available(d))
  const node=$('.watch-actions',panel)
@@ -165,7 +222,10 @@ function updatePanel(d){
 }
 export function parkCameras(){
  const node=$('#video-frame')
- if(node&&parking)parking.append(node)
+ if(node&&parking){
+  if(node===expanded?.frame)restoreCamera()
+  parking.append(node)
+ }
 }
 export function syncCameras(){
  if(!parking)return
@@ -190,7 +250,10 @@ export function syncCameras(){
   frame.classList.toggle('cam-turned',flipped(d))
   frame.classList.toggle('recording',running(d))
   if(feed.img)feed.img.id=visible?'camera-live':''
-  if(frame.parentNode!==dest)dest.append(frame)
+  if(frame.parentNode!==dest){
+   if(frame===expanded?.frame)restoreCamera()
+   dest.append(frame)
+  }
  }
  if(panel&&!panel.hidden){positionPanel();updatePanel(mini)}
 }
@@ -308,7 +371,7 @@ function timeLapse(id){
   const byLayer=trigger.value==='layer'
   if(byLayer)end.value='job'
   freq.disabled=byLayer
-  const seconds=end.value==='job'?s.left:+end.value*60
+  const seconds=end.value==='job'?(s.forecast?.high||s.left):+end.value*60
   const estimate=byLayer?Math.max(1,s.layers-s.layer+1):seconds&&Number(freq.value)>0?Math.ceil(seconds/Math.max(+freq.value,delay)):0
   const cap=estimate>1800
   $('.film-estimate',form).innerHTML='<b>'+(!estimate?lx('Dauer offen'):(cap?(lx('Bis zu')+' '):(lx('Ca.')+' '))+fmt(Math.min(1800,estimate),0)+(' '+lx('Bilder')))+'</b><small class="'+(cap?'warn':'')+'">'+(cap?lx('Grenze vor dem Ende erreicht'):byLayer?lx('Nur erkannte Schichtwechsel'):estimate?fmt(estimate/12,1)+(' '+lx('s Film bei 12 Bildern/s')):lx('Maximal 1.800 Bilder'))+'</small>'
@@ -348,6 +411,9 @@ export function registerWatch(){
  parking=document.createElement('div')
  parking.hidden=true;parking.id='cam-storage'
  document.body.append(parking)
+ api.onCameraExit(()=>restoreCamera(true))
+ window.addEventListener('keydown',cameraKeys,true)
+ on('cleanup',()=>restoreCamera())
  registerAlbum()
  api.onDesk(({op,id})=>{if(op==='camera')mirror(id)})
  use({
@@ -371,7 +437,7 @@ export function registerWatch(){
    saveSoon();syncCameras()
   },
   retryCamera:retry,cameraShot,
-  cameraFull:id=>{const el=feeds.get(id||selected()?.id)?.frame;return document.fullscreenElement?document.exitFullscreen():el?.requestFullscreen()},
+  cameraFull,
   timeLapse,recordStatus,finishFilm:async()=>{const id=record?.id;await stop('manual',true);if(id)await call('albumReview',id)},
   filmFooter:()=>record?'<button class="row gap4 is-rec film-foot"'+act('recordStatus','',lx('Laufenden Zeitraffer ansehen oder beenden'))+'>'+ic('circle-dot',14)+'<b>'+fmt(record.count,0)+'</b></button>':'',
   beforeShutdown:async()=>{

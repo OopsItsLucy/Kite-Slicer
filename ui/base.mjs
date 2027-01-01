@@ -70,7 +70,7 @@ export const S={
  boot:null,meta:null,devices:[],previews:new Previews(),view:'prepare',mode:'easy',
  workspace:null,config:null,profiles:null,inventory:null,queue:null,
  setup:{id:'',tools:[],matrix:[],tower:null,settings:{},machine:{}},
- name:'Unbenannt',plates:[],current:0,focus:null,tool:'select',slot:1,showcase:true,
+ name:'Unbenannt',plates:[],current:0,focus:null,tool:'select',slot:1,showcase:false,
  dirty:false,working:false,serial:0,preview:null,selection:new Set(),renderer:null,
  get plate(){return this.plates[this.current]},get models(){return this.plate?.models||[]},
  get picked(){return this.models.find(x=>x.id===this.focus)||this.models.find(x=>this.selection.has(x.id))},

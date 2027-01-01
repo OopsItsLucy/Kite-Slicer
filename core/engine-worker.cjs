@@ -100,7 +100,7 @@ async function request(method,data,progress){
      ...(multi?{bridgeParts:multi.output(report,parsed,code)}:{}),
      ...(data.ledgeBands?{impact:ledgeImpact(report,data.ledgeBands)}:{})}
    }
-   return {code,packet,pause:e.pause,...(opts.verifyRelay?{relay:relayEvidence(parsed)}:{}),stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools,process:processName,machine:e.machine,id:e.id,hardware:machineKey(catalog.get(e.id).e,data.machine)}
+   return {code,packet,pause:e.pause,...(opts.verifyRelay?{relay:relayEvidence(parsed)}:{}),stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools:tools.map((t,i)=>({...t,type:String(ctx.a.filament_type?.[i]||'')})),process:processName,machine:e.machine,id:e.id,hardware:machineKey(catalog.get(e.id).e,data.machine)}
   }finally{active=null}
  }
  throw Error('Unbekannte Berechnung.')

@@ -10,7 +10,7 @@ const numeric=value=>value!=null&&isFinite(+value)?+value:null
 const snapshot=({id,name,enabled,status:s={},cameraPath,type})=>({
  id,name,enabled,storage:type==='storage',camera:!!cameraPath,online:!!s.online,phase:s.phase||'',active:!!(s.active&&s.online),state:s.state,
  attention:!!(s.attention||s.error>0),percent:numeric(s.percent),nozzle:numeric(s.nozzle),bed:numeric(s.bed),
- left:numeric(s.left),layer:numeric(s.layer),layers:numeric(s.layers),slot:numeric(s.slot)
+ left:numeric(s.left),forecast:s.forecast,layer:numeric(s.layer),layers:numeric(s.layers),slot:numeric(s.slot)
 })
 class Desk{
  constructor({home,origin,devices,post,hidden,restoreThrottle}){

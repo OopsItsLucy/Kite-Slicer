@@ -15,29 +15,34 @@
     "sha256": "f95e531c5e2c6ecc4f867b9b8f3e5d636115e4f4cd55b34acc74ff43e6119a5b"
   },
   "cp-win": {
-    "file": "crealityprint-7.3.2-release-full.nupkg",
-    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.2/crealityprint-7.3.2-release-full.nupkg",
-    "sha256": "be57345f778f154aa26ad7de517e9f770a70fce202ed269f2d2400ed9a6f255d"
+    "file": "crealityprint-7.3.4-release-full.nupkg",
+    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.4/crealityprint-7.3.4-release-full.nupkg",
+    "sha256": "f40b945c39f38c42cad119fabcb9add8cba04349075ef5e9f61d8a6e81c7f6e2",
+    "size": 233790775
   },
   "cp-mac-arm64": {
-    "file": "CrealityPrint-7.3.2.6412-macx-arm64-Release.dmg",
-    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.2/CrealityPrint-7.3.2.6412-macx-arm64-Release.dmg",
-    "sha256": "f83d64021e2c001a6c513d418a5401951eba7e58cf2443637e3829c46900606f"
+    "file": "CrealityPrint-7.3.4.6465-macx-arm64-Release.dmg",
+    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.4/CrealityPrint-7.3.4.6465-macx-arm64-Release.dmg",
+    "sha256": "461677618dca13e9effe77e34146d6572c92f3a17920d180f6c98f82e65f25fc",
+    "size": 183776430
   },
   "cp-mac-x64": {
-    "file": "CrealityPrint-7.3.2.6412-macx-x86_64-Release.dmg",
-    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.2/CrealityPrint-7.3.2.6412-macx-x86_64-Release.dmg",
-    "sha256": "0f37686e7787e5b4d9d33d492dbd12c0cc69ff8ccd883d8743410abfddb403e1"
+    "file": "CrealityPrint-7.3.4.6465-macx-x86_64-Release.dmg",
+    "url": "https://github.com/CrealityOfficial/CrealityPrint/releases/download/v7.3.4/CrealityPrint-7.3.4.6465-macx-x86_64-Release.dmg",
+    "sha256": "4d0084996b74c23ecbca012c6883f045aacdadff50af81021bab24652c2dad3b",
+    "size": 190789221
   },
   "orca-win": {
     "file": "OrcaSlicer_Windows_V2.5.5_x64_portable.zip",
     "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.5.5/OrcaSlicer_Windows_V2.5.5_x64_portable.zip",
-    "sha256": "19c4abb7d29fc779bdd40c5cd3c2e2ec4b9f02dec4ca3f14325f6677e58a4a3e"
+    "sha256": "19c4abb7d29fc779bdd40c5cd3c2e2ec4b9f02dec4ca3f14325f6677e58a4a3e",
+    "size": 203976133
   },
   "orca-mac": {
     "file": "OrcaSlicer_Mac_universal_V2.5.5.dmg",
     "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.5.5/OrcaSlicer_Mac_universal_V2.5.5.dmg",
-    "sha256": "ff1657329ed3492f3e4f55812a50257c74f2988c6fdfcecebb7f4fd07b2ae24c"
+    "sha256": "ff1657329ed3492f3e4f55812a50257c74f2988c6fdfcecebb7f4fd07b2ae24c",
+    "size": 367406358
   },
   "orca-source": {
     "file": "OrcaSlicer-2.5.5.tar.gz",
@@ -48,5 +53,10 @@
     "file": "rcedit-x64.exe",
     "url": "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe",
     "sha256": "3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a"
+  },
+  "cp-source": {
+    "url": "https://codeload.github.com/CrealityOfficial/CrealityPrint/tar.gz/refs/tags/v7.3.4",
+    "file": "CrealityPrint-7.3.4.tar.gz",
+    "sha256": "a20d61cc74a974a4e531cd6bdb2d80ad80bda4556a2f6d82c3e3aede404a0ef1"
   }
 }

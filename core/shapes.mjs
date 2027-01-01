@@ -73,7 +73,9 @@ export function tray({width=80,depth=64,height=28,radius=9,wall=2,base=2}={}){
  return lathe(4*n,[section(0,.35),section(.35,0),section(height-.25,0),section(height,.25),section(height,wall-.25),section(height-.25,wall),section(base+.6,wall),section(base,wall+.6)])
 }
 export function waveVase(){return ripple({height:122,diameter:94,ribs:22,twist:-71,depth:3.1,wall:2.1,shape:'hourglass'})}
+import {knot} from './knot.mjs'
 export const examples=[
+ {id:'knot',name:'Endlosknoten',desc:'Das Modell der Startseite. Vor dem Druck Stützen und Auflage prüfen.',icon:'infinity',build:knot},
  {id:'ripple',name:'Spiralbecher',desc:'Gedrehte Rippen und eine offene, abgerundete Kante.',icon:'cylinder',build:ripple},
  {id:'vase',name:'Wellenvase',desc:'Tailliertes Gefäß mit feinen Spiralen.',icon:'spline',build:waveVase},
  {id:'tray',name:'Ablageschale',desc:'Abgerundete Schale für Kleinteile.',icon:'square-round-corner',build:tray},

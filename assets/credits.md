@@ -4,7 +4,7 @@ Die Anwendung nutzt lokale Rechenmodule. Alle Arbeitsschritte von der Modellerst
 
 Rechenmodule und Profile
 
-Creality Print 7.3.2.6412 und OrcaSlicer 2.5.5 sind eigenständige Open-Source-Komponenten. Die zugehörigen Lizenzhinweise liegen jeweils im Ordner des Moduls. Druckerprofile und Abbildungen stammen aus den jeweiligen Hersteller- und Community-Beständen. Es gelten die jeweiligen Rechte der Mitwirkenden. Namen und Abbildungen dienen zur Identifikation kompatibler Geräte.
+Kite verwendet Komponenten aus Creality Print 7.3.4.6465 und OrcaSlicer 2.5.5. Die zugehörigen Lizenzhinweise liegen jeweils im Ordner des Moduls. Druckerprofile und Abbildungen stammen aus den jeweiligen Hersteller- und Community-Beständen. Es gelten die jeweiligen Rechte der Mitwirkenden. Namen und Abbildungen dienen zur Identifikation kompatibler Geräte.
 
 Desktop und Darstellung
 
@@ -26,7 +26,7 @@ Die Lizenztexte und Autorenangaben der Bibliotheken und Schriften befinden sich 
 
 Quellstände der nativen Komponenten
 
-Creality Print 7.3.2 · CrealityOfficial/CrealityPrint · 6262848e302b8c0d593f2b341cd01310aa2f58a1
+Creality Print 7.3.4 · CrealityOfficial/CrealityPrint · 0ca06cbc37a23d96681dc9641e4c22516590fb18
 OrcaSlicer 2.5.5 · OrcaSlicer/OrcaSlicer · 3c88cf761ea11187b6b7fb48b2e0dd85ddf8a49a
 OCCT · Open-Cascade-SAS/OCCT · d2abb6d844231cb8f29be6894440874a4700e4a5
 

@@ -86,6 +86,7 @@ function emptyBounds(){return [Infinity,Infinity,Infinity,-Infinity,-Infinity,-I
 function expand(b,x,y,z){if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(z<b[2])b[2]=z;if(x>b[3])b[3]=x;if(y>b[4])b[4]=y;if(z>b[5])b[5]=z}
 const valid=b=>b.every(Number.isFinite)?b.map(round):null
 
+import {layerClock} from './print-clock.mjs'
 export function summarize(code){
  const grams=arr(code.match(/^;\s*filament used \[g\]\s*=\s*(.+)/im)?.[1])
  const lengths=arr(code.match(/^;\s*filament used \[mm\]\s*=\s*(.+)/im)?.[1])
@@ -104,7 +105,8 @@ export function summarize(code){
  const configuredLayer=Number(code.match(/^;[ \t]*layer_height[ \t]*=[ \t]*(\d+\.?\d*|\.\d+)[ \t]*$/im)?.[1])
  const configuredFirst=Number(code.match(/^;[ \t]*initial_layer_print_height[ \t]*=[ \t]*(\d+\.?\d*|\.\d+)[ \t]*$/im)?.[1])
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
- return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes,...(configuredLayer>0&&Number.isFinite(configuredLayer)?{configuredLayer}:{}),...(configuredFirst>0&&Number.isFinite(configuredFirst)?{configuredFirst}:{}),...(isPellet(printer)?{pellet:true}:{})},tandemMode(printer,code))
+ const timing=layerClock(code,layerCount,seconds)
+ return tandemStats({grams,lengths,density,diameter,seconds:timing?.seconds||seconds,...(timing?{timing}:{}),total:round(total),colors,types,slots,nozzle,printer,layerCount,changes,...(configuredLayer>0&&Number.isFinite(configuredLayer)?{configuredLayer}:{}),...(configuredFirst>0&&Number.isFinite(configuredFirst)?{configuredFirst}:{}),...(isPellet(printer)?{pellet:true}:{})},tandemMode(printer,code))
 }
 export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,pause,verifyRelay=false,layerFlow=verifyRelay,objectTools=false}={}){
  const summary=summarize(code)

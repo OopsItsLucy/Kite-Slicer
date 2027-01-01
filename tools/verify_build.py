@@ -53,7 +53,16 @@ def check_app(read, exists, expect_private):
     if expect_private:
         require("saved" in json.loads(read("local/device.json")), "No local profile associations")
     images = json.loads(read("covers/index.json"))
-    require(len(images) > 400, "Incomplete printer imagery")
+    if data.get("managed"):
+        require(not expect_private and not images, "Public installer must contain neutral profiles only")
+        require(not exists("runtime/cp/CrealityPrint.exe"), "Embedded runtime in public package")
+        require(all(exists("setup/" + name) for name in
+                    ("index.html", "setup.css", "setup.js", "preload.cjs", "host.cjs")), "Setup incomplete")
+        pins = json.loads((Path(__file__).parent / "artifacts.json").read_text(encoding="utf-8"))
+        keys = ("cp-win", "orca-win") if data["platform"] == "win-x64" else ("cp-mac-arm64", "cp-mac-x64", "orca-mac")
+        require(json.loads(read("runtime.json")) == {k: pins[k] for k in keys}, "Wrong runtime manifest")
+    else:
+        require(len(images) > 400, "Incomplete printer imagery")
     for index in images.values():
         require(exists(f"covers/{index}.png"), f"Missing cover {index}")
     profiles = json.loads(gzip.decompress(read("profiles.gz")))
@@ -70,13 +79,18 @@ def check_windows(root, private):
     require(not (app / "local").exists() or private, "Unexpected local directory")
     data = check_app(lambda name: (app / name).read_bytes(), lambda name: (app / name).is_file(), private)
     require(data["platform"] == "win-x64", "Incorrect platform metadata")
-    for binary in (root / "Kite Slicer.exe", app / "runtime/cp/CrealityPrint.exe",
-                   app / "runtime/cp/CrealityPrint_Slicer.dll", app / "runtime/orca/orca-slicer.exe"):
+    binaries = [root / "Kite Slicer.exe"]
+    if data.get("managed"):
+        require(not (app / "runtime").exists(), "Unexpected bundled engines")
+    else:
+        binaries += [app / "runtime/cp/CrealityPrint.exe", app / "runtime/cp/CrealityPrint_Slicer.dll",
+                     app / "runtime/orca/orca-slicer.exe"]
+    for binary in binaries:
         with binary.open("rb") as stream:
             head = stream.read(1024)
         offset = struct.unpack_from("<I", head, 0x3c)[0]
         require(head[:2] == b"MZ" and head[offset:offset+6] == b"PE\x00\x00d\x86", "Bad x64 PE binary " + binary.name)
-    print("Windows x64 launchers and both runtimes present.")
+    print("Windows x64 verified.", "Managed components." if data.get("managed") else "Bundled engines.")
 
 
 def check_mac(file, private):

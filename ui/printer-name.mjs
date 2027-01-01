@@ -66,6 +66,7 @@ async function saveIdentity({ e, variant, device, standard, key }, next, editor)
     if (S.preview && !S.preview.external && S.preview.id === S.meta.id) S.preview.profile = next
   }
   if (S.view === 'prepare') call('sidebar')
+  if (S.view === 'home') call('home')
   if (S.view === 'preview' && S.preview && !S.preview.external && S.preview.plate === S.plate.id)
     call('previewSidebar')
 }

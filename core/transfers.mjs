@@ -38,6 +38,7 @@ export function prediction(inv,d,values,refills){
  }
  const result={usage,mm:round(usage.reduce((s,x)=>s+x.mm,0)),grams:round(usage.reduce((s,x)=>s+x.grams,0)),
   changes:positive(stats.changes),seconds:positive(stats.seconds),layers:positive(stats.layerCount)}
+ if(stats.timing?.ticks?.length>0&&stats.timing.ticks.length<=96)result.timing=stats.timing
  const verified=receiptRelay(refills,result,inv)
  if(verified||values.refillCount||values.refillUnclear||stats.events?.some?.(ev=>ev.type==='pause')){
   result.manualChanges=true
