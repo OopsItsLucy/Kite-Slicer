@@ -35,8 +35,7 @@ export function editEntry(item){
   submit:data=>request('edit',{id:item.id,expected:item.serial,changes:values(data)})})
 }
 
-function technicalSetup(){
- const s=S.setup
+function technicalSetup(s){
  return {
   id:s.id,process:s.process,bed:s.bed,settings:s.settings,intent:s.intent,matrix:s.matrix,
   tools:s.tools.map(({color,material,overrides})=>({color,material,overrides})),machine:{},
@@ -107,8 +106,15 @@ export async function captureDialog(items,scope='auto',target=null){
    const previous=candidates.find(item=>item.id===data.get('existing'))
    const meta=values(data)
    if(!selected||previous&&previous.kind!==selected.kind)throw Error('Bitte den Inhalt und den Zielstand überprüfen.')
-   const doc={name:selected.kind==='project'?S.name:selected.name,setup:technicalSetup(),plates:selected.plates,current:selected.current}
-   const source={personal:!!S.meta.personal,nozzle:S.meta.nozzle,materials:S.tools.map(t=>S.meta.materials.find(m=>m.name===t.material)?.type||'')}
+   const project=selected.kind==='project'
+   // A part or single plate becomes its own document with the active materials.
+   // Whole projects retain both the shared defaults and per-plate overrides.
+   const setup=technicalSetup(project?S.setup:{...S.setup,tools:S.tools,matrix:S.supply.matrix})
+   const plates=project?selected.plates:selected.plates.map(p=>({...p,materialProfile:null}))
+   const doc={name:project?S.name:selected.name,setup,plates,current:selected.current}
+   const types=tools=>tools.map(t=>S.meta.materials.find(m=>m.name===t.material)?.type||'')
+   const source={personal:!!S.meta.personal,nozzle:S.meta.nozzle,materials:types(setup.tools)}
+   if(project&&plates.some(p=>p.materialProfile))source.plateMaterials=plates.map(p=>p.materialProfile?types(p.materialProfile.tools):[])
    const submit=$('button[type=submit]',d),prior=submit.innerHTML
    submit.textContent='Wird gespeichert …'
    try {

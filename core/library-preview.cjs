@@ -29,7 +29,7 @@ function renderCover(doc, index, view = 0) {
  const W = 720, H = 480
  const angle = (31 + view * 90) * Math.PI / 180
  const c = Math.cos(angle), s = Math.sin(angle), v = .596, h = Math.sqrt(1 - v * v)
- const colors = doc.setup.tools.map(t => [1,3,5].map(i => parseInt(t.color.slice(i, i + 2), 16)))
+ const colors = (doc.plates[index].materialProfile || doc.setup).tools.map(t => [1,3,5].map(i => parseInt(t.color.slice(i, i + 2), 16)))
  const transformed = new Map()
  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, z0 = -Infinity
  let cached = 0

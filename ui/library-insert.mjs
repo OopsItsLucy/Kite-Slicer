@@ -116,7 +116,7 @@ export async function insertFromLibrary(item,v,plateIndex){
  const e=bed(),meta={...S.meta,H:e.H},s=summary.plates[plateIndex]
  const serial=S.serial,current=S.plate.id
  const replaceSample=!!S.showcase&&!S.dirty
- const palette=sourcePalette(plate,{...summary,slots:s.slots},meta,S.tools)
+ const palette=sourcePalette(plate,{tools:s.tools||summary.tools,slots:s.slots},meta,S.tools)
  const profile=transferable(doc,plate,meta)
  const destination=replaceSample?'new':'active'
  const defaultGap=Math.max(0,Math.min(15,Number(S.config.spacing)||2))

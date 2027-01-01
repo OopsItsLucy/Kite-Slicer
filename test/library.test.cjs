@@ -77,6 +77,47 @@ test('Accepted snapshots keep geometry, transform, paint and process references,
  assert.equal(snap.summary.triangles,36)
  assert.equal(snapshot(snap.bytes,source).hash,snap.hash)
 })
+test('Library copies, thumbnails, palette and shared archives follow local plate materials', t=>{
+ const db=storeAt(t),doc=document(),local=structuredClone(doc.plates[0])
+ local.materialProfile={tools:structuredClone(doc.setup.tools),matrix:[0,70,95,0]}
+ Object.assign(local.materialProfile.tools[0],{material:'Test ASA',color:'#bc2435'})
+ local.materialProfile.tools[0].overrides.temp=249
+ doc.plates.push(local)
+ doc.current=1
+ const info={...source,plateMaterials:[['forged'],['ASA','PETG'],['unrelated']]}
+ const item=save(db,doc,{kind:'project',source:info})
+ const summary=item.versions[0].summary
+ assert.equal(summary.tools[0].type,'PLA')
+ assert.deepEqual(summary.source.plateMaterials,[[],['ASA','PETG']])
+ assert.equal(item.latest.summary.tools[0].color,'#BC2435')
+ assert.ok(matchesEntry(item,'asa #bc2435'))
+ assert.notDeepEqual(renderCover(doc,0),renderCover(doc,1))
+ const file=path.join(db.root,'Test.slicerlib')
+ db.request({op:'export',ids:[item.id]},file)
+ const bytes=fs.readFileSync(file)
+ const [copy]=readCollection(bytes).blobs.values()
+ assert.doesNotMatch(data(copy.bytes)+string(unzipSync(bytes)['library.json']),/LOCAL_|_NOTE|339\.27|forged|unrelated/)
+ const restored=unpackProject(copy.bytes),plate=restored.plates[1]
+ assert.equal(restored.plates[0].materialProfile,undefined)
+ assert.deepEqual(plate.materialProfile.matrix,[0,70,95,0])
+ assert.deepEqual(plate.materialProfile.tools[0].overrides,{temp:249})
+ assert.equal(plate.materialProfile.tools[0].material,'Test ASA')
+ const {sourcePalette}=require('../core/library-insert.mjs')
+ const meta=require('./library-fixtures.cjs').profile()
+ const pal=sourcePalette(plate,copy.summary.plates[1],meta,doc.setup.tools)
+ assert.equal(pal.source[0].type,'ASA')
+ assert.equal(pal.source[0].color,'#BC2435')
+ assert.equal(snapshot(copy.bytes,copy.summary.source).hash,copy.hash)
+ local.materialProfile.tools[0].material='LOCAL_MIX'
+ const personal=snapshot(packProject(doc),{...info,personal:true})
+ assert.doesNotMatch(data(personal.bytes),/LOCAL_/)
+ assert.equal(personal.doc.plates[1].materialProfile.tools[0].material,'ASA')
+ assert.equal(snapshot(personal.bytes,personal.summary.source).hash,personal.hash)
+ doc.current=0
+ const other=save(db,doc,{kind:'project',source:info})
+ assert.ok(matchesEntry(other,'asa #bc2435'))
+ assert.equal(other.latest.summary.tools[0].type,'PLA')
+})
 test('Personal profiles stay anonymous through repeated packing and preserve permitted process values', ()=>{
  const doc=document()
  Object.assign(doc.setup,{id:'LOCAL_MACHINE',process:'LOCAL_PROFILE'})

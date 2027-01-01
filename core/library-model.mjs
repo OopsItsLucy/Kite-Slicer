@@ -38,7 +38,7 @@ export function matchesEntry(item, query = '', tag = '') {
  if (!query.trim()) return true
  const s = item.latest?.summary || {}
  const words = [item.title, item.notes, ...item.tags, kinds[item.kind], item.latest?.label,
-  s.printer, s.process, ...s.tools?.flatMap(t => [t.type, t.material, t.color]) || [], ...s.names || []]
+  s.printer, s.process, ...s.tools?.flatMap(t => [t.type, t.material, t.color]) || [], ...s.materialNames || [], ...s.names || []]
  const haystack = fold(words.join(' '))
  return fold(query).split(/\s+/).every(term => haystack.includes(term))
 }
@@ -50,14 +50,16 @@ const reference = (value, fallback = '') => {
 const allowedSource = (value, max) => Number.isFinite(value) && value > 0 && value <= max ? value : null
 export function sourceInfo(raw = {}) {
  raw ||= {}
- const materials = Array.isArray(raw.materials) ? raw.materials.slice(0, 32).map(v => {
+ const types = values => Array.isArray(values) ? values.slice(0, 32).map(v => {
   const clean = text(v, 32)
   return /^[a-z0-9+ _\/.-]+$/i.test(clean) && !network.test(clean) ? clean : ''
  }) : []
+ const local = Array.isArray(raw.plateMaterials) ? raw.plateMaterials.slice(0, 200).map(types) : []
  return {
   personal: raw.personal === true,
   nozzle: allowedSource(raw.nozzle, 5),
-  materials,
+  materials: types(raw.materials),
+  ...(local.some(t => t.length) ? {plateMaterials: local} : {}),
  }
 }
 
@@ -90,17 +92,20 @@ export function cleanDocument(doc, source, { includeNotes = true } = {}) {
  const original = exchangeSetup(doc.setup)
  const id = reference(original.id)
  const personal = source.personal || !id || id === 'Slicer/Individuelles Profil'
+ const supply = (profile, types = []) => ({
+  matrix: profile.matrix,
+  tools: profile.tools.map((tool, i) => ({
+   color: tool.color.toUpperCase(),
+   material: personal ? types[i] || 'Filament' : reference(tool.material, types[i] || 'Filament'),
+   overrides: tool.overrides,
+  })),
+ })
  const setup = {
   id: personal ? 'Slicer/Individuelles Profil' : id,
   process: personal ? 'Individuelle Einstellungen' : reference(original.process,'Individuelle Einstellungen'),
   intent: original.intent || null,
   settings: fields(original.settings), bed: reference(original.bed),
-  machine: {}, matrix: original.matrix,
-  tools: original.tools.map((tool, i) => ({
-   color: tool.color.toUpperCase(),
-   material: personal ? source.materials[i] || 'Filament' : reference(tool.material, source.materials[i] || 'Filament'),
-   overrides: tool.overrides,
-  })),
+  machine: {}, ...supply(original, source.materials),
  }
  let positive = 0
  const plates = doc.plates.map((p, index) => {
@@ -112,11 +117,13 @@ export function cleanDocument(doc, source, { includeNotes = true } = {}) {
   })
   const events = readToolEvents(p.events).filter(e => e.type !== 'temp' || e.temp >= 150 && e.temp <= 260)
   const process = cleanProfile(p.processProfile, personal)
+  const local = p.materialProfile && supply(exchangeSetup({ ...doc.setup, tools: p.materialProfile.tools, matrix: p.materialProfile.matrix }), source.plateMaterials?.[index])
   const use = towerUse(models, process?.settings || setup.settings, events)
   if (use.slots.some(n => !Number.isInteger(n) || n < 1 || n > setup.tools.length)) throw Error('Die Farbzuordnung einer Platte ist unvollständig.')
   return {
    name: text(p.name, 160) || 'Druckplatte ' + (index + 1), events, models,
    tower: p.tower && Math.max(Math.abs(p.tower.x), Math.abs(p.tower.y)) < 10000 ? { x: p.tower.x, y: p.tower.y } : null,
+   ...(local ? {materialProfile: local} : {}),
    processProfile: process, note: includeNotes ? note(p.note).slice(0, 2400) : '',
    calibration: text(p.calibration, 36),
   }
@@ -166,7 +173,9 @@ export function dimensions(models) {
 export function summarizeDocument(doc, source) {
  const names = new Set()
  let models = 0, parts = 0, triangles = 0
- const plates = doc.plates.map(p => {
+ const summarizeTools = (profile, types = []) => profile.tools.map((t, i) => ({ slot: i + 1, type: types[i] || '', color: t.color, material: t.material }))
+ const materialNames = new Set()
+ const plates = doc.plates.map((p, index) => {
   names.add(p.name)
   const use = towerUse(p.models, p.processProfile?.settings || doc.setup.settings, p.events)
   const count = p.models.filter(m => m.role === 'part').length
@@ -175,18 +184,22 @@ export function summarizeDocument(doc, source) {
    if (names.size < 80) names.add(m.name)
    triangles += m.points.length / 9
   }
+  const tools = p.materialProfile && summarizeTools(p.materialProfile, source.plateMaterials?.[index])
+  if (tools) for (const t of tools) for (const word of [t.type, t.color, t.material]) if (word) materialNames.add(word)
   return {
+   ...(tools ? {tools} : {}),
    name: p.name, parts: count, models: p.models.length, dims: dimensions(p.models), slots: use.slots,
    events: p.events.length, independent: !!p.processProfile,
    process: p.processProfile?.process || doc.setup.process,
   }
  })
  const cover = plates[doc.current]?.parts ? doc.current : plates.findIndex(p => p.parts)
- const tools = doc.setup.tools.map((t, i) => ({ slot: i + 1, type: source.materials[i] || '', color: t.color, material: t.material }))
+ const tools = summarizeTools(doc.setup, source.materials)
  return {
   source, name: doc.name, printer: doc.setup.id.split('/').slice(1).join('/') || doc.setup.id,
   profile: doc.setup.id, process: doc.setup.process, nozzle: source.nozzle,
   models, parts, triangles, plates, tools, cover,
+  ...(materialNames.size ? { materialNames: [...materialNames] } : {}),
   names: [...names].slice(0, 80),
  }
 }

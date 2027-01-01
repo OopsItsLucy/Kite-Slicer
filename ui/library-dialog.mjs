@@ -74,7 +74,7 @@ function inspectorBody(item,v,plate,canSave){
    (p.events?row('Aktionen',count(p.events,'Schichtaktion','Schichtaktionen')):'')+
    row('Profil',printerName(info.printer))+(info.nozzle?row('Düse',fmt(info.nozzle,2)+' mm'):'')+
    (p.process?row('Prozess',shortProcess(p.process)):'')+row('Größe',size(v.bytes))+'</dl>'+
-  '<div class="lib-tools">'+toolList(info,p.slots).map(t=>'<span>'+swatch(t)+h(t.type||shortMat(t.material))+'</span>').join('')+'</div>'+
+  '<div class="lib-tools">'+toolList(p.tools?p:info,p.slots).map(t=>'<span>'+swatch(t)+h(t.type||shortMat(t.material))+'</span>').join('')+'</div>'+
   (item.tags.length?'<div class="lib-tags">'+item.tags.map(t=>'<button type="button" data-lib="tag" data-tag="'+h(t)+'">'+h(t)+'</button>').join('')+'</div>':'')+
   (item.notes?'<p class="lib-notes">'+h(item.notes)+'</p>':'')+
   (item.trashed?notice('Im Papierkorb seit '+date(item.trashed)+'. Weitere Stände und Notizen bleiben bis zum endgültigen Löschen erhalten.','trash-2'):

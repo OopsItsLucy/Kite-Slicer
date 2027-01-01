@@ -91,7 +91,7 @@ function view(db, item, detail = false) {
   return {
    id: v.id, number: v.number, when: v.when, label: v.label, bytes: blob.bytes,
    preview: !!blob.thumbnail,
-   summary: { ...summary, plateCount: plates.length, dims: p?.dims || null, slots: p?.slots || [], ...(full ? { plates } : {}) },
+   summary: { ...summary, ...(!full && p?.tools ? { tools: p.tools } : {}), plateCount: plates.length, dims: p?.dims || null, slots: p?.slots || [], ...(full ? { plates } : {}) },
   }
  }
  const keys = new Set(versions.map(v => v.asset))

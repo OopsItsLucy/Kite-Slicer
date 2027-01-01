@@ -10,9 +10,13 @@ Beispiel mit Gehäuse und Deckel. Wähle auf Platte 1 eine PLA-Spule. Wähle auf
 
 Das Projekt verwendet dieselbe Drucker- und Düsenvariante sowie die gleiche Anzahl von Plätzen für alle Platten. So bleiben die Materialnummern für Bemalungen gültig. Speichere das Projekt als **.slicer**, wenn du auch die lokale Spulenzuordnung behalten möchtest.
 
+Die **Bibliothek** übernimmt beim Speichern einer Auswahl oder einer Platte deren aktuelle Materialien. Bei einem ganzen Projekt bleiben auch abweichende Farben, Materialien und Spülmengen pro Platte erhalten. Die Bibliothek lässt lokale Spulen und Preise weg. Beim Einfügen in ein anderes Projekt kannst du die Plätze neu zuordnen.
+
 ### Material per plate
 
 Select a plate, open the desired filament slot and choose **This plate only** or **All plates**. The second option changes only the selected slot on all plates. Profiles, colours, spool assignment and temperature overrides can differ across plates. The printer, nozzle and slot count are shared. Check the material in the physical printer before each job. Save a **.slicer** project for local spool assignments.
+
+The **Library** saves the active materials for a single part or plate. A whole project keeps the individual plate colours, materials and purge volumes. Local spools and prices stay private. Check the slot mapping when inserting parts into another project.
 
 ## Speichern und weitergeben
 

@@ -47,6 +47,10 @@ function snapshot(bytes, input, options = {}) {
  const doc = cleanDocument(unpackProject(zip(files)), source, options)
  source.personal = doc.setup.id === 'Slicer/Individuelles Profil'
  source.materials = source.materials.slice(0,doc.setup.tools.length)
+ if (source.plateMaterials) {
+  source.plateMaterials = doc.plates.map((p, i) => p.materialProfile ? (source.plateMaterials[i] || []).slice(0, p.materialProfile.tools.length) : [])
+  if (!source.plateMaterials.some(t => t.length)) delete source.plateMaterials
+ }
  const data = canonical(doc, source), hash = digest(data)
  // Recognize an explicitly exported copy even when plate notes were left
  // out for privacy. This comparison does not expose a note or its digest.
