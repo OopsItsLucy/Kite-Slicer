@@ -1,11 +1,12 @@
 import {$,$$,S,api,ic,ib,btn,act,tag,field,hint,modal,h,fmt,run,call,use,saveSoon,toast,empty} from './base.mjs'
+import {systemTest} from './checkup.mjs'
 import {navigate} from './shell.mjs'
 import {displayPrinter} from './sidebar.mjs'
 import {options} from '../core/options.mjs'
 
 const topics=[
  {id:'start',icon:'compass',title:'Erster Druck',lead:'Vom Modell zur geprüften Druckdatei',items:[
-  ['Profil prüfen','Wähle links den Drucker, die montierte Düse und die tatsächlich verwendete Platte. Beim Wechsel der Düsengröße ändern sich auch die passenden Prozesse. Prüfe bei einem eigenen Drucker zusätzlich Bauraum und Firmware.','Drucker auswählen','printers'],
+  ['Profil prüfen','Wähle in der Seitenleiste den Drucker, die montierte Düse und die tatsächlich verwendete Platte. Beim Wechsel der Düsengröße ändern sich auch die passenden Prozesse. Prüfe bei einem eigenen Drucker zusätzlich Bauraum und Firmware.','Drucker auswählen','printers'],
   ['Arbeitsplätze','Mit Strg+Umschalt+J oder über das Kite-Menü legst du eigene Ansichten mit Werkzeugen, Schnellzugriffen und Farben an. Ein Zeitplan schaltet auf Wunsch in den Nachtmodus. Geteilte Ansichten enthalten keine Drucker oder Modelle.','Arbeitsplätze','workspaces'],
   ['Werkzeugkasten','Öffne über das Kachelsymbol oder Strg+J die Werkzeuge. Die drei Proben unter „Für dich“ lassen dein Modell unverändert. Mit dem Stern merkst du dir Werkzeuge. Unter „Favoriten“ legst du die Reihenfolge fest. Eigene Tastenkürzel kannst du über die kleine Tastatur am Werkzeug vergeben.','Werkzeugkasten','toolbox'],
   ['Modell auflegen','Öffne eine Datei oder ziehe sie in das Fenster. Das Startbeispiel wird beim ersten Import ersetzt. Der Linksklick wählt ein Teil. Drehe mit der linken Maustaste auf freier Fläche, verschiebe die Ansicht mit der rechten und zoome mit dem Rad.','Modell öffnen','open'],
@@ -124,7 +125,7 @@ const topics=[
 ]
 function help(topic=''){
  let first=topic||({preview:'paths',workshop:'overhang',devices:'devices',filaments:'stock',history:'stock'})[S.view]||'start'
- let d=modal({title:'Kurzanleitung',subtitle:'Du kannst jeden Schritt direkt in der App ausprobieren.',icon:'book-open',cls:'guide',width:906,body:'<div class="guide-layout"><nav class="guide-nav"></nav><div class="guide-body"></div></div>',foot:btn('guideJump','Einführung','compass','ghost','welcome')+btn('guideJump','Tastenkürzel','keyboard','ghost','keyHelp')+'<span class="grow"></span>'+btn('guideJump','Suche öffnen','search','','search')+btn('dismiss','Fertig','','primary')})
+ let d=modal({title:'Kurzanleitung',subtitle:'Du kannst jeden Schritt direkt in der App ausprobieren.',icon:'book-open',cls:'guide',width:906,body:'<div class="guide-layout"><nav class="guide-nav"></nav><div class="guide-body"></div></div>',foot:btn('guideJump','Rundgänge','compass','soft','tours')+btn('guideJump','Einführung','compass','ghost','welcome')+btn('guideJump','Tastenkürzel','keyboard','ghost','keyHelp')+'<span class="grow"></span>'+btn('guideJump','Suche öffnen','search','','search')+btn('dismiss','Fertig','','primary')})
  function render(key){
   const current=topics.find(t=>t.id===key)||topics[0]
   $('.guide-nav',d).innerHTML=topics.map(t=>'<button type="button" class="'+(current===t?'active':'')+'" data-topic="'+t.id+'">'+ic(t.icon,17)+h(t.title)+'</button>').join('')
@@ -143,7 +144,7 @@ function about(){
  '<p class="copy">¹ Für '+h(displayPrinter())+'. Die Zahl berücksichtigt auch inaktive Optionen. Ein Profil kann eine Düsengröße oder Ausstattungsvariante bezeichnen. Die Unterstützung im lokalen Netz und der physische Druck sind gesondert zu prüfen.</p>'+
  '<hr><h3>Open Source</h3><p class="copy">Die Anwendung und ihre eigenen Komponenten stehen unter der GNU Affero General Public License, Version 3. Die eingebetteten Rechenmodule, Profile, Schriftarten und Bibliotheken behalten ihre jeweiligen Lizenzen.</p>'+
  '<div class="row">'+btn('legal','Lizenz lesen','file-text','','license')+btn('legal','Komponenten und Hinweise','package','','credits')+'</div>',
- foot:btn('guideJump','Anleitung','book-open','ghost','help')+'<span class="grow"></span>'+btn('dismiss','Schließen','','primary')})
+ foot:btn('guideJump','Anleitung','book-open','ghost','help')+btn('guideJump','Systemtest','scan-line','soft','systemTest')+'<span class="grow"></span>'+btn('dismiss','Schließen','','primary')})
 }
 async function legal(v){
  const res=await fetch(v==='license'?'/license.md':'/assets/credits.md')
@@ -154,7 +155,7 @@ async function legal(v){
 async function guideJump(value,b){
  const [id,v]=value.split('|')
  b.closest('dialog').close()
- if(['keyHelp','search','welcome','workspaces','toolbox','about','backup','help','costDialog','deviceShelf','stocktake'].includes(id))return call(id)
+ if(['keyHelp','search','welcome','tours','workspaces','toolbox','about','backup','help','costDialog','deviceShelf','stocktake','systemTest'].includes(id))return call(id)
  return call('performCommand',{id,value:v,section:id==='trial'||id==='navigate'?'Allgemein':'Vorbereiten'})
 }
-export function registerGuide(){use({help,about,guideJump,legal})}
+export function registerGuide(){use({help,about,guideJump,legal,systemTest})}

@@ -99,9 +99,12 @@ def check_mac(file, private):
             require(target in canon or target + "/" in canon or any(p.startswith(target + "/") for p in canon),
                     "Broken symlink " + name)
         files_verified = 0
-        for location in (root, base+"runtime/cp/CrealityPrint.app/Contents/", base+"runtime/orca/OrcaSlicer.app/Contents/"):
+        for location, entrypoint in ((root, "Kite Slicer"),
+                                     (base+"runtime/cp/CrealityPrint.app/Contents/", "CrealityPrint"),
+                                     (base+"runtime/orca/OrcaSlicer.app/Contents/", "OrcaSlicer")):
             info = plistlib.loads(z.read(location + "Info.plist"))
-            executable = location + "MacOS/" + info["CFBundleExecutable"]
+            require(info["CFBundleExecutable"] == entrypoint, "Unexpected executable in " + location)
+            executable = location + "MacOS/" + entrypoint
             require((z.getinfo(executable).external_attr >> 16) & 0o111, "Missing execute bit " + executable)
             with z.open(executable) as binary:
                 require(cpu in apple_cpus(binary.read(1024)), "Architecture mismatch " + executable)
@@ -109,6 +112,11 @@ def check_mac(file, private):
                 require(info["CFBundleIdentifier"] == "org.kiteslicer.desktop", "Incorrect bundle identifier")
                 require(info["CFBundleName"] == "Kite Slicer" and info["CFBundleExecutable"] == "Kite Slicer",
                         "Unbranded application")
+                version = data["version"].split("-")[0]
+                require(info["CFBundleShortVersionString"] == version == info["CFBundleVersion"], "Version mismatch")
+                require(info["CFBundleIconFile"] == "Kite Slicer.icns" and
+                        z.read(root + "Resources/Kite Slicer.icns")[:4] == b"icns", "Missing application icon")
+                require(root + "Resources/default_app.asar" not in canon, "Electron demo included")
                 continue
             resources = plistlib.loads(z.read(location + "_CodeSignature/CodeResources"))["files2"]
             for path, hashes in resources.items():

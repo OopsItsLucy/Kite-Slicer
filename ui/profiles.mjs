@@ -128,7 +128,7 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
      const title=e.custom?.name||(e.personal?displayPrinter(e):e.series)
      const detail=e.custom?.setup.machine?.size
      cell.innerHTML='<div class="line"><small class="clip">'+h(brand(e.v))+'</small><div class="row gap4">'+(e.system?tag(e.system):'')+'<button type="button" class="ib tiny" data-info aria-label="Profil und Probeschnitt" data-tip="Profil und Probeschnitt">'+ic('info',15)+'</button><button type="button" class="ib tiny '+(fav.includes(favorite(e))?'active':'')+'" data-favorite aria-label="Favorit">'+ic('star',15)+'</button></div></div>'+
-     '<button type="button" data-pick '+(e.block?'disabled':'')+'>'+printerImage(e,'large')+'<b>'+h(title)+'</b><small>'+h(detail?[detail.width,detail.depth,detail.height].join(' × ')+' mm':boxText(e))+'</small></button>'+
+     '<button type="button" data-pick '+(e.block?'disabled':'')+'>'+printerImage(e,'large',rows.length<14||isActive(e)||rows.indexOf(group)<6)+'<b>'+h(title)+'</b><small>'+h(detail?[detail.width,detail.depth,detail.height].join(' × ')+' mm':boxText(e))+'</small></button>'+
      '<div class="picker-row"><select aria-label="Düsendurchmesser">'+group.map((x,i)=>opt(i,x.nozzles.length>1&&new Set(x.nozzles).size>1?x.nozzles.join(' + ')+' mm':fmt(x.nozzle,2)+' mm',group.indexOf(current))).join('')+'</select>'+(e.block?'<span class="tag warn" data-tip="'+h(e.block)+'">Gesperrt</span>':btn('','Auswählen','check','small '+(isActive(e)?'soft':'')))+'</div>'
      $('select',cell).onchange=e=>{current=group[+e.target.value];fill()}
      $('[data-favorite]',cell).onclick=()=>{const i=fav.indexOf(favorite(e));if(i===-1)fav.push(favorite(e));else fav.splice(i,1);saveSoon();fill()}
@@ -175,18 +175,22 @@ function modeChoices(value){
  return '<div class="mode-choice">'+Object.entries(modeLabels).map(([id,label],i)=>'<button type="button" class="mode-card '+(value===id?'chosen':'')+'" data-mode-id="'+id+'">'+ic(['sparkles','sliders-horizontal','settings-2'][i],19)+'<div class="grow"><b>'+label+'</b><p>'+modeInfo[id]+'</p></div>'+ic(value===id?'circle-check':'circle',16)+'</button>').join('')+'</div>'
 }
 export function welcome(){
+ let tour=false
  const first=!S.config.introduced
  const e=bed()
  let data={id:e.id,preset:S.profiles.machines?.find(x=>x.id===S.setup.preset),theme:S.config.theme,mode:S.mode}
  const body='<div class="start-grid"><div><p class="eyebrow">01 · Dein Drucker</p><div id="intro-device"></div><p class="eyebrow">02 · Bedienung</p><div id="intro-modes">'+modeChoices(data.mode)+'</div></div>'+
  '<div><p class="eyebrow">03 · Darstellung</p><div id="intro-themes">'+themeChoices(data.theme)+'</div><div class="intro-help"><h3>Dein erster Druck</h3>'+
  [['folder-open','Modell öffnen','Ziehe eine Datei auf die Druckplatte oder probiere den Spiralbecher aus.'],['layers-3','Platte slicen','Wähle das passende Filament und ein Profil. Die Vorschau zeigt jede Schicht.'],['file-check-2','Druckdatei prüfen','Kontrolliere Düse, erste Schicht und Farbplätze. Speichere oder übertrage die Datei.']].map(([icon,title,text])=>'<div class="row">'+ic(icon,18)+'<div><b>'+title+'</b><p>'+text+'</p></div></div>').join('')+'</div></div></div>'
- const d=modal({title:'Willkommen bei Kite Slicer',subtitle:'Richte deinen Arbeitsplatz ein. Alles lässt sich später ändern.',width:825,cls:'welcome',body,closable:!first,foot:'<span class="row muted small grow">'+ic('hard-drive',15)+'Lokal gespeichert · Kein Konto nötig</span>'+submitBtn(first?'Loslegen':'Übernehmen','arrow-right','primary icon-r'),submit:async()=>{
+ const d=modal({title:'Willkommen bei Kite Slicer',subtitle:'Richte deinen Arbeitsplatz ein. Alles lässt sich später ändern.',width:825,cls:'welcome',body,closable:!first,foot:'<span class="row muted small grow">'+ic('hard-drive',15)+'Lokal gespeichert · Kein Konto nötig</span>'+'<button type="button" class="btn" id="start-lessons">'+ic('compass',16)+'Mit Rundgang</button>'+submitBtn(first?'Loslegen':'Übernehmen','arrow-right','primary icon-r'),submit:async()=>{
   if(await activatePrinter(data.id,data.preset,first)===false)return false
   Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode});S.mode=data.mode
   theme();repaint('all');await saveSoon(true)
-  if(first)requestAnimationFrame(()=>run('afterWelcome'))
+  if(first)requestAnimationFrame(()=>run('afterWelcome',tour))
+  else if(tour)requestAnimationFrame(()=>run('startTour','first',true))
  }})
+ $('#start-lessons',d).onclick=()=>{tour=true;$('form',d).requestSubmit()}
+ $('[type=submit]',d).addEventListener('click',()=>{tour=false})
  function printer(){
   const e=S.boot.catalog.find(x=>x.id===data.id)
   $('#intro-device',d).innerHTML='<button type="button" class="printer-select">'+printerImage(e)+'<span class="grow"><b class="clip">'+h(data.preset?.name||displayPrinter(e))+'</b><small>'+(data.preset?.setup.machine?.size?fmt(e.nozzle,2)+' mm Düse · '+['width','depth','height'].map(k=>fmt(data.preset.setup.machine.size[k])).join(' × ')+' mm':machineDesc(e))+'</small></span>'+ic('chevrons-up-down',16)+'</button>'

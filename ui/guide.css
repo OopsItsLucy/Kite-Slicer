@@ -19,6 +19,19 @@
 .key-guide h3{margin:0 0 8px;font-size:1.04em;color:var(--accent)}
 .key-guide .line{font-size:.95em;min-height:31px}
 .guide .dialog-body{padding:0;min-height:0;overflow:hidden}
+.check-list{display:grid;gap:8px;margin:17px 0}
+.check-result{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--base);color:var(--muted)}
+.check-result>svg{flex-shrink:0}
+.check-result b{display:block;color:var(--text);font-weight:620}
+.check-result p{margin:4px 0 0;color:var(--muted);font-size:.92em;line-height:1.55}
+.check-result.good>svg{color:var(--accent)}
+.check-result.warn>svg{color:var(--warn,#e1985e)}
+.check-result.live>svg{color:var(--accent);animation:checkSpin 1s linear infinite}
+@keyframes checkSpin{to{transform:rotate(360deg)}}
+.checkup details{margin:16px 0}
+.checkup summary{cursor:pointer;color:var(--accent);font-weight:600}
+.checkup textarea{width:100%;margin-top:5px;font:11px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;min-height:84px}
+@media (prefers-reduced-motion:reduce){.check-result.live>svg{animation:none}}
 .guide-layout{display:grid;grid-template-columns:226px minmax(0,1fr);height:clamp(240px,calc(100vh - 230px),580px)}
 .guide-nav{overflow:auto;padding:17px 12px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--base),transparent 66%)}
 .guide-nav button{display:flex;width:100%;text-align:left;align-items:center;gap:11px;padding:12px 11px;font-size:.965em;font-weight:510;color:var(--muted);border-radius:9px}

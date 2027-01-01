@@ -89,9 +89,10 @@ async function recover(){
  }else if(action==='discard'){await clearSave();S.boot.recovery=null;S.deferredRecovery=false}
  else S.deferredRecovery=true
 }
-async function afterWelcome(){
+async function afterWelcome(tour=false){
  await recover()
  if(S.boot.opening?.files?.length)await incoming(S.boot.opening)
+ if(tour===true)await call('startTour','first',true)
 }
 function exportSettings(){
  const p={format:'Slicer preset',version:2,printer:S.meta.machine,id:S.meta.id,process:activeProcess().process,settings:activeProcess().settings}

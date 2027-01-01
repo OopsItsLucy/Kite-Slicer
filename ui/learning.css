@@ -1,0 +1,158 @@
+.lesson-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.lesson-choices article {
+  background: color-mix(in srgb, var(--course) 3%, var(--base));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lesson-choices article:hover {
+  border-color: color-mix(in srgb, var(--course) 60%, var(--line));
+}
+.lesson-choices article h3,
+.lesson-copy h3 {
+  line-height: 1.26;
+  letter-spacing: -0.032em;
+  font-size: 1.25em;
+  font-weight: 650;
+}
+.lesson-choices article p,
+.lesson-copy p {
+  font-size: 0.985em;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.lesson-choices article p {
+  flex: 1;
+}
+.lesson-choices article small {
+  color: var(--course);
+  font-size: 0.87em;
+}
+.lesson-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  color: var(--course);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--course) 12%, transparent);
+}
+.lesson-tip {
+  position: fixed;
+  z-index: 31;
+  width: min(338px, calc(100vw - 32px));
+  background: var(--panel);
+  box-shadow: var(--high);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+  contain: layout;
+}
+.lesson-ring {
+  position: fixed;
+  z-index: 30;
+  border: 2px solid var(--course);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--course) 14%, transparent);
+  pointer-events: none;
+  border-radius: 11px;
+}
+.lesson-head {
+  display: flex;
+  align-items: center;
+  padding: 8px 9px;
+  gap: 4px;
+}
+.lesson-head b {
+  font-size: 0.92em;
+  letter-spacing: -0.013em;
+  flex: 1;
+}
+.lesson-tip .lesson-head .ib:first-child {
+  color: var(--course);
+}
+.lesson-head small {
+  font-size: 0.85em;
+  color: var(--muted);
+  margin: 0 3px;
+}
+.lesson-meter {
+  display: flex;
+  gap: 4px;
+}
+.lesson-tip .lesson-meter {
+  padding: 0 15px;
+}
+.lesson-meter i {
+  height: 3px;
+  flex: 1;
+  background: var(--stroke);
+  border-radius: 2px;
+}
+.lesson-meter .here {
+  background: var(--course);
+}
+.lesson-meter .complete {
+  background: color-mix(in srgb, var(--course) 64%, var(--stroke));
+}
+.lesson-copy {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lesson-copy strong {
+  font-size: 0.91em;
+  font-weight: 550;
+  word-break: break-word;
+  line-height: 1.43;
+  color: var(--course);
+  background: color-mix(in srgb, var(--course) 9%, transparent);
+  padding: 9px 10px;
+  border-radius: var(--r);
+}
+.lesson-copy .btn {
+  font-size: 0.9em;
+}
+.lesson-bottom {
+  padding: 10px 11px;
+  border-top: 1px solid var(--line);
+}
+.lesson-bottom small {
+  color: var(--muted);
+}
+.lesson-list .dialog-foot small {
+  color: var(--muted);
+}
+@media (max-height: 715px) {
+  .lesson-choices {
+    gap: 9px;
+  }
+  .lesson-choices article {
+    padding: 13px;
+    gap: 8px;
+  }
+  .lesson-choices article h3,
+  .lesson-copy h3 {
+    font-size: 1.15em;
+  }
+  .lesson-copy {
+    padding: 12px;
+    gap: 8px;
+  }
+  .lesson-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .lesson-list.modal .dialog-head,
+  .lesson-list.modal .dialog-foot {
+    padding-block: 11px;
+  }
+}

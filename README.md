@@ -60,7 +60,7 @@ Kite Slicer is an open-source desktop application for FFF and FDM printing. This
 
 The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
-The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The tool and baseline tests were run for 0.14. The extended Anycubic figures are from the preceding 0.13 run.
+The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 recheck reproduced the complete baseline, tool and Anycubic results. An additional 145 feature cases passed on Windows.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 
@@ -73,6 +73,8 @@ node --test "test/*.test.cjs"
 node tools/assemble.cjs --platform win-x64
 python tools/verify_build.py dist/Kite-Slicer-win-x64
 ```
+
+The optional offline Windows installer uses CPython 3.11 or 3.12 on Windows. See the [package and validation guide](docs/PAKETE.md).
 
 On macOS use the native disk image tools and select the target processor. On other build hosts add `--sevenzip` and the path to a suitable 7-Zip executable for macOS packages. On macOS installations with only `python3` use that command in place of `python`.
 

@@ -62,6 +62,8 @@ function newCommand(id,title,icon,section='Vorbereiten',value,keywords=''){
 }
 const destinations=[['prepare','Vorbereiten','box'],['preview','Vorschau','layers-3'],['devices','Drucker und Kamera','printer'],['filaments','Filament und Spulen','spool'],['history','Druckverlauf und Statistik','chart-no-axes-combined'],['workshop','Werkstatt und Kalibrierung','wrench']]
 const extra=[
+ newCommand('systemTest','Systemtest','scan-line','Allgemein',undefined,'Programm Diagnose Rechenmodule Probeschnitt Installation testen prüfen'),
+ newCommand('tours','Geführte Rundgänge','compass','Allgemein',undefined,'Tour anfangen Einführung erster Druck lernen Einstieg Tutorials'),
  newCommand('addStation','Drucker ohne Netzwerk einrichten','usb','Seiten',undefined,'Neuer Drucker hinzufügen USB Stick Speicherkarte Anycubic Kobra Datenträger'),
  newCommand('addNetwork','Netzwerkdrucker hinzufügen','wifi','Seiten',undefined,'Verbindung IP Adresse Drucker Kamera Moonraker OctoPrint Creality PrusaLink LAN Elegoo Centauri Carbon CANVAS Duet RepRapFirmware DSF SBC'),
  newCommand('offline','Offline-Aufträge','usb','Seiten',undefined,'Datenträger Speicherkarte USB Stick kopieren Drucke Druckverlauf Verbrauch Beleg'),

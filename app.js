@@ -31,6 +31,7 @@ import {registerDiagnosis} from './ui/diagnosis.mjs'
 import {registerWorkspaces} from './ui/workspaces.mjs'
 import {registerToolbox} from './ui/toolbox.mjs'
 import {registerCommands} from './ui/commands.mjs'
+import {registerLearning} from './ui/learning.mjs'
 import {registerGuide} from './ui/guide.mjs'
 import {registerStudy} from './ui/study.mjs'
 import {registerProduction} from './ui/production.mjs'
@@ -39,7 +40,7 @@ import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
  registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
- registerCommands();registerToolbox();registerWorkspaces();registerGuide();registerStudy();registerPalette();registerProduction()
+ registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data
  S.devices=data.devices

@@ -87,6 +87,8 @@ const sections=[
  ['snapshot','Bildschirmfoto','Die aktuelle Ansicht als Bild sichern.','screenshot png']
  ]],
  ['quality','Qualität & Kalibrierung','scan-search','accent',[
+ ['systemTest','Systemtest','Beide Rechenmodule mit einem Testkörper prüfen.','diagnose installation test prüfen software'],
+ ['tours','Geführte Rundgänge','Schritt für Schritt durch Kite.','Einführung erster Druck Einstieg Tutorials'],
  ['diagnosis','Druckhilfe','Fehler eingrenzen und Maßnahmen finden.','hilfe problem strings qualität druckfehler'],
  ['materialLab','Materiallabor','Fluss und Farbwechsel kalibrieren.','kalibrierung spülen'],
  ['compare','Druckprofile vergleichen','Zeit, Verbrauch und Schichten abwägen.','geschwindigkeit'],

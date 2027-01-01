@@ -2,6 +2,21 @@
 
 Die [Arbeitsplätze](ARBEITSPLAETZE.md) lassen sich speichern und teilen. Mit **Strg+J** gelangst du zu den Werkzeugen. Drei Beispiele zeigen direkt, wie sich Überhänge, Haftung und Brücken auswirken. Für eine eigene Spulensammlung öffne das [Materialbuch](MATERIALBUCH.md). Auf dem Mac verwende die Befehlstaste anstelle von Strg.
 
+## Direkt in der App mitmachen
+
+Wähle beim ersten Start **Mit Rundgang**. Später öffnest du mit **F1** die Kurzanleitung und dort **Rundgänge**. Die Hinweise zeigen auf die echten Bedienelemente. Du kannst sie einklappen oder mit **Esc** pausieren. Die App merkt sich deinen Fortschritt auf diesem Gerät. Die Übungen starten keinen Druck.
+
+* **Vom Modell zur Datei** führt durch Material, Profil und die erste Schicht. Ohne eigene Datei lässt sich ein Zahnrad einfügen. Beim Druck über USB kannst du nach der Prüfung die passende Datei vorbereiten.
+* **Überhänge ohne Rätsel** zeigt, was eine andere Ausrichtung, eine selbsttragende Öffnung oder eine gezielte Stütze bewirken kann.
+* **Mehrfarbig vorbereiten** erklärt passend zum gewählten Gerät die Zuordnung von Materialien, Plätzen und Spülmenge.
+* **Vom Lager zum Drucktagebuch** verbindet das Anlegen einer Spule mit Bedarfsplanung, Verbrauch und Verlauf.
+
+Eine hinzugefügte Form oder eine bewusst bestätigte Änderung gehört zu deinem aktuellen Projekt. Für die Beispielübungen bietet sich ein neues Projekt an.
+
+## Beide Rechenmodule prüfen
+
+Unter **Über Kite Slicer → Systemtest** oder über **Strg+K → Systemtest** kannst du kleine Probekörper mit den mitgelieferten Vorlagen für den Creality K1 und Anycubic Kobra 2 Pro berechnen. Jedes Ergebnis zeigt Schichtzahl, Materialverbrauch und die maximale Abweichung der XY-Mitte. Der Test lässt dein Projekt unverändert und sendet nichts an ein Gerät. Der optionale Textbericht enthält die Programmversion, den Systemtyp und die beiden Testergebnisse. Markiere ihn zum Kopieren, wenn du Hilfe bei einem Problem brauchst. Ein positives Ergebnis prüft die Software. Kalibrierung, Mechanik und Firmware bleiben separat zu prüfen.
+
 ## 1. Arbeitsplatz einrichten
 
 Wähle beim ersten Start Hersteller, Modell und **die eingebaute Düse**. Ein Stern markiert häufig verwendete Profile. Im Druckerbild öffnet sich die Auswahl erneut. Mit dem Regler-Symbol daneben kannst du eine eigene Variante speichern. Vergleiche Z-Versatz, Arbeitsbereich und Startsequenz mit dem Gerät. Übernimm einen Z-Versatz nur einmal im Zusammenspiel mit der Firmware.

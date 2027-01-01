@@ -59,6 +59,7 @@ export function footer(){
  if(wasFocused)$$('button',target).find(x=>x.dataset.a===active.dataset.a)?.focus({preventScroll:true})
 }
 export function plates(){
+ call('tourRefresh')
  const is=S.view==='preview'
  const external=S.preview?.external&&is
  const tabs=S.plates.map((p,i)=>{

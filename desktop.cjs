@@ -45,7 +45,10 @@ protocol.registerSchemesAsPrivileged([{scheme,privileges:{standard:true,secure:t
 const post=(channel,data)=>{if(main&&!main.isDestroyed())main.webContents.send('desktop:'+channel,data)}
 const expose=(name,fn)=>ipcMain.handle('desktop:'+name,async(evt,arg)=>{
  if(evt.sender!==main?.webContents||evt.senderFrame!==evt.sender.mainFrame||!evt.senderFrame.url.startsWith(origin+'/'))throw Error('Keine lokale App-Anfrage.')
- return fn(arg)
+ try{return await fn(arg)}catch(error){
+  if(['slice','estimate','study'].includes(name)&&/^Abgebrochen\.?$/i.test(error?.message||''))return {kiteUserCancelled:true}
+  throw error
+ }
 })
 function workerClient(){
  const worker=new Worker(path.join(base,'core','engine-worker.cjs'))
@@ -231,7 +234,7 @@ function registerIPC(){
   bootData=await bootstrap
   const opening=pendingFiles.length?await loadFiles(pendingFiles.splice(0)):null
   rendererReady=true
-  return {...bootData,version:app.getVersion(),workspace:store.read(),recent:sendRecent(),devices:hub.list(),opening,recovery:store.recoveryInfo(),dark:nativeTheme.shouldUseDarkColors}
+  return {...bootData,version:app.getVersion(),host:{os:process.platform,arch:process.arch},workspace:store.read(),recent:sendRecent(),devices:hub.list(),opening,recovery:store.recoveryInfo(),dark:nativeTheme.shouldUseDarkColors}
  })
  expose('meta',id=>engine.call('meta',id))
  expose('slice',async job=>{

@@ -11,9 +11,9 @@ export function displayPrinter(e=S.meta){
  if(e.personal)return e.machine.replace(/\s+0\.\d+.*$/i,'').replace(/\s*\(.*?\)$/,'')
  return e.model.replace('Bambu Lab Bambu Lab ','Bambu Lab ')
 }
-export function printerImage(e,cls=''){
+export function printerImage(e,cls='',eager=cls!=='large'){
  const index=e.cover||S.boot.catalog.find(x=>x.id===e.id)?.cover
- return '<span class="printer-pic '+cls+'">'+(index?'<img loading="lazy" decoding="async" src="/covers/'+index+'.png" alt="">':printerArt(e)||ic('printer',28))+'</span>'
+ return '<span class="printer-pic '+cls+'">'+(index?'<img loading="'+(eager?'eager':'lazy')+'" decoding="async" src="/covers/'+index+'.png" alt="">':printerArt(e)||ic('printer',28))+'</span>'
 }
 function headPrinter(){
  const e=bed(),d=linkedDevice(),custom=S.profiles.machines?.find(x=>x.id===S.setup.preset)
