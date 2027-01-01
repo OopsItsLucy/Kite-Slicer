@@ -1,6 +1,12 @@
 .palette .dialog-head{display:none}
 .palette .dialog-body{padding:0;display:flex;flex-direction:column;overflow:hidden}
 .palette{margin:min(15vh,140px) auto auto}
+.command-lang{display:flex;gap:3px;padding:3px;border-radius:8px;background:var(--ctrl);flex:none}
+.command-lang button{padding:5px 8px;color:var(--muted);background:none;cursor:pointer;font-size:12px;font-weight:650;border:0;border-radius:6px}
+.command-lang button:hover{color:var(--text)}
+.command-lang button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.palette:lang(en) .palette-result>span.clip{max-width:37%;min-width:0}
+.palette .palette-find input{min-width:0}
 .palette-find{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line);color:var(--accent)}
 .palette .palette-find input{flex:1;background:none;border:0;outline:0;box-shadow:none;padding:0;font-size:1.15em;color:var(--text)}
 .palette-list{padding:7px;overflow:auto;max-height:min(53vh,535px);scroll-padding:33px 0}

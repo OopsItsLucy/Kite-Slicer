@@ -55,6 +55,8 @@ async function study(id){
   const motion=await run(models)
   const proof=proveEars(reference,motion,layout,design)
   assert.equal(proof.checks.length,points.length)
+  assert.deepEqual(proof.checks.map(c=>[c.id,c.kind,c.expected]),
+    design.items.map(({point,area})=>[point.id,point.kind,area]))
   assert.ok(proof.checks.every(c=>c.contact>.55&&c.area>8&&c.paths>0&&c.detached<.25&&c.second<.25))
   assert.ok(motion.summary.footprint>reference.summary.footprint)
   assert.ok(motion.summary.grams>=reference.summary.grams)
@@ -93,6 +95,17 @@ async function study(id){
  assert.deepEqual(reopened.warnings,[])
  const models=reopened.parts.filter(m=>m.plate===1)
  assert.equal(models.filter(m=>m.ears).length,3)
+ // A print-path comparison by itself would miss a misplaced or lost part.
+ assert.equal(models.length,combo.models.length)
+ for(const original of combo.models){
+  const copy=models.find(m=>m.name===original.name)
+  assert.ok(copy,'Missing part after export: '+original.name)
+  assert.equal(copy.slot,original.slot)
+  assert.equal(copy.points.length,original.points.length)
+  let deviation=0
+  for(let i=0;i<original.points.length;i++)deviation=Math.max(deviation,Math.abs(original.points[i]-copy.points[i]))
+  assert.ok(deviation<.00003,original.name+' vertex drift '+deviation)
+ }
  const split=separateEars(models)
  assert.equal(split.source.length,2)
  assert.equal(split.stale,0)
@@ -100,7 +113,14 @@ async function study(id){
  assert.equal(restored.points.length,points.length);assert.equal(restored.stale,0)
  const rerun=await run(models,reopened.sheets[1].processProfile.settings)
  const checked=proveEars(reference,rerun,layout,combo.design)
- assert.ok(Math.abs(checked.area-combo.proof.area)<3)
+ for(const row of checked.checks){
+  const first=combo.proof.checks.find(c=>c.id===row.id)
+  assert.equal(row.kind,first.kind)
+  assert.equal(row.expected,first.expected)
+  assert.ok(Math.abs(row.area-first.area)<3,JSON.stringify({id,first,row}))
+ }
+ assert.ok(Math.abs(checked.area-combo.proof.area)<3,JSON.stringify({id,before:combo.proof,after:checked}))
+ assert.ok(checked.checks.every(c=>c.contact>.55&&c.area>8&&c.paths>0&&c.detached<.25&&c.second<.25))
  assert.ok(Math.abs(rerun.summary.grams-combo.motion.summary.grams)<.03)
  row('3MF-Rundreise',rerun,checked)
  console.log(JSON.stringify({profile:id,settings:preferences,outerReach,autoReach,rows}))

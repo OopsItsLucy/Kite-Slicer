@@ -21,6 +21,27 @@ Kite wertet die positiven Vorschübe nach Ausgleich der Rückzüge je Schicht un
 
 Der reale Verbrauch hängt auch von Startsequenzen, versteckten Maschinenmakros, Spülvorgängen, der Filamentstärke und der tatsächlichen Restmenge ab. Zeiten sind Näherungen. Prüfe Restgewicht, Reserve und Firmware vor dem Druck. Der Dialog sendet keine Befehle und löst keine Lagerbuchung aus.
 
+## Restrollen kombinieren
+
+Sobald die Vorschau für genau ein Filament vorliegt, wähle **Restrollen kombinieren** im Dialog **Reicht die Spule?**. Du kannst die Funktion in der Vorschau auch über **Strg+K** suchen. Ein Wechsel erfolgt von Hand, jeweils zwischen zwei Schichten. Prüfe vorab, ob sich das Filament bei einer Pause an deinem Gerät wechseln lässt.
+
+1. Wähle eine Rolle aus dem Bestand oder gib eine eigene Testmenge ein. Bis zu acht Rollen sind möglich. Die kleine Farbfläche ändert bei eigenen Rollen die Vorschaufarbe.
+2. Gleiche Kunststoff, Durchmesser, Dichte und die Eignung für das gewählte Druckprofil ab. Aus dem Bestand erscheinen nur passende Rollen mit Restmenge. Archivierte und anderweitig zugeordnete Rollen entfallen. Materialzusätze, Drucktemperatur und Haftung musst du selbst beurteilen.
+3. Lege eine Reserve in Prozent und bei Bedarf **Extra je Wechsel in g** fest. Dieser Zuschlag gilt für jede weitere Rolle, etwa für Material beim Einfädeln. Der tatsächliche Aufwand hängt vom Gerät ab.
+4. **Möglichst wenige Wechsel** prüft unterschiedliche Reihenfolgen. Kite versucht zuerst, möglichst viele ganze Schichten zu drucken. Bei gleicher Reichweite gewinnt die Lösung mit weniger Wechseln, danach die mit der kleinsten Summe geladener Restmengen. Über die Pfeile legst du die Reihenfolge selbst fest. **Mit der obersten Rolle beginnen** bindet die erste Rolle.
+5. Die 3D-Ansicht färbt die Bahnen nach dem Plan. Ziehe den Regler oder klicke einen Abschnitt an. Grau markiert ungedeckte Schichten. Falls eine Schicht für alle verbleibenden Rollen zu viel Material benötigt, zeigt Kite, wie viel eine zusätzliche Rolle für den offenen Teil enthalten müsste.
+6. Über **CSV** speicherst du den Plan mit Rollennamen, Wechselhöhen, Gewichten und geschätzten Zeiten. Wartezeiten an der Maschine sind unbekannt. Die Datei enthält die gewählten Namen. Prüfe sie vor einer Weitergabe.
+
+**Pausen testen** berechnet eine Kopie mit den vorgesehenen Pausen und vergleicht den neuen G-Code mit der ersten Berechnung. Anzahl, Schichten, Höhen und Verbrauch müssen passen. Der Pausenbefehl muss vor dem ersten erkannten Materialauftrag der jeweiligen Schicht stehen. Bei fehlender Unterstützung bleibt der Plan als Orientierung verfügbar. Für externe Druckdateien, Spiralmodus, objektweisen Druck, Kalibrierungen und Platten mit vorhandenen Aktionen gibt es keine Pausenkopie.
+
+Erst nach erfolgreichem Test und deiner Bestätigung legt **Kopie anlegen** die neue Platte an. Der Wechselplan steht in ihrer Notiz. Das Original bleibt erhalten. Slice die Kopie erneut und kontrolliere die Pausen in der Vorschau. Die Farben im Plan veranschaulichen den Handwechsel. Es gibt keine automatische Ansteuerung eines Wechslers oder Änderung der Temperatur.
+
+## Beispiel mit drei Restrollen
+
+Beim Zahnrad auf dem Kobra 2 Pro aus dem Beispiel oben kannst du **dreimal 3,2 g**, **10 %** Reserve und **0,25 g** pro Wechsel ausprobieren. Der Test mit den mitgelieferten Profilen plant Pausen vor Schicht 20 und 44. Das entspricht Z 3,28 und 7,12 mm. Beide M600-Befehle wurden im G-Code erkannt. Die Testmengen sind ein Rechenbeispiel. Die wirklich benötigte Länge beim Einlegen einer Spule kann deutlich abweichen.
+
+Der Plan verändert keine Bestände. Falls die Live-Erfassung läuft, gilt jeweils die am Drucker zugeordnete Spule. Prüfe diese Zuordnung bei jedem Wechsel und gleiche das Restgewicht hinterher unter [Filament](LAGER.md) ab.
+
 ## Mehrfarbiger Testkörper
 
 Über **Strg+K → Kite-Anhänger einfügen** bekommst du eine Grundplatte mit Öse und drei erhabenen Feldern. Richte vorher die gewünschten Filamentplätze ein. Die Felder nutzen bis zu vier Plätze, mit einem Platz wird alles einfarbig. Prüfe den Platz für den Spülturm und den Mehrverbrauch, besonders auf Systemen, die das Spülmaterial auf die Platte drucken. Das Modell hat eine Höhe von 3,6 mm. Die vier Teile gehören zu einer Gruppe.

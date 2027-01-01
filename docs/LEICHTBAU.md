@@ -22,4 +22,6 @@
 
 Die stehende Montageplatte mit Querkanal ergab in einem Test mit dem **Anycubic Kobra 2 Pro**, 0,4-mm-Düse und 0,16-mm-Schichten nach der Versatzsuche 18 offene Waben. Die geschätzte Masse sank von 15,28 g auf 12,30 g. Die Zeit stieg von 58 min 18 s auf 1 h 2 min 14 s. 1.489 innere Querschnitte bestanden die Prüfung. Die kritische Fläche stieg von 19,7 auf 23,1 mm². Diese Werte stammen aus den erzeugten Bahnen. Material, Profil und Bauteil ändern sie.
 
+## Lokale Tests
+
 Die reproduzierbaren Tests stehen in `test/lattice.test.cjs` und `test/lattice.integration.cjs`. Sie prüfen unter anderem liegende und stehende Teile auf dem K1 und Kobra 2 Pro und verwenden den unbearbeiteten Körper als Gegenprobe.

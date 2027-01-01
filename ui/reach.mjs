@@ -16,6 +16,7 @@ import {
   shortMat,
   clamp,
 } from './base.mjs'
+import { relayAllowed, spoolRelay } from './spool-relay.mjs'
 import { feedCurves, reachAt, reachPlan, reachCSV, pauseLimit } from '../core/reach.mjs'
 
 const slots = (g) => g.slots.map((s) => s.index + 1).join(' + ')
@@ -218,7 +219,11 @@ export function layerReach(p, current, spiral, go) {
     foot:
       '<button type="button" class="btn small ghost" id="rg-csv">' +
       ic('download', 15) +
-      'CSV</button><span class="grow"></span>' +
+      'CSV</button>' +
+      (relayAllowed(p, groups)
+        ? '<button type="button" class="btn small" id="rg-rolls">Restrollen kombinieren</button>'
+        : '') +
+      '<span class="grow"></span>' +
       btn('dismiss', 'Schließen', '', 'ghost') +
       '<button type="button" class="btn" id="rg-jump">Schicht zeigen</button>' +
       '<button type="button" class="btn primary" id="rg-action">' +
@@ -268,6 +273,7 @@ export function layerReach(p, current, spiral, go) {
       plot = $('.rg-plot', d),
       remark = $('.rg-remark', d)
     const invalid = (available !== null && !Number.isFinite(available)) || !Number.isFinite(r) || r > 1000
+    if (el('rolls')) el('rolls').disabled = invalid
     el('csv').disabled = el('jump').disabled = invalid || group.untracked > 0
     el('action').hidden = plot.hidden = invalid || group.untracked > 0
     if (invalid) {
@@ -330,6 +336,16 @@ export function layerReach(p, current, spiral, go) {
   el('action').onclick = () => {
     if (!limit && plan.risk) goTo(plan.risk.i, true)
   }
+  if (el('rolls'))
+    el('rolls').onclick = () => {
+      if (p !== S.preview || !plan) return
+      d.close()
+      try {
+        spoolRelay(p, { stock: plan.stock, reserve })
+      } catch (e) {
+        toast(err(e), 'error')
+      }
+    }
   el('csv').onclick = async () => {
     try {
       if (

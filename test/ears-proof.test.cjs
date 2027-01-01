@@ -10,7 +10,7 @@ const {proveEars,automaticContacts}=require('../core/ears-proof.mjs')
 
 // Synthetic 20 mm square. A semicircular feature joins the lower straight
 // edge. Individual strokes can be removed or changed to test rejection.
-function motion({pad=false,disc=false,alter}={}){
+function motion({pad=false,disc=false,alter,pair=false}={}){
  const rows=[],layers=[]
  for(let k=0;k<2;k++){
   const z=(k+1)*.2,start=rows.length
@@ -21,6 +21,13 @@ function motion({pad=false,disc=false,alter}={}){
    const q={x:80-x,y:80-h,X:80+x,Y:80-h,role:disc?7:12,pad:i}
    const value=alter?alter(q,k):k===0?q:null
    if(value)lines.push(value)
+  }
+  if(pair){
+   for(const q of lines.slice(0,40))lines.push({...q,x:q.x+35,X:q.X+35})
+   if(pad&&!k)for(let i=0;i<=6;i++){
+    const h=.24+.46*i,x=Math.sqrt(3.24**2-h**2)
+    lines.push({x:115-x,y:80-h,X:115+x,Y:80-h,role:12})
+   }
   }
   for(const s of lines)rows.push([s.x,s.y,z,s.X,s.Y,z,s.role,0,30,s.flow??1,s.width??.5,s.height??.2,1,1])
   layers.push({start,end:rows.length,z,height:.2})
@@ -77,6 +84,28 @@ test('Projected contribution and connection length use real bead widths, across 
   assert.equal(result.checks[0].second,0)
   assert.equal(result.summary.layers,2)
   assert.ok(result.deltaLength>40)
+ }
+})
+test('Measurements stay attached to their own disc or ear in either order',async()=>{
+ const sample=await fixture([part(box(70,80,0,20,20,4)),part(box(105,80,0,20,20,4))])
+ const design=await sample.design([sample.point(1,80,80,'disc',{r:4}),sample.point(2,115,80,'ear',{r:3.5})])
+ const ref=firstMotion(motion({pair:true}),settings)
+ const next=firstMotion(motion({pad:true,disc:true,pair:true}),settings)
+ const snapshots=[]
+ for(let i=0;i<36;i++){
+  const items=i%2?[...design.items].reverse():design.items
+  const result=proveEars(ref,next,sample.layout,{items})
+  assert.deepEqual(result.checks.map(r=>r.id),items.map(t=>t.point.id))
+  snapshots.push(result.checks)
+ }
+ const [disc,ear]=snapshots[0]
+ assert.ok(disc.area>ear.area+3)
+ assert.ok(disc.contact>ear.contact+.4)
+ assert.notEqual(disc.paths,ear.paths)
+ assert.notEqual(disc.expected,ear.expected)
+ for(const rows of snapshots)for(const row of rows){
+  assert.deepEqual(row,row.kind==='disc'?disc:ear)
+  assert.equal(row.expected,design.items.find(item=>item.point.id===row.id).area)
  }
 })
 test('Unprinted and disconnected native points do not qualify',async()=>{

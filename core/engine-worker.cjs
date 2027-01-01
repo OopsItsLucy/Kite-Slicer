@@ -9,6 +9,8 @@ const {slice,binary}=require('./native.cjs')
 const {parseMotion}=require('./motion.mjs')
 const {supportMap}=require('./support.mjs')
 const {strategySummary}=require('./overhang.mjs')
+const {ledgeImpact}=require('./ledge-impact.mjs')
+const {relayEvidence}=require('./spool-relay.mjs')
 const {writeFileSync}=require('node:fs')
 let catalog,active,loadError
 try{catalog=init()}catch(e){loadError=e.message}
@@ -49,7 +51,7 @@ async function request(method,data,progress){
   active=new AbortController()
   try{
    progress('Modell prüfen')
-   const opts={progress,signal:active.signal,background:true,geometry:method==='study',objectTools:method==='estimate'&&data.verifyColors===true,packet:method==='slice'&&data.packet&&catalog.get(data.id).e.engine==='orca'}
+   const opts={progress,signal:active.signal,background:true,geometry:method==='study',verifyRelay:method==='estimate'&&data.verifyRelay===true,objectTools:method==='estimate'&&data.verifyColors===true,packet:method==='slice'&&data.packet&&catalog.get(data.id).e.engine==='orca'}
    let output
    try{output=await slice(catalog,data,opts)}
    catch(e){
@@ -59,7 +61,7 @@ async function request(method,data,progress){
    }
    const {code,info,ctx,stats,packet,packetError}=output
    progress('Druckdatei auswerten')
-   const parsed=output.parsed||parseMotion(code,{geometry:method==='study',objectTools:opts.objectTools})
+   const parsed=output.parsed||parseMotion(code,{geometry:method==='study',objectTools:opts.objectTools,verifyRelay:opts.verifyRelay})
    if(!parsed.layers.length||!parsed.stats.firstPrint)throw Error('Die Druckdatei enthält keine druckbaren Bahnen.')
    const {e,n,tools,processName}=ctx
    const warnings=[]
@@ -81,13 +83,15 @@ async function request(method,data,progress){
      pauses:events.filter(e=>e.type==='pause').map(({layer,z})=>({layer,z})),
      paths:parsed.layers.slice(0,4096).map(row=>[row.z,...(row.objectTools||[])])
     }:{}
+    if(opts.verifyRelay)proof.relay=relayEvidence(parsed)
     return {stats:{...stats,layerCount:parsed.layers.length},warnings,...proof}
    }
    if(method==='study'){
     progress('Auflage vergleichen')
     const gap=parseFloat(code.match(/^;\s*support_top_z_distance\s*=\s*([0-9.]+)\s*$/im)?.[1])||0
     const {report}=supportMap({...parsed,opts:{supportGap:gap,maxSpan:data.maxSpan,alignedSupport:/^;\s*independent_support_layer_height\s*=\s*0\s*$/im.test(code)}})
-    return {summary:strategySummary(report),stats:{...parsed.stats,layerCount:parsed.layers.length},warnings}
+    return {summary:strategySummary(report),stats:{...parsed.stats,layerCount:parsed.layers.length},warnings,
+     ...(data.ledgeBands?{impact:ledgeImpact(report,data.ledgeBands)}:{})}
    }
    return {code,packet,stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools,process:processName,machine:e.machine,id:e.id,hardware:machineKey(catalog.get(e.id).e,data.machine)}
   }finally{active=null}

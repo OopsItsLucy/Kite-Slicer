@@ -41,7 +41,7 @@ function reason(x){
  if(r.id==='deviceShelf'&&['storage','elegoo'].includes(S.currentDevice?.type))return 'Anderen Drucker mit Dateiliste wählen'
  if(r.id==='cameraPin'&&!S.currentDevice?.cameraPath)return 'Zuerst eine Kamera einrichten'
  if(['storageRound','stocktake'].includes(r.id)&&!S.inventory?.spools?.some(x=>!x.archived))return 'Zuerst eine Spule erfassen'
- if(['braces','ears','lattice','bores'].includes(r.id)&&!r.value&&!S.models.length)return 'Ein Modell öffnen oder eine Probe wählen'
+ if(['braces','ears','lattice','bores','ledges'].includes(r.id)&&!r.value&&!S.models.length)return 'Ein Modell öffnen oder eine Probe wählen'
  if(['preflight','studyOverhang','optimizeMaterial'].includes(r.id)&&!S.models.length)return 'Zuerst ein Modell einfügen'
  if(call('canCommand',r))return ''
  if(['printMedia','export'].includes(r.id))return 'Zuerst eine Platte slicen'

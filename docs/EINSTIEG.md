@@ -2,6 +2,12 @@
 
 Die [Arbeitsplätze](ARBEITSPLAETZE.md) lassen sich speichern und teilen. Mit **Strg+J** gelangst du zu den Werkzeugen. Drei Beispiele zeigen direkt, wie sich Überhänge, Haftung und Brücken auswirken. Für eine eigene Spulensammlung öffne das [Materialbuch](MATERIALBUCH.md). Auf dem Mac verwende die Befehlstaste anstelle von Strg.
 
+Mit **Strg+K** öffnest du die Befehlssuche. Wähle **EN** für englische Befehlsnamen neben den deutschen Bezeichnungen. Mit **DE** wechselst du zurück. Die Auswahl gilt für die Suche. Der [englische Einstieg](ENGLISH.md) erklärt die ersten Schritte auch direkt im Programm.
+
+## Im Handbuch nachschlagen
+
+Öffne mit **Strg+F1** das integrierte Handbuch oder wähle unter **F1** den Knopf **Handbuch**. Suche zum Beispiel nach „Druckernamen ändern“. Die Eingabetaste bringt dich zum ersten Treffer. Klicke neben einer Überschrift auf das Lesezeichen, um den Abschnitt wiederzufinden. Mit den Plus- und Minustasten in der Leiste passt du die Schriftgröße an. Viele Abschnitte öffnen das zugehörige Werkzeug direkt. Das Lesen und die Suche funktionieren ohne Internet.
+
 ## Direkt in der App mitmachen
 
 Wähle beim ersten Start **Mit Rundgang**. Später öffnest du mit **F1** die Kurzanleitung und dort **Rundgänge**. Die Hinweise zeigen auf die echten Bedienelemente. Du kannst sie einklappen oder mit **Esc** pausieren. Die App merkt sich deinen Fortschritt auf diesem Gerät. Die Übungen starten keinen Druck.
@@ -19,9 +25,15 @@ Unter **Über Kite Slicer → Systemtest** oder über **Strg+K → Systemtest** 
 
 ## Drucker umbenennen
 
+Schon beim ersten Start kannst du unter **Anzeigename in Kite** einen Namen für den gewählten Drucker eintragen. Lässt du das Feld leer, bleibt der bisherige Name erhalten.
+
 In **Vorbereiten** findest du das Stiftsymbol neben **Drucker**. Unter **Drucker & Kamera** steht derselbe Stift direkt am Gerät. Auch über **Strg+K → Drucker umbenennen** lässt sich ein eigener Name eintragen. Mit **Standardname** kehrst du zur Modellbezeichnung zurück.
 
-Der Name gilt nur in Kite. Bei mehreren Geräten mit demselben Profil wähle unter **Drucker & Kamera** zuerst das richtige Gerät aus. Ohne eingerichtetes Gerät wird der Name für die gewählte Drucker- und Düsenvariante gespeichert. Die Profilkennung, Firmware, Filamentplätze, Einstellungen und bereits gespeicherte Aufträge bleiben erhalten.
+Der Name gilt nur in Kite. Bei mehreren Geräten mit demselben Profil wähle unter **Drucker & Kamera** zuerst das richtige Gerät aus. In der Druckerauswahl kannst du nach dem Anzeigenamen suchen. Sind mehrere Geräte mit derselben Variante verknüpft, gibt es auf der Modellkarte eine weitere Auswahl. Kontrolliere beim Wechsel die Spulenzuordnung. Ohne eingerichtetes Gerät wird der Name für die gewählte Drucker- und Düsenvariante gespeichert. Die Profilkennung, Firmware, Filamentplätze, Einstellungen und bereits gespeicherte Aufträge bleiben erhalten.
+
+Im selben Fenster kannst du das **Modellbild**, ein eigenes **Kürzel** mit bis zu vier Buchstaben und Ziffern oder ein **Foto** wählen. Passe den quadratischen Ausschnitt mit Zoom und Schiebereglern an oder verschiebe das Bild mit der Maus. Ein Doppelklick stellt den ersten Ausschnitt wieder her. Bestätige mit **Namen speichern**. Über **Modellbild** wird das eigene Bild entfernt.
+
+Das Foto bleibt als verkleinerter Ausschnitt auf dem Computer. Es wird weder an den Drucker gesendet noch in Projekten oder der exportierten Datensicherung abgelegt. Ohne Foto zeigt die App je nach Profil ein Katalogbild oder eine schematische Darstellung.
 
 ## 1. Arbeitsplatz einrichten
 
@@ -48,6 +60,8 @@ Wähle die tatsächlich eingelegte Platte und ein zur Spule passendes Profil. Di
 Richte das Objekt zunächst auf einer tragfähigen Fläche aus. Die Analyse markiert kritische Neigungen. Über den Variantenvergleich kannst du eine feinere, lokal angepasste Schichthöhe ausprobieren. In der Vorschau zeigt **Auflage** die geschätzte Überdeckung mit früheren Bahnen. Wähle eine auffällige Stelle aus, um zur zugehörigen Schicht zu springen.
 
 Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt auf einer vorherigen Schicht. Der Vergleich berücksichtigt die berechneten Bahnen. Abkühlung, Materialfeuchte, tatsächliche Haftung und Schwingungen lassen sich daraus nicht zuverlässig vorhersagen. Miss die erreichbaren Grenzen mit Winkel- und Brückenproben. Bei kritischen Stellen stehen auch Drehen, Teilen und gezielt gemalte Stützen zur Verfügung.
+
+Für einen freien Rand an einer senkrechten Wand kannst du [Selbsttragende Schrägen](SCHRAEGEN.md) ausprobieren. Eine volle Schräge oder mehrere Rippen bleiben am Bauteil. Kontrolliere den Platz unter der Kante.
 
 Vergleiche bei einer breiten Brücke in der Suche **Abreißstützen testen**. Lass die App an einem Beispiel die freie Strecke, eine schmale Stütze und die Automatik slicen. Die [Abreißstützen](STUETZPUNKTE.md) sind Teil des Drucks. Trenne sie nach dem Abkühlen ab. Nutze für offene horizontale Bohrungen auch [die Variante mit Dach](BOHRUNGEN.md).
 

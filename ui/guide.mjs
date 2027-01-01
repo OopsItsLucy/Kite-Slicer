@@ -1,4 +1,6 @@
 import {$,$$,S,api,ic,ib,btn,act,tag,field,hint,modal,h,fmt,run,call,use,saveSoon,toast,empty} from './base.mjs'
+import {handbook} from './handbook.mjs'
+import {topicDocs} from '../core/handbook.mjs'
 import {systemTest} from './checkup.mjs'
 import {navigate} from './shell.mjs'
 import {displayPrinter} from './sidebar.mjs'
@@ -15,6 +17,7 @@ const topics=[
  ]},
  {id:'machine',icon:'printer',title:'Eigener Drucker',lead:'Eine Vorlage an die Werkstatt anpassen',items:[
   ['Vor dem Wechsel testen','Das Infosymbol an jeder Druckerkarte öffnet Bauraum, Temperaturgrenzen und Mehrfarboptionen. Mit „Höhen vergleichen“ schneidet die App denselben kleinen Testkörper mit deinem Material für jede hinterlegte Schichthöhe einmal. Die Einstellungen der Probe bleiben vom Projekt getrennt.','Profil und Probeschnitt','hardware'],
+  ['Eigener Name und Druckerbild','Über den Stift neben „Drucker“ kannst du den Namen, ein farbiges Kürzel oder ein eigenes Foto wählen. Bei mehreren Geräten desselben Typs hilft der Anzeigename in der Druckersuche.','Drucker umbenennen','renamePrinter'],
   ['Vorlage wählen','Unter „Eigener Drucker“ wählst du die Firmware und eine passende Düse. Bei einem vorhandenen Modell öffnet das Einstellsymbol neben dem Druckernamen die Variante. Aus einem Modell mit Herstellerprofil kannst du die Druckfläche nur verkleinern.','Drucker einrichten','newMachine'],
   ['Druckfläche festlegen','Bei generischen Vorlagen kannst du Bettform, Höhe und Ursprung ändern. In der Mitte ist X und Y gleich null und es gibt auch negative Koordinaten. Sperrflächen halten die Druckbahnen z. B. von Klammern frei. Prüfe Startmakros, die Größe des Druckkopfs und Leerfahrten zusätzlich.','Variante bearbeiten','machineEdit'],
   ['Profil prüfen','Wähle die tatsächlich verwendete Startsequenz. „Profil testen“ berechnet einen kleinen, seitlich versetzten Würfel mit dem ersten Filament. Das Ergebnis vergleicht Breite und Lage seiner Bahnen mit den eingegebenen Maßen. Der Test kann weder die Firmware noch die reale Mechanik prüfen.'],
@@ -53,6 +56,7 @@ const topics=[
  ]},
  {id:'overhang',icon:'triangle-right',title:'Ohne Stützen',lead:'Freie Flächen gezielt beurteilen',items:[
   ['Ausrichten','Suche zuerst eine Orientierung mit breiter Auflage und wenigen problematischen Unterseiten. Die farbige Analyse bewertet den Winkel ab der Vertikalen. Ein waagerechtes Dach entspricht 90°.','Analyse öffnen','guideOverhang'],
+  ['Freie Kanten und Flansche','Unter „Selbsttragende Schrägen“ kannst du eine Auskragung von der Wand aus schrittweise verbreitern. Die Schräge oder die Rippen bleiben am Teil. Vergleiche Druckbahnen, Verbrauch und Freiraum zuerst an einer Probe.','Schrägen testen','ledges','shelf'],
   ['Waagerechte Bohrungen','Wähle ein Modell und öffne „Bohrungen ohne Stützen“ im Rechtsklickmenü. Die Kopie erhält über dem ursprünglichen Durchmesser ein Dach. Je steiler das Dach, desto stärker überlappen die einzelnen Schichten. Prüfe Restwand und Passung. „Varianten testen“ wertet die berechneten Bahnen der Entwürfe aus.','Bohrungsprobe öffnen','bores','roof'],
   ['Senkungen von unten','Zwei versetzte Brücken über der Senkung können den Durchgang für eine Schraube offen halten. Die erste Lage verkleinert die Auflage des Kopfes. Prüfe die Festigkeit und lasse Lage und Schichthöhe der Kopie unverändert.','Senkung ausprobieren','bores','step'],
   ['Brücke oder Überhang','Eine Brücke kann an beiden Enden aufliegen. Ein einseitiger Überhang braucht genügend Kontakt zur vorherigen Schicht. Kurze Brücken direkt zwischen zwei festen Rändern sind oft günstiger als ein frei auskragender Rand.'],
@@ -74,6 +78,7 @@ const topics=[
   ['Spülobjekt','Wähle ein separates Teil aus, bei dem eine zufällige Farbmischung akzeptabel ist. Diese Einstellung findest du auch direkt am Objekt. Verwende dieselbe Filamentart und dasselbe Materialprofil in allen Plätzen. Bei durchscheinenden Wänden ist auch eine mehrfarbige Füllung von außen sichtbar.'],
   ['Platznummern','Ordne jedem Filamentplatz ein echtes Material zu. In der Druckdatei beginnt die Zählung oft mit T0 für Platz 1. Bei unterstützten Geräten kannst du die Belegung vom Drucker übernehmen. Die sichtbare Farbe allein identifiziert eine Spule nicht zuverlässig.','Material bearbeiten','material'],
   ['Farbe auftragen','Markiere ein Bauteil. Im Malwerkzeug wählst du den Platz und verwendest den Pinsel oder eine zusammenhängende Fläche. Links malt, rechts löscht. Mit Strg und der linken Maustaste drehst du die Ansicht. Das Werkzeug setzt auch Stütz- und Nahtmarkierungen.','Malwerkzeug','tool','paint'],
+  ['Restrollen kombinieren','Öffne nach dem Slicen eines einfarbigen Modells „Reicht die Spule?“ und wähle „Restrollen kombinieren“. Plane passende Restmengen aus dem Bestand oder trage eigene Werte ein. Prüfe den neuen Pausenplan vor einem Handwechsel.'],
   ['Wechsel nach Höhe','Für eine horizontale Farbgrenze slice zuerst das einfarbige Modell. Am Schichtregler setzt das Plus einen Wechsel oder eine Pause. Nach der Neuberechnung findest du die tatsächlichen Wechsel bei den Schichtaktionen.'],
   ['Spülen','Die Matrix legt das Spülvolumen pro Farbpaar fest. Dunkel nach hell kann mehr benötigen als die Gegenrichtung. Kontrolliere Zuordnung, Turm, gemischte Drucktemperaturen und Filamentmenge. Gerätespezifische Zuführung und Fernsteuerung hängen von der Firmware ab.','Spülmatrix öffnen','flushDialog']
  ]},
@@ -125,9 +130,10 @@ const topics=[
 ]
 function help(topic=''){
  let first=topic||({preview:'paths',workshop:'overhang',devices:'devices',filaments:'stock',history:'stock'})[S.view]||'start'
- let d=modal({title:'Kurzanleitung',subtitle:'Du kannst jeden Schritt direkt in der App ausprobieren.',icon:'book-open',cls:'guide',width:906,body:'<div class="guide-layout"><nav class="guide-nav"></nav><div class="guide-body"></div></div>',foot:btn('guideJump','Rundgänge','compass','soft','tours')+btn('guideJump','Einführung','compass','ghost','welcome')+btn('guideJump','Tastenkürzel','keyboard','ghost','keyHelp')+'<span class="grow"></span>'+btn('guideJump','Suche öffnen','search','','search')+btn('dismiss','Fertig','','primary')})
+ let d=modal({title:'Kurzanleitung',subtitle:'Du kannst jeden Schritt direkt in der App ausprobieren.',icon:'book-open',cls:'guide',width:906,body:'<div class="guide-layout"><nav class="guide-nav"></nav><div class="guide-body"></div></div>',foot:btn('guideJump','Handbuch','book-open','soft','handbook')+btn('guideJump','Rundgänge','compass','soft','tours')+btn('guideJump','Einführung','compass','ghost','welcome')+btn('guideJump','Tastenkürzel','keyboard','ghost','keyHelp')+'<span class="grow"></span>'+btn('guideJump','Suche öffnen','search','','search')+btn('dismiss','Fertig','','primary')})
  function render(key){
   const current=topics.find(t=>t.id===key)||topics[0]
+  $('[data-v="handbook"],[data-v^="handbook|"]',d).dataset.v='handbook|'+(topicDocs[current.id]||'EINSTIEG')
   $('.guide-nav',d).innerHTML=topics.map(t=>'<button type="button" class="'+(current===t?'active':'')+'" data-topic="'+t.id+'">'+ic(t.icon,17)+h(t.title)+'</button>').join('')
   const body=$('.guide-body',d)
   body.innerHTML='<h2>'+h(current.lead)+'</h2>'+current.items.map(([title,text,label,a,value],i)=>'<section><span class="guide-idx">'+(i+1)+'</span><div><h3>'+h(title)+'</h3><p>'+h(text)+'</p>'+(label?btn('guideJump',label,'arrow-up-right','small',a+(value?'|'+value:'')):'')+'</div></section>').join('')
@@ -155,7 +161,8 @@ async function legal(v){
 async function guideJump(value,b){
  const [id,v]=value.split('|')
  b.closest('dialog').close()
+ if(id==='handbook')return call(id,v)
  if(['keyHelp','search','welcome','tours','workspaces','toolbox','about','backup','help','costDialog','deviceShelf','stocktake','systemTest'].includes(id))return call(id)
  return call('performCommand',{id,value:v,section:id==='trial'||id==='navigate'?'Allgemein':'Vorbereiten'})
 }
-export function registerGuide(){use({help,about,guideJump,legal,systemTest})}
+export function registerGuide(){use({help,about,guideJump,legal,systemTest,handbook})}

@@ -1,3 +1,4 @@
+import {spoolRelay} from './spool-relay.mjs'
 import {layerReach} from './reach.mjs'
 import {tandemTools,tandemNotice} from '../core/tandem.mjs'
 import {materialAt} from '../core/variant.mjs'
@@ -632,7 +633,7 @@ function exportMenu(v,b){
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
  use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast('Druckpaket gespeichert.')},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer,compare,
-  stopPreview:stop,reach,jumpChange:ev=>{
+  stopPreview:stop,reach,restRolls:()=>spoolRelay(S.preview),jumpChange:ev=>{
    if(!S.preview||!ui)return
    const l=S.preview.layers[ev.layer-1]
    if(!l)return

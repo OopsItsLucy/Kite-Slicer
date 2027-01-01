@@ -121,6 +121,7 @@ def app_files(destination, options, inputs, temp):
     for name in APP_TREES:
         shutil.copytree(SRC / name, destination / name, ignore=shutil.ignore_patterns(
             ".DS_Store", "Thumbs.db", "__pycache__", "*.log", "*.tmp", "*.bak"))
+    subprocess.run([NODE, TOOLS / "handbook.cjs", destination / "docs"], check=True)
     log("Building profiles")
     orca, cp = temp / "profiles-orca", temp / "profiles-cp"
     sources(inputs["orca-source"], orca)
@@ -140,7 +141,8 @@ def app_files(destination, options, inputs, temp):
                 output.parent.mkdir(exist_ok=True, parents=True)
                 shutil.copyfile(file, output)
     data = {"version": VERSION, "platform": options.platform, "personal": bool(options.personal),
-            "inputs": {name: ASSETS[name] for name in inputs}}
+            "inputs": {name: ASSETS[name] for name in inputs},
+            "handbook": {p.name: sha256(p) for p in sorted((destination / "docs").glob("*.md"))}}
     (destination / "distribution.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 

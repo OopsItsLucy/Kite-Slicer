@@ -65,6 +65,8 @@ Die folgenden Werte stammen aus lokalen digitalen Schnitten des mitgelieferten B
 
 Bei allen vier Profilen erreichte der umlaufende Rand vier von vier gewählten Stellen. Die automatischen Ohren erreichten drei von vier. Eine dritte Möglichkeit ist ein eigener, kleinerer Satz von Kontakten, wenn vor allem der lose Distanzfuß zusätzliche Auflage braucht.
 
+## Lokale Tests
+
 Die automatisierten Tests prüfen auch gezielt unterbrochene Bahnen, versehentliche zweite Schichten, falsche Objektzuordnung, Bohrungen, Sperrflächen, Profilwechsel, Archiv und Bibliothek. Der optionale Integrationstest benötigt den lokal konfigurierten Profilbestand und beide Druckkerne.
 
 ```sh

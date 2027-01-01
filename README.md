@@ -2,9 +2,9 @@
 
 ![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)
 
-[Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
+[Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [English quick start](docs/ENGLISH.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
 
-Kite Slicer is an open-source desktop application for FFF and FDM printing. This preview has a German user interface. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
+Kite Slicer is an open-source desktop application for FFF and FDM printing. The workspace uses German labels. Press Ctrl+K or Command+K and choose **EN** to find commands and print settings in English alongside the German labels. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
 **Preview status** — The Windows desktop has been exercised with both embedded engines. The two macOS archives still need native launch tests. The printer catalogue reports digital slicing checks. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
 
@@ -29,6 +29,9 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 ## A personal workspace
 
+Enter your own printer name at first launch or use the pencil next to **Drucker**. Each device can have its own coloured initials or photo. The selected crop stays on the computer and is omitted from exported backups and projects. If several local printers use the same hardware profile, search their names in the printer picker.
+
+- Open the built-in handbook with Ctrl+F1 or through F1. Search the German help pages offline, bookmark specific sections, adjust text size and jump directly to a related tool.
 - Open the [toolbox](docs/ARBEITSPLAETZE.md) with Ctrl+J or Command+J. Search for an operation, try one of the sample parts, pin frequent tools and assign keyboard shortcuts. Ctrl+Shift+J opens named workspace settings with light, dark and scheduled night themes. Shared layouts exclude machine, project, network and history data.
 - The [material book](docs/MATERIALBUCH.md) groups physical spools by product. It includes batch registration, storage checks, corrections and per-spool measurement history.
 - [Local adhesion pads](docs/HAFTUNG.md) and [perforated panels](docs/LEICHTBAU.md) show geometry and actual toolpath comparisons before adding a copy to the project.
@@ -45,6 +48,7 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 - The [model library](docs/BIBLIOTHEK.md) stores parts, plates and projects on this computer. Reuse an assembly without giving the model access to a printer.
 - [Precision tools](docs/PRAEZISION.md) measure faces, cylinder axes and wall thickness. Inspect the remaining clearance between the actual polygons of two parts.
+- [Permanent ramps and ribs](docs/SCHRAEGEN.md) add material under selected ledges and around hollow flanges. Compare real toolpath estimates for the original, automatic supports and the modified part. Check fit before printing.
 - [Support-free holes](docs/BOHRUNGEN.md) compare a horizontal bore or a downward-facing counterbore with locally modified solid geometry. Compare actual sliced paths, including bridges and loose ends, before using a new plate.
 - The [material lab](docs/MATERIALLABOR.md) checks calibration series in generated toolpaths. Record physical observations before applying a result. [Multi-material checks](docs/MEHRFARBIG.md) compare extrusion and routing across tools. On supported IDEX copy and mirror profiles, assign the second spool to account for both parts.
 
@@ -59,7 +63,7 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 [Colour layers](docs/FARBSTUFEN.md) compare a solid-colour design with a thin colour skin and a stepped version. For a test key fob on the K1 CFS-C preset, two layers per colour brought the change count from 13 to 5 at equal height or to 3 with stepped faces. The stepped option changes the shape. Single-slot profiles can generate a plan with confirmed pause locations.
 
-The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to the layer preview. Inspect the estimated balance with a reserve, try a different weight without changing inventory, export a CSV, or review a suggested pause. The built-in Kite key fob is an original four-part print that adapts to one through four material slots.
+The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to the layer preview. Inspect the estimated balance with a reserve, try a different weight without changing inventory, export a CSV, or review a suggested pause. For a single filament, try up to eight partial spools. Kite assigns whole layers, previews the color bands on actual paths and tests pauses on a separate copy before offering to add it. The built-in Kite key fob is an original four-part print that adapts to one through four material slots.
 
 - [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
 - [Image reliefs](docs/FARBRELIEF.md) build actual printable height maps, with either height transitions or painted faces.

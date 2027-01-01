@@ -13,7 +13,7 @@ export function stationPoster(d){
  const e=entry(d)
  const size=S.profiles.machines?.find(m=>m.id===d.variant&&m.setup.id===d.profile)?.setup.machine?.size
  const dims=size?[size.width,size.depth,size.height]:e?[e.W,e.D,e.H]:[]
- return '<div class="station-poster"><div class="station-cover">'+(e?printerImage(e):ic('printer',54))+'</div><div class="station-details">'+tag('USB / Speicherkarte')+
+ return '<div class="station-poster"><div class="station-cover">'+(e?printerImage(e,'',true,d):ic('printer',54))+'</div><div class="station-details">'+tag('USB / Speicherkarte')+
  '<h2>'+h(e?.model||'Druckerprofil prüfen')+'</h2><p>'+h(dims.map(n=>fmt(n)).join(' × '))+' mm · Düse '+fmt(e?.nozzle,2)+' mm</p>'+
  '<p>'+fmt(d.places,0)+(d.places===1?' Filamentplatz':' Filamentplätze')+(d.places>1&&e?.system?' · '+h(e.system):'')+'</p>'+
  '<div class="mt">'+btn('editDevice','Separate Kamera einrichten','video','small outline',d.id)+'</div></div></div>'

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {S,$,$$,h,ic,field,hint,numberInput,modal,confirmFoot,fmt,err,call,use,toast} from './base.mjs'
 import {world,edit,select,process,groupOf,bounds} from './document.mjs'
+import {studyHeight} from '../core/study-height.mjs'
 import {lineWidth} from '../core/overhang.mjs'
 import {boreOptions,suggestedAngle} from '../core/bores.mjs'
 import {PartView} from './part-view.mjs'
@@ -53,14 +54,15 @@ export async function bores(input){
  if(S.view!=='prepare')await call('navigate','prepare')
  const {name,source,sample,slot}=setup(input)
  const profile=process(),line=lineWidth(profile,S.meta.nozzle)
- const layer=Number(profile.layer_height)||.2,first=Number(profile.initial_layer_print_height)||layer
+ const {layer,first,before,adjusted}=studyHeight(S.meta,profile)
+ const adjustment=adjusted?'Erste Schicht der Kopie auf '+mm(first)+' angepasst. Im Profil sind '+mm(before)+' hinterlegt.':''
  const suggested=suggestedAngle(layer,line)
  const serial=S.serial
  const starter=S.showcase&&S.plates.length===1
  const newPage=!starter&&!!(S.models.length||S.plate.note||S.plate.events.length||S.plate.tower||S.plate.processProfile)
  if(newPage&&S.plates.length>=96)throw Error('Keine freie Druckplatte. Zuerst eine Platte freigeben.')
  let id=0,focus=null,tab='result',timer,closed=false,analysis,settings,original=source,result,active=new Set(),pending=false,study=null,rows=[]
- const d=modal({title:'Bohrungen ohne Stützen',subtitle:name,icon:'drill',cls:'bore-dialog',width:1100,
+ const d=modal({title:'Bohrungen ohne Stützen',subtitle:adjustment||name,icon:'drill',cls:'bore-dialog',width:1100,
   body:controls(first,layer,line,suggested),
   foot:'<div role="status" class="bore-status grow"></div>'+action('test','Probeschnitt','layers-3','outline')+action('variants','Varianten testen','columns-3','outline')+confirmFoot(newPage?'Kopie auf neue Platte':'Kopie einfügen','plus'),
   onClose:()=>{closed=true;clearTimeout(timer);study?.();worker.terminate();view.dispose()},
@@ -236,7 +238,7 @@ export async function bores(input){
    const c=analysis.items.find(x=>x.id===r.id),a=r.plan
    return c.id+' · '+label(c)+' · '+(c.kind==='roof'?settings.angle+'° ab der Waagerechten · '+mm(a.bridge)+' Brücke':mm(c.inner*2)+' Durchgang · Stufe ab Schicht '+a.firstLayer+' · '+a.turn+'°')
   })
-  plate.note='Bearbeitete Kopie · '+mm(settings.wall)+' Restwand geprüft. Feste Schichthöhe und Lage beibehalten. Vor dem Drucken Auflage und Passung prüfen.\n'+notes.join('\n')
+  plate.note=(adjustment?adjustment+'\n':'')+'Bearbeitete Kopie · '+mm(settings.wall)+' Restwand geprüft. Feste Schichthöhe und Lage beibehalten. Vor dem Drucken Auflage und Passung prüfen.\n'+notes.join('\n')
   edit('Bohrungen anpassen',()=>{
    if(newPage){S.plates.push(plate);S.current=S.plates.length-1}
    else S.plates[S.current]=plate

@@ -1,0 +1,230 @@
+.printer-entry .picker-device {
+  width: 100%;
+  height: 28px;
+  padding-block: 2px;
+  font-size: 12px;
+  min-width: 0;
+}
+.intro-nickname {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+.intro-nickname span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--text);
+}
+.intro-nickname small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.intro-nickname input {
+  width: 100%;
+  min-width: 0;
+}
+.pp-box {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 19px;
+  margin: 15px 0 0;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 15px;
+  background: var(--base);
+}
+.printer-pic.pp-local {
+  container-type: inline-size;
+}
+.pp-preview.printer-pic {
+  width: 115px;
+  height: 115px;
+  border-radius: 14px;
+  position: relative;
+}
+.pp-preview canvas,
+.pp-preview img,
+.pp-preview svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.pp-preview canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.pp-preview canvas:active {
+  cursor: grabbing;
+}
+.pp-local.printer-pic > img.pp-photo,
+.printer-entry .printer-pic.large.pp-local > img.pp-photo {
+  object-fit: cover;
+  filter: none;
+  border-radius: 15%;
+}
+.pp-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--pp-text);
+  font-weight: 770;
+  font-size: var(--pp-em);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-indent: -0.025em;
+  font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(circle at 86% 105%, #ffffff0d 0 37%, transparent 38%),
+    linear-gradient(145deg, #ffffff15, transparent 58%, #0001), var(--dye);
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.pp-switch {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--ctrl);
+  border-radius: 10px;
+}
+.pp-switch button {
+  cursor: pointer;
+  flex: 1;
+  background: none;
+  color: var(--muted);
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pp-switch button:hover {
+  color: var(--text);
+}
+.pp-switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+  box-shadow: 0 1px 5px #0001;
+}
+.pp-options [data-panel] {
+  margin-top: 11px;
+}
+.pp-hint {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+.pp-private,
+.pp-range {
+  grid-column: 1/-1;
+}
+.pp-letters {
+  display: flex;
+  gap: 9px;
+}
+.pp-letters input[type='color'] {
+  height: 34px;
+  width: 42px;
+  padding: 2px;
+  cursor: pointer;
+}
+.pp-letters input:first-child {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+.pp-swatches {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0 2px 3px;
+}
+.pp-swatches button {
+  height: 19px;
+  width: 19px;
+  border-radius: 50%;
+  background: var(--dye);
+  box-shadow: 0 0 0 1px var(--line);
+  border: 0;
+  cursor: pointer;
+}
+.pp-swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pp-range {
+  display: flex;
+  gap: 12px;
+}
+.pp-range label {
+  font-size: 11.5px;
+  flex: 1;
+  color: var(--muted);
+  min-width: 0;
+}
+.pp-range input {
+  display: block;
+  width: 100%;
+  margin: 3px 0;
+}
+.pp-options .paint-file {
+  width: 100%;
+  min-height: 65px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text);
+  text-align: left;
+  background: var(--ctrl);
+  padding: 7px 10px;
+  border: 1px dashed var(--stroke);
+  border-radius: 9px;
+}
+.pp-options .paint-file b,
+.pp-options .paint-file small {
+  display: block;
+}
+.pp-options .paint-file small {
+  font-size: 11px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.pp-options .paint-file:hover,
+.pp-options .paint-file.dropping {
+  border-color: var(--accent);
+}
+.pp-box [hidden] {
+  display: none !important;
+}
+.printer-label-form #printer-original {
+  margin-top: -2px;
+}
+.printer-label-form .red:empty {
+  margin: 0;
+}
+@media (max-height: 710px) {
+  .pp-box {
+    padding: 10px;
+    margin-top: 8px;
+  }
+  .printer-label-form .dialog-body {
+    padding-block: 10px;
+  }
+  .intro-nickname {
+    margin: 6px 0;
+    gap: 3px;
+  }
+  .start-grid .eyebrow:not(:first-child) {
+    margin-top: 12px;
+  }
+}

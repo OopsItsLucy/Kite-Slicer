@@ -112,6 +112,7 @@ async function backup(){
  // Device keys and endpoints are kept in a separate, local store.
  workspace.queue=[]
  delete workspace.config.device
+ delete workspace.config.printerPictures
  const result=await api.saveFile({name:'Kite-Sicherung-'+new Date().toISOString().slice(0,10),format:'json',data:JSON.stringify({format:'Slicer backup',at:Date.now(),workspace},null,2)})
  if(result)toast('Sicherung gespeichert · '+result.name)
 }
@@ -133,6 +134,7 @@ async function restoreBackup(){
  if(!await ask('Sicherung wiederherstellen?','Eigene Profile, Materialbestand und Verlauf werden ersetzt. Die Geräteverbindungen und die aktuelle Platte bleiben erhalten.','Wiederherstellen',true))return
  ws.queue=S.queue
  ws.config.device=S.config.device
+ ws.config.printerPictures=S.config.printerPictures
  ws.config.profile=S.meta.id;ws.config.lastSetup=clone(S.setup)
  if(!['dark','light','night'].includes(ws.config.theme))ws.config.theme='dark'
  if(!['easy','advanced','expert'].includes(ws.config.mode))ws.config.mode='easy'

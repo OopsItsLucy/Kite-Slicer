@@ -13,6 +13,10 @@ Kite Slicer is an independent project. Brand names and model names identify prof
 
 The app creates a temporary 3MF and runs the appropriate backend as a local child process. The Windows builder selects runtime files from upstream releases. The macOS builder preserves the embedded native application bundles. Electron metadata, launch names and application icons are adapted. Filtered profiles are combined in a gzipped catalogue. Printer thumbnails come from vendor profile directories. They remain subject to the respective artwork and profile terms. Release input URLs and full SHA-256 digests are recorded in [artifacts.json](../tools/artifacts.json).
 
+## Catalogue illustrations
+
+Kite draws original simplified SVG illustrations for printer entries without a bundled picture. They indicate the general shape of a printer. Bed dimensions, tool count and settings come from the selected profile. References for these families include the [Anycubic model sources](ANYCUBIC-ALT.md), the [Wanhao D9](https://wanhao.store/es/products/wanhao-duplicator-d9-300-mk2) and the [Goofoo Velo+](https://www.goofoo3d.com/Product_Consumer_1/23.html). The source repository contains the illustration code. Personal photographs and device nicknames stay in the local workspace.
+
 ## Libraries included in the repository
 
 | Package | Version | Upstream project and notices |

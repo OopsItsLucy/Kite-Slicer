@@ -6,6 +6,7 @@ import hashlib
 import json
 import plistlib
 import posixpath
+import re
 import stat
 import struct
 import unicodedata
@@ -39,6 +40,14 @@ def check_app(read, exists, expect_private):
                  "lib/three.js", "index.html", "style.css", "assets/icons.svg", "assets/icon.png",
                  "compatibility.json", "LICENSE"):
         require(exists(item), "Missing " + item)
+    if "handbook" in data or exists("ui/handbook.mjs"):
+        chapters = data.get("handbook", {})
+        require(len(chapters) >= 30 and "EINSTIEG.md" in chapters, "Incomplete handbook")
+        for name, digest in chapters.items():
+            require(re.fullmatch(r"[A-Z-]+\.md", name), "Unexpected handbook name")
+            page = "docs/" + name
+            require(exists(page) and hashlib.sha256(read(page)).hexdigest() == digest,
+                    "Missing or changed handbook page " + name)
     require(data["personal"] == bool(exists("local/device.json")), "Unexpected device data")
     require(data["personal"] == expect_private, "Unexpected private build flag")
     if expect_private:

@@ -141,8 +141,8 @@ function proofPoint(reference,candidate,item,island){
  if(area<Math.max(6*line*line,item.area*(native?.22:.57)))throw Error('Zu wenig zusammenhängende Auflage. Radius, Lage oder Form ändern.')
  if(contact<Math.max(.35,line*1.15))throw Error('Der Steg berührt das Teil auf zu kurzer Strecke. Kontakt verbreitern oder versetzen.')
  const active=added.filter(q=>earCollision(s,q.x,q.y,q.X,q.Y,.02))
- return {id:s.id,kind:s.kind,area:cut(area),contact:cut(contact),expected:item.area,detached:cut(detached),
-  step:cut(step),paths:active.length,tools:[...new Set(active.map(q=>q.tool))],second:cut(extra)}
+ const values=Float64Array.of(cut(area),cut(contact),cut(detached),cut(step),active.length,cut(extra))
+ return {values,tools:[...new Set(active.map(q=>q.tool))]}
 }
 
 function confirmPoints(reference,candidate,items){
@@ -165,9 +165,16 @@ export function proveEars(reference,candidate,layout,design){
  const a=reference.summary,b=candidate.summary
  if(a.layers!==b.layers||Math.abs(a.first-b.first)>.002)throw Error('Das Modell hat nach dem Vergleich eine andere Schichtfolge.')
  confirmPoints(reference,candidate,design.items)
- const checks=design.items.map(item=>{
+ // Keep an independent numeric snapshot for each location. A proof must
+ // retain its own raster measurements even after processing the next pad.
+ const rows=design.items.map(item=>{
   try{return proofPoint(reference,candidate,item,layout.islands[item.point.island])}
   catch(error){throw Error('Haftohr '+item.point.id+' · '+error.message)}
+ })
+ const checks=rows.map(({values,tools},i)=>{
+  const {point,area:expected}=design.items[i]
+  const [area,contact,detached,step,paths,second]=values
+  return {id:point.id,kind:point.kind,area,contact,expected,detached,step,paths,tools,second}
  })
  const area=checks.reduce((n,x)=>n+x.area,0)
  const contact=checks.reduce((n,x)=>n+x.contact,0)

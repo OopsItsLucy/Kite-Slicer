@@ -25,6 +25,7 @@ const fileTypes={
 }
 const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini','curaprofile']
 const allowedOutput=new Set(Object.keys(fileTypes))
+const bookPages=new Set(require('./core/handbook.mjs').chapters.map(c=>'docs/'+c.id+'.md'))
 const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm','.typeface':'application/json','.ttf':'font/ttf','.otf':'font/otf','.glb':'model/gltf-binary','.jpg':'image/jpeg','.md':'text/plain'}
 let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
 let pendingFiles=[]
@@ -148,6 +149,7 @@ function registerContent(){
    let file
    if(/^covers\/\d+\.png$/.test(p))file=path.join(covers,path.basename(p))
    else if(p==='license.md')file=path.join(base,'LICENSE')
+   else if(bookPages.has(p))file=path.join(base,p)
    else if(/^(?:app\.js|index\.html|style\.css|(?:lib|ui|assets)\/.+|core\/[a-z-]+\.mjs)$/.test(p))file=path.join(base,p)
    if(!file)return missing()
    const type=valueTypes[path.extname(p).toLowerCase()]

@@ -53,6 +53,9 @@ export class PartView{
    }
    this.root.add(new T.Mesh(geo,material))
   }
+  this.setFrame(box,frame,reset)
+ }
+ setFrame(box,frame,reset=false){
   this.center=box.getCenter(new T.Vector3())
   this.size=box.getSize(new T.Vector3())
   this.fitLength=Math.max(.1,this.size.length())
@@ -105,7 +108,7 @@ export class PartView{
   const tmp=new T.Vector3()
   for(const mesh of this.root.children){
    mesh.updateMatrixWorld()
-   const p=mesh.geometry.attributes.position.array
+   const p=mesh.userData.framePoints||mesh.geometry.attributes.position.array
    const inv=c.matrixWorldInverse.clone().multiply(mesh.matrixWorld)
    for(let i=0,step=3*Math.max(1,Math.floor(p.length/150000));i<p.length;i+=step){
     tmp.fromArray(p,i).applyMatrix4(inv)

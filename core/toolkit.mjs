@@ -1,3 +1,5 @@
+import {commandText} from './command-english.mjs'
+
 // Public, stable command identifiers. Neither settings nor imports contain executable commands.
 export const toolKey=r=>r.id+(r.value==null?'':'/'+r.value)
 const sections=[
@@ -41,6 +43,7 @@ const sections=[
  ['toCenter','Zentrieren','Das Modell zur Bettmitte bewegen.']
  ]],
  ['support','Überhang & Haftung','triangle-right','warm',[
+ ['ledges','Selbsttragende Schrägen','Flansche und Überhänge mit Schrägen oder Rippen ergänzen.','überhang stützfrei fase ausleger'],
  ['bores','Bohrungen ohne Stützen','Die Oberkante als druckbares Dach formen.','supportfrei stützfrei schrauben senkung teardrop'],
  ['braces','Abreißstützen','Stege gezielt unter einer Brücke platzieren.','support brücken steg'],
  ['ears','Haftohren','Die erste Schicht an Ecken verbreitern.','mouse ears warping brim ecken löst sich'],
@@ -49,6 +52,8 @@ const sections=[
  ['orient','Ausrichtung optimieren','Eine geeignete Druckseite suchen.','lage wenig support stützen'],
  ['studyOverhang','Überhänge vergleichen','Varianten slicen und Druckwege vergleichen.','support ohne stützen brücken'],
  ['analyzeBearing','Auflage und Brücken','Freie Bahnen im G-Code entdecken.','support überhang luft'],
+ ['ledges/shelf','Probe · Ausleger','Stützen und selbsttragende Schrägen vergleichen.','demo überhang rippen'],
+ ['ledges/flange','Probe · Flansch','Eine Schräge um einen hohlen Schaft legen.','demo überhang flansch'],
  ['bores/roof','Probe · Querbohrung','Am Beispielteil das Dach ausprobieren.','demo loch überhang'],
  ['bores/step','Probe · Schraubensenkung','Eine Senkung schrittweise abstützen.','demo überhang'],
  ['bores/mixed','Probe · Bohrungen','Mehrere Öffnungen am Muster prüfen.','demo überhang'],
@@ -79,6 +84,7 @@ const sections=[
  ['addPlate','Neue Platte','Eine weitere Druckfläche hinzufügen.'],
  ['slice','Platte slicen','Druckwege der aktiven Platte berechnen.','schneiden gcode'],
  ['slice/all','Alle Platten slicen','Druckwege für das Projekt berechnen.'],
+ ['restRolls','Restrollen kombinieren','Mehrere passende Spulen mit Wechselpausen einplanen.','Reichweite Filament Wechsel Restspulen Reserve'],
  ['reach','Reicht die Spule?','Restmenge und Verbrauch je Schicht vergleichen.','Reichweite Filament Wechsel Reserve'],
  ['imprint','Schichtlupe','Druckbahnen messen und QR-Codes prüfen.','schicht unterseite druckwege'],
  ['textSearch','Im G-Code suchen','Befehle in der Vorschau finden.','gcode'],
@@ -90,6 +96,8 @@ const sections=[
  ['snapshot','Bildschirmfoto','Die aktuelle Ansicht als Bild sichern.','screenshot png']
  ]],
  ['quality','Qualität & Kalibrierung','scan-search','accent',[
+ ['handbook/ENGLISH','English quick start','Read setup instructions and try Kite in English.','Englisch Einstieg Tutorial Hilfe'],
+ ['handbook','Handbuch','Alle Anleitungen lokal lesen und durchsuchen.','hilfe lesen lesezeichen tutorial lernen'],
  ['systemTest','Systemtest','Beide Rechenmodule mit einem Testkörper prüfen.','diagnose installation test prüfen software'],
  ['tours','Geführte Rundgänge','Schritt für Schritt durch Kite.','Einführung erster Druck Einstieg Tutorials'],
  ['diagnosis','Druckhilfe','Fehler eingrenzen und Maßnahmen finden.','hilfe problem strings qualität druckfehler'],
@@ -151,7 +159,7 @@ export function makeCatalog(records){
   const attach=(id,name,detail,tags)=>{
    const cmd=commands.get(id)
    if(!cmd)return
-   result.push({id,cmd,title:name,detail,group,label:norm(name),index:norm([name,cmd.title,detail,tags,cmd.keywords,title].join(' '))})
+   result.push({id,cmd,title:name,detail,group,label:norm(name),index:norm([name,cmd.title,detail,tags,cmd.keywords,title,commandText(cmd).terms].join(' '))})
   }
   for(const entry of entries)attach(...entry)
   if(key==='quality')for(const [id,r] of commands){

@@ -14,6 +14,7 @@ import {registerNest} from './ui/nest.mjs'
 import {registerHeights} from './ui/heights.mjs'
 import {registerPaint} from './ui/paint.mjs'
 import {registerBores} from './ui/bores.mjs'
+import {registerLedges} from './ui/ledges.mjs'
 import {registerBraces} from './ui/braces.mjs'
 import {registerLattice} from './ui/lattice.mjs'
 import {registerEars} from './ui/ears.mjs'
@@ -39,7 +40,7 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
+ registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data

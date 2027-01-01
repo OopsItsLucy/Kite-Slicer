@@ -62,7 +62,7 @@ const vertex=[
  '  }else{world+=across*width*.507*position.y+vertical*height*.503*position.z;}',
  '  gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);',
  '  tint=mode==1?b.rgb:a.rgb;',
- '  if(mode==8&&!move){',
+ '  if(mode==9&&!move){tint=toolColors[int(bearing)].rgb;}else if(mode==8&&!move){',
  '    vec4 load=loadColor[int(bearing)];',
  '    if(load.a<.5){gl_Position=vec4(3.,3.,3.,1.);return;}',
  '    tint=load.rgb;',
@@ -128,6 +128,15 @@ function makeGeo(data,slim,bearing){
  g.instanceCount=data.length/STRIDE
  g.setAttribute('bearing',new T.InstancedBufferAttribute(bearing||new Uint8Array(g.instanceCount),1,false))
  return g
+}
+// One independent material and layer mask, with read-only shared path data.
+export function sectionMesh(p,data,slim){
+ const mesh=new T.Mesh(makeGeo(data,slim),material(p,slim))
+ mesh.frustumCulled=false
+ const u=mesh.material.uniforms
+ u.mode.value=9
+ for(const role of [0,16,17,18])u.roleColors.value[role].w=0
+ return mesh
 }
 export function motionAt(p,i){
  const n=clamp(i,0,p.segments-1),c=p.chunks[Math.floor(n/p.chunkSize)]

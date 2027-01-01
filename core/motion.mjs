@@ -101,7 +101,7 @@ export function summarize(code){
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
  return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes},tandemMode(printer,code))
 }
-export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,layerFlow=false,objectTools=false}={}){
+export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,verifyRelay=false,layerFlow=verifyRelay,objectTools=false}={}){
  const summary=summarize(code)
  let x=0,y=0,z=0,E=0,F=0,unit=1,absolute=true,relativeE=initialRelative,tool=0,prevTool=-1,role=15,fan=0,temp=0,lh=.2,width=summary.nozzle||.4
  let travel=0,printed=0,arcCount=0,badArcs=0,changes=0,retracts=0,dwell=0,totalTime=0,flush=0
@@ -118,6 +118,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
  const indices=layerFlow?new Int32Array(64).fill(-1):null
  function collect(mm,flushMove){
   if(!consumption||!(mm>0)||tool<0||tool>=64)return
+  if(verifyRelay&&layer&&!layer.feedLine)layer.feedLine=lastLine
   let i=indices[tool],at=layers.length-1
   if(i<0||consumption[i]!==at){
    if(consumption.length>=1048576){consumption=null;return}
@@ -183,7 +184,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
    if(bed&&Number.isFinite(+bed[1]))maxBed=Math.max(+bed[1],maxBed)
    continue
   }
-  if(active&&/^(?:PAUSE\b|M0\b|M1\b|M25\b|M600\b|M601\b|M400\s+U1(?:\s|$))/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z})
+  if(active&&/^(?:PAUSE\b|M0\b|M1\b|M25\b|M600\b|M601\b|M400\s+U1(?:\s|$))/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z,...(verifyRelay?{command:line.match(/^(?:M400\s+U1|[A-Z]+\d*)/i)[0].toUpperCase().replace(/\s+/g,' ')}:{})})
   const m=cmd.exec(line);if(!m)continue
   const letter=m[1].toUpperCase(),g=Number(m[2])
   if(letter==='T'){
