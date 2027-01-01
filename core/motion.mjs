@@ -84,7 +84,7 @@ export function summarize(code){
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
  return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes},tandemMode(printer,code))
 }
-export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip}={}){
+export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,layerFlow=false}={}){
  const summary=summarize(code)
  let x=0,y=0,z=0,E=0,F=0,unit=1,absolute=true,relativeE=initialRelative,tool=0,prevTool=-1,role=15,fan=0,temp=0,lh=.2,width=summary.nozzle||.4
  let travel=0,printed=0,arcCount=0,badArcs=0,changes=0,retracts=0,dwell=0,totalTime=0,flush=0
@@ -95,6 +95,20 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
  const hasMarks=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER|LAYER\s*:\s*-?\d+)\b/im.test(code)
  const chunks=[],sourceChunks=[],chunkSize=65536
  let chunk,source,lineAt=0
+ // Sparse quadruplets for preview only. Layer and tool are zero based.
+ // Keep explicit flush lengths separate, including stationary purge moves.
+ let consumption=layerFlow?[]:null
+ const indices=layerFlow?new Int32Array(64).fill(-1):null
+ function collect(mm,flushMove){
+  if(!consumption||!(mm>0)||tool<0||tool>=64)return
+  let i=indices[tool],at=layers.length-1
+  if(i<0||consumption[i]!==at){
+   if(consumption.length>=1048576){consumption=null;return}
+   i=indices[tool]=consumption.length
+   consumption.push(at,tool,0,0)
+  }
+  consumption[i+(flushMove?3:2)]+=mm
+ }
  function begin(at){
   if(layer)layer.end=segments
   layer={start:segments,end:segments,z:round(at),height:lh,time:0,distance:0,changes:0,line:lastLine}
@@ -193,6 +207,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   const length=a?Math.hypot(a.delta*a.rad,Z-z):Math.hypot(X-x,Y-y,Z-z)
   if(de<-.05&&!wipe)retracts++
   if(purging&&de>0)flush+=de
+  if(consumption&&de>0&&(purging||role===17&&!wipe))collect(de,true)
   if(length<.00001){x=X;y=Y;z=Z;continue}
   const kind=purging?17:wipe||de<0?16:de>0?role:0
   const time=length/Math.max(.5,F)
@@ -200,6 +215,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   if(kind!==0&&kind!==16&&kind!==17&&kind!==18){
    printed+=length
    extruded[tool]=(extruded[tool]||0)+de
+   if(consumption)collect(de,false)
    const byRole=materialMM[tool]??=Array(roles.length).fill(0)
    byRole[kind]+=de
    used.add(tool)
@@ -238,5 +254,5 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
  }
  const stats={...summary,seconds,changes:changes||summary.changes,events,used:[...used],travel,printed,arcCount,badArcs,retracts,extruded,materialMM,flush,maxSpeed,maxFlow,maxHeight,maxWidth,maxTemp,maxBed,roleLengths,roleSeconds,pathBounds:valid(pathBounds),objectBounds:valid(objectBounds),wallBounds:valid(wallBounds),towerBounds:valid(towerBounds),layerBounds:valid(layerBounds),firstPrint,lines:lastLine}
  stats.violation=violation;stats.maxTravel=maxTravel
- return {chunks,sourceChunks,chunkSize,layers,segments,stats}
+ return {chunks,sourceChunks,chunkSize,layers,segments,stats,...(layerFlow?{layerFlow:consumption?new Float64Array(consumption):null}:{})}
 }

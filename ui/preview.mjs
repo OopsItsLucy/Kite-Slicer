@@ -1,3 +1,4 @@
+import {layerReach} from './reach.mjs'
 import {tandemTools,tandemNotice} from '../core/tandem.mjs'
 import {materialAt} from '../core/variant.mjs'
 import {illustrated} from './thumbnails.mjs'
@@ -207,6 +208,7 @@ function previewSidebar(){
   timeExperience(p)+
   (warnings.length?'<button class="warning-link"'+act('printWarnings')+'>'+ic('triangle-alert',16)+h(warnings.length===1?'1 Hinweis zur Datei':warnings.length+' Hinweise zur Datei')+ic('chevron-right',15)+'</button>':'')+
   (items?'<div class="use-list">'+items+'</div>':'')+
+  (p.layerFlow?.length?btn('reach','Reicht die Spule?','spool','full small bearing-launch','','Verbrauch je Schicht und mögliche Wechsel planen'):'')+
   (s.changes>0?'<button class="row btn ghost small full"'+act('materialFlow','','Material und Wechsel untersuchen')+'>'+ic('repeat-2',15)+fmt(s.changes,0)+' Filamentwechsel'+ic('chevron-right',14)+'</button>':'')+
   (!p.external&&s.changes>0?btn('optimizeMaterial','Material sparen','columns-2','full small bearing-launch'):'')+
   (ui.color==='bearing'?'':btn('analyzeBearing',p.bearing?'Auflage ansehen':'Auflage prüfen','layers-2','full small bearing-launch','','Freie Bahnen mit den vorherigen Schichten vergleichen'))+'</section>'+
@@ -437,6 +439,17 @@ function textSearch(){
  }
 }
 
+function reach(){
+ const p=S.preview
+ if(!p||S.view!=='preview'||!ui)return
+ stop()
+ const spiral=!p.external&&process().spiral_mode==='1'
+ layerReach(p,ui.high,spiral,(i,ask)=>{
+  if(p!==S.preview||!ui)return
+  ui.low=0;ui.single=false;moveLayer(i);previewSidebar()
+  if(ask)layerEvent()
+ })
+}
 function layerEvent(){
  const p=S.preview
  if(!p||p.external)return
@@ -619,7 +632,7 @@ function exportMenu(v,b){
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
  use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast('Druckpaket gespeichert.')},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer,compare,
-  stopPreview:stop,jumpChange:ev=>{
+  stopPreview:stop,reach,jumpChange:ev=>{
    if(!S.preview||!ui)return
    const l=S.preview.layers[ev.layer-1]
    if(!l)return

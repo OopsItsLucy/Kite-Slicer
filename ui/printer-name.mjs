@@ -91,8 +91,13 @@ export function renamePrinter(id) {
     },
   })
   const input = $('input[name=name]', d)
+  const clearError = () => {
+    $('[role=alert]', d).textContent = ''
+  }
+  input.addEventListener('input', clearError)
   input.select()
   $('#printer-original', d).onclick = () => {
+    clearError()
     input.value = standard
     input.select()
   }

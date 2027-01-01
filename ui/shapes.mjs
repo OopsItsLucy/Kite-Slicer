@@ -1,11 +1,12 @@
 import * as T from 'three'
+import {printBadge} from '../core/kite-sample.mjs'
 import {typeface,fonts} from './fonts.mjs'
 import {backend,asPoints} from '../core/solid.mjs'
 import {area,textArtwork} from '../core/artwork.mjs'
 import {recipe} from '../core/recipe.mjs'
 import {consent,replaceDesign} from './recipes.mjs'
 import {S,api,$,$$,use,run,call,emit,toast,err,modal,field,numberInput,opt,confirmFoot,menu,menuItem,btn,ic,act,hint,uid,fmt,h} from './base.mjs'
-import {makeModel,edit,appendModels,ground,center,arrange,combined,groupOf,roles,bed,select} from './document.mjs'
+import {hasTower,makeModel,edit,appendModels,ground,center,arrange,combined,groupOf,roles,bed,select} from './document.mjs'
 import {ripple,tray,gear,examples} from '../core/shapes.mjs'
 import {geometryPoints} from './import.mjs'
 const size=(name,value=30)=>[name,value,1,1600,'mm']
@@ -125,12 +126,27 @@ function addMenu(v,b){
  if(v==='modifier')basic=['cube','cylinder','sphere','text']
  menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('bores','Bohrungsprobe …','drill','mixed')+menuItem('photoRelief','Farbrelief aus Bild …','image-plus')+menuItem('relief','Einfaches Höhenrelief …','image')+menuItem('examples','Beispiele','library'))
 }
+async function badgeExample(){
+ await call('navigate','prepare')
+ const e=bed(),group=uid()
+ const parts=printBadge({x:e.cx,y:e.cy,slots:S.tools.length})
+ const models=parts.map(m=>makeModel(m.points,m.name,{placed:true,slot:m.slot,group}))
+ const first=!S.models.length||S.showcase&&S.plates.length===1
+ edit('Kite-Anhänger einfügen',()=>{
+  appendModels(models,{keep:first})
+  if(first&&hasTower()&&arrange(S.plate,{only:models,rotate:false}).length)
+   toast('Vor dem Slicen Platz für den Spülturm schaffen.','warn')
+  S.tool='select'
+ })
+ S.renderer.view('home')
+}
 function examplesDialog(){
- const d=modal({title:'Beispiele',subtitle:'Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.',icon:'library',body:'<div class="grid2">'+examples.map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+x.name+'</b><p>'+x.desc+'</p></button>').join('')+'</div>',foot:btn('dismiss','Schließen')})
+ const d=modal({title:'Beispiele',subtitle:'Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.',icon:'library',body:'<div class="grid2">'+[...examples,{id:'badge',icon:'layers-3',name:'Kite-Anhänger',desc:'Eine Öse und drei erhabene Flächen. Nutzt bis zu vier eingerichtete Filamentplätze.'}].map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+x.name+'</b><p>'+x.desc+'</p></button>').join('')+'</div>',foot:btn('dismiss','Schließen')})
 }
 export function registerShapes(){
- use({addMenu,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
+ use({addMenu,badgeExample,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
   sample:async(id,b)=>{
+   if(id==='badge'){b?.closest('dialog')?.close();return badgeExample()}
    const sample=examples.find(x=>x.id===id)
    b?.closest('dialog')?.close()
    await call('navigate','prepare')

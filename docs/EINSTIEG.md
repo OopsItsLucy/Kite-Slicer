@@ -63,6 +63,8 @@ Der Vergleich **Material sparen** slict mehrere Varianten und zeigt Zeit, Wechse
 
 ## 5. Spulen und Verlauf
 
+Prüfe in der Vorschau über [Reicht die Spule?](REICHWEITE.md) die Restmenge je Schicht, plane einen Wechsel mit Reserve oder exportiere den Verlauf. Für mehrere Farben gibt es den **Kite-Anhänger** im Beispielmenü.
+
 [Die Lageranleitung](LAGER.md) erklärt Inventur, Rollen in Serie, Materialplan, Lieferzeiten und die Einkaufsliste.
 
 Registriere eine Spule mit Nettogewicht oder wiege die volle Rolle und ziehe die Tara ab. Weise sie einem tatsächlich beladenen Platz zu. Die App kann bei passender Telemetrie aufeinanderfolgende Messungen des verbrauchten Filaments in Gramm umrechnen. Dafür müssen die App verbunden und der aktive Platz eindeutig sein. Ein Prozentwert am Feeder kann ungenau sein.

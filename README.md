@@ -45,6 +45,8 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 ## Material planning and painting
 
+The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to the layer preview. Inspect the estimated balance with a reserve, try a different weight without changing inventory, export a CSV, or review a suggested pause. The built-in Kite key fob is an original four-part print that adapts to one through four material slots.
+
 - [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
 - [Image reliefs](docs/FARBRELIEF.md) build actual printable height maps, with either height transitions or painted faces.
 - [Plate optimization](docs/NESTING.md) fits shapes into gaps and holes while keeping the footprint of a purge tower free. Check with an optional local slice.

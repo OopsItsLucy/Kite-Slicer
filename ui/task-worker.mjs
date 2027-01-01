@@ -18,7 +18,7 @@ const actions={
   const {stats,layers}=parseMotion(code,{geometry:false,progress})
   return {stats,layers:layers.length}
  },
- motion:({code,limit})=>parseMotion(code,{geometry:true,limit,progress}),
+ motion:({code,limit})=>parseMotion(code,{geometry:true,limit,progress,layerFlow:true}),
  bearing:data=>supportMap(data,progress),
  adaptJob:({models,opts})=>adaptJob(models,opts)
 }
@@ -30,7 +30,10 @@ self.onmessage=async({data})=>{
   else if(data.name==='unpack')for(let p of result.plates)for(let m of p.models)buffers.add(m.points.buffer)
   else if(data.name==='mf')for(let m of result.parts||[])buffers.add(m.points.buffer)
   else if(data.name==='boolean'||data.name==='motion')for(let v of result.chunks||result)buffers.add(v.buffer)
-  if(data.name==='motion')for(let v of result.sourceChunks)buffers.add(v.buffer)
+  if(data.name==='motion'){
+   for(let v of result.sourceChunks)buffers.add(v.buffer)
+   if(result.layerFlow)buffers.add(result.layerFlow.buffer)
+  }
   if(data.name==='bearing')buffers.add(result.levels.buffer)
   postMessage({result},[...buffers])
  }catch(e){postMessage({error:String(e?.message||e)})}
