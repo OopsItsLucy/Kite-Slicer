@@ -49,7 +49,7 @@ def combine(arm_zip, intel_zip, stage):
                     require(binary.read(4) == b"\xcf\xfa\xed\xfe", "Unexpected architecture difference " + rel)
             combined = stage / "universal.tmp"
             run("lipo", "-create", one, two, "-output", combined)
-            run("lipo", "-verify_arch", "arm64", "x86_64", combined)
+            run("lipo", combined, "-verify_arch", "arm64", "x86_64")
             combined.chmod(one.stat().st_mode & 0o777)
             combined.replace(one)
             merged += 1
@@ -122,7 +122,7 @@ def validate(image, cache, test_desktop):
         info = plistlib.loads((contents / "Info.plist").read_bytes())
         require(info["CFBundleExecutable"] == NAME, "Wrong bundle executable")
         require(info["CFBundleIdentifier"] == "org.kiteslicer.desktop", "Wrong bundle ID")
-        run("lipo", "-verify_arch", "arm64", "x86_64", exe)
+        run("lipo", exe, "-verify_arch", "arm64", "x86_64")
         app = contents / "Resources/app"
         require(not (app / "local").exists() and not (app / "runtime").exists(), "Non-public build")
         data = check_app(lambda n: (app / n).read_bytes(), lambda n: (app / n).is_file(), False)
