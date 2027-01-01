@@ -1,14 +1,24 @@
 # Kite Slicer
 
-[![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1)
+**[Download for Windows · EXE](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe)** &nbsp; · &nbsp; **[Download for Mac · DMG](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg)** &nbsp; · &nbsp; [Source code · ZIP](https://github.com/OopsItsLucy/Kite-Slicer/archive/refs/tags/v0.22.2.zip)
 
-**[English trailer · 90 s](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Slicer-Trailer.mp4)** · **[Deutscher Trailer · 90 s](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Slicer-Trailer-DE.mp4)** · [Source preview and seven 3MF projects](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1) · [Offline profile tests](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Profiltests.html)
+[Quick start · PDF](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Quick-Start.pdf) · [Install and update](docs/INSTALL.md) · [Deutsch · Installation und Updates](docs/INSTALL.md#kite-slicer-installieren) · [Find your printer](docs/PRINTERS.md) · [Release notes and checksums](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
 
-[Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [English quick start](docs/ENGLISH.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
+[![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
 
-Kite Slicer is an open-source desktop application for FFF and FDM printing. Choose **English** on the welcome screen or switch between German and English in Settings. Translation covers the main workspace, process settings, tours and layer preview. Some tools, device messages and handbook chapters still use German. Press Ctrl+K or Command+K to search commands and settings in either language. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
+Kite Slicer is an open-source desktop app for filament 3D printing. Choose a printer and nozzle, prepare a plate, inspect the layers, and track your filament and print history in one workspace. Start with **Easy** presets or fine-tune the process in **Advanced** and **Expert** modes.
 
-**Preview status** — The [0.22 release](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1) includes source code, examples and test results. You need to build the app locally. The Windows desktop has been exercised with both embedded engines. Native macOS launch tests and physical printer tests are still pending. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
+| System | Installation | One-time download inside Kite |
+| --- | --- | --- |
+| [Windows x64](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe) | Run the installer and open Kite from the Start menu | 438 MB |
+| [macOS 13+ · Apple Silicon](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg) | Drag Kite Slicer to Applications | 551 MB |
+| [macOS 13+ · Intel](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg) | Use the same universal DMG | 558 MB |
+
+On first launch, Kite downloads and verifies its slicing components. You can also use the [offline setup](docs/INSTALL.md#first-launch). You do not need another slicer or a cloud account. The Windows installer has no trusted publisher certificate and the Mac app has local signing only, without Apple notarization. Your system may warn or block installation. Keep its protections enabled.
+
+**Schon Kite installiert?** Ab Version 0.22.2 findest du unter **Kite → Nach Updates suchen** die neue Version. Bei älteren Ausgaben installierst du das passende Paket einmal von Hand. [Deutscher Einstieg](docs/EINSTIEG.md) · [English quick start](docs/ENGLISH.md) · [Contribute](CONTRIBUTING.md)
+
+Choose English or German during setup. Press Ctrl+K or Command+K to search for tools and settings. Some detailed tools and handbook chapters are still in German.
 
 | Prepare a model | Inspect the layers |
 | --- | --- |
@@ -23,7 +33,7 @@ The screenshots use the included examples and a synthetic inventory. [Component 
 1. Choose a machine, the actual nozzle, a plate and a material. Use an easy preset or show the advanced and expert settings.
 2. Load a model, arrange a batch, paint materials and supports, inspect the mesh or cut and modify parts. The local project format keeps multiple plates and their individual processes.
 3. Slice and inspect layer paths, extrusion, tool changes, overhangs and estimated costs. Compare alternative settings and material usage on the same geometry before accepting a change.
-4. Save G-code, a supported print packet or a ZIP with a plate schedule. Store prepared jobs locally. Connecting a compatible LAN printer is optional. No print is started automatically.
+4. Export G-code, a print packet or a ZIP with a plate schedule. When a matching LAN printer supports direct start, **Upload only** and **Start print** are separate choices. A start requires explicit confirmation. See [printer connection notes](docs/INSTALL.md#first-printer-test).
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
@@ -96,9 +106,13 @@ Each of these 479 profiles also generated a five-piece test plate at 46 degrees 
 
 The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
-The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
+For the 0.22.2 release, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/runs/53146294825) exercise a Windows x64 setup and the same universal disk image on Intel and Apple Silicon. They include first launch, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. The Windows upgrade fixture uses the current payload labelled as an earlier version, plus an obsolete tracked file. Printer command tests use simulated devices.
 
 ## Build a standalone copy
+
+Most people only need the [desktop downloads](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest). To reproduce the public packages, see the [release checklist](docs/RELEASE.md) and [manual desktop build](.github/workflows/desktop.yml). The Windows installer wraps a per-user MSI. The universal macOS build uses `python3 tools/mac_release.py dist/Kite-Slicer-macOS.dmg` on macOS. Both install their verified components on first launch.
+
+The following steps build a development copy with bundled components.
 
 Use Node.js 24 and Python 3.11 or newer. The packaging script fetches the pinned inputs in [tools/artifacts.json](tools/artifacts.json) and checks their digests. Network access is required once for the build cache. No npm install is needed for packaging or the unit tests. Use an empty target path. On Windows set `PYTHON` to the path to python.exe if it is unavailable on PATH.
 
@@ -166,7 +180,14 @@ The extended suite exercises round and rectangular custom beds, centred origins,
 
 ## Local monitoring
 
-The network adapters cover selected Creality LAN devices, Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml). Use a trusted local network. The device editor accepts explicit private IPv4 addresses. API keys and passwords use the OS-backed Electron key store when available. The HTTP transport is local and unencrypted. Camera paths should contain no passwords. The UI supports MJPEG and periodically refreshed JPEG or PNG images.
+Use a trusted local network. The device editor accepts an explicit private IPv4 address. API keys and passwords use the OS-backed Electron key store when available. HTTP transports on the LAN are unencrypted. Keep credentials out of camera paths. The UI supports MJPEG, periodic JPEG or PNG and full-screen camera viewing.
+
+| Printer or host | In this release |
+| --- | --- |
+| Compatible Creality K1 family, Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) | Upload a newly sliced plate, or request a start after checking the matching device, materials and clear build area. The start needs an idle machine and an exact file readback. Firmware support varies. |
+| Selected Bambu Lab A1, P1 and X1 models | Encrypted local status and AMS data where available. Selected A1 and P1 cameras are supported. Machine controls depend on firmware authorization. Use a memory card to transfer a sliced job. |
+| Anycubic Kobra S1 and Kobra 2 Pro | Select the individual printer and nozzle. Export the sliced file to removable media and start at the printer. Direct transfer to stock S1 firmware is unavailable in this release. |
+| Supported Duet, DSF and Elegoo LAN configurations | Device-specific monitoring and transfer options. Start your file on the device. |
 
 - An upload is a confirmed file transfer. The app associates the resulting filename and device with a locally observed job. A measured length takes priority. The optional PrusaLink estimate is single-use, requires an uninterrupted session and a confirmed single roll, and can be reversed.
 - The notification list is session-only. An optional temporary desktop window and an independent read-only monitor use a separate preload without machine commands. Desktop alerts are disabled by default.
@@ -175,8 +196,10 @@ The network adapters cover selected Creality LAN devices, Moonraker, OctoPrint a
 
 ## Privacy and release status
 
+With update checks enabled, Kite reads the public GitHub release information once a day at startup. The request does not include your printer data, credentials or projects. You can turn it off in Settings. Downloads require your action. See [Updates and earlier copies](docs/INSTALL.md#updates-and-earlier-copies).
+
 Keep personal builds, devices, backups, user presets, camera frames and job files private. The `--personal` argument creates a local build that can contain a LAN address, profile names and machine adjustments. Never include these in a public release. The source checkout works without any personal folder. Connecting a device is an explicit choice in a generic build.
 
-This is an independent preview. Check dimensions, nozzle, material limits, start and end sequences, first-layer clearance and the actual tool order on your own hardware. A path analysis is an estimate, and automated checks cannot certify a physical print. Commands that change a printer require confirmation.
+Kite is an independent open-source project. Check dimensions, nozzle, material limits, start and end sequences, first-layer clearance and the actual tool order on your own hardware. A path analysis is an estimate, and automated checks cannot certify a physical print. Commands that change a printer require confirmation.
 
 The application source uses [GNU AGPL v3](LICENSE). Upstream components retain their own notices. Review the [source inventory and distribution checklist](docs/COMPONENTS.md) before publishing binaries.
