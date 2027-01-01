@@ -8,6 +8,8 @@ const {compile}=require('./project.cjs')
 const {slice,binary}=require('./native.cjs')
 const {parseMotion}=require('./motion.mjs')
 const {supportMap}=require('./support.mjs')
+const {bridgeProbe,bridgeOutput}=require('./bridge-axis.mjs')
+const {partProbe}=require('./bridge-parts.mjs')
 const {strategySummary}=require('./overhang.mjs')
 const {ledgeImpact}=require('./ledge-impact.mjs')
 const {relayEvidence}=require('./spool-relay.mjs')
@@ -90,8 +92,12 @@ async function request(method,data,progress){
    if(method==='study'){
     progress('Auflage vergleichen')
     const gap=parseFloat(code.match(/^;\s*support_top_z_distance\s*=\s*([0-9.]+)\s*$/im)?.[1])||0
-    const {report}=supportMap({...parsed,opts:{supportGap:gap,maxSpan:data.maxSpan,alignedSupport:/^;\s*independent_support_layer_height\s*=\s*0\s*$/im.test(code)}})
+    const multi=data.bridgeParts?partProbe(data,{scan:data.bridgeParts.scan===true,draw:data.bridgeParts.draw===true,machine:e}):null
+    const axis=data.bridgeStudy&&!multi?bridgeProbe({scan:data.bridgeStudy.scan===true,draw:true}):null
+    const {report}=supportMap({...parsed,opts:{supportGap:gap,maxSpan:data.maxSpan,alignedSupport:/^;\s*independent_support_layer_height\s*=\s*0\s*$/im.test(code)}},undefined,multi||axis)
     return {summary:strategySummary(report),stats:{...parsed.stats,layerCount:parsed.layers.length},warnings,
+     ...(axis?{bridge:bridgeOutput(axis,report,parsed,code)}:{}),
+     ...(multi?{bridgeParts:multi.output(report,parsed,code)}:{}),
      ...(data.ledgeBands?{impact:ledgeImpact(report,data.ledgeBands)}:{})}
    }
    return {code,packet,pause:e.pause,...(opts.verifyRelay?{relay:relayEvidence(parsed)}:{}),stats:{...parsed.stats,layerCount:parsed.layers.length},nativeStats:stats,warnings,tools,process:processName,machine:e.machine,id:e.id,hardware:machineKey(catalog.get(e.id).e,data.machine)}

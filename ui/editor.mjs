@@ -1,3 +1,4 @@
+import {lx,localSetting,numberLocale} from './language.mjs'
 import * as T from 'three'
 import {registerJoints} from './joint.mjs'
 import {designCaption,editDesign} from './recipes.mjs'
@@ -14,10 +15,10 @@ const labels={move:'Verschieben',scale:'Skalieren',rotate:'Drehen',select:'Auswa
 const real=x=>+Number(x).toFixed(3)
 const isModifier=m=>m&&m.role!=='part'
 const groupedSelection=()=>S.chosen.some(m=>m.group)
-const showColors=models=>S.tools.map((t,i)=>'<button type="button" class="model-color '+(models.every(m=>m.slot===i+1)?'on':'')+'"'+act('setSlot',i+1,'Platz '+(i+1)+' · '+shortMat(t.material))+'>'+chip(t.color,i+1)+'</button>').join('')
+const showColors=models=>S.tools.map((t,i)=>'<button type="button" class="model-color '+(models.every(m=>m.slot===i+1)?'on':'')+'"'+act('setSlot',i+1,(lx('Platz')+' ')+(i+1)+' · '+shortMat(t.material))+'>'+chip(t.color,i+1)+'</button>').join('')
 let collapsed=false,units='mm',uniform=true,clipboard=[],ruler=[],cutMode={axis:2,value:null,keep:'both',pin:false},analysisID=0
 export function inspectorBox(title,icon,body,more=''){
- return '<aside class="inspector glass"><div class="inspect-title">'+ic(icon,17)+'<b class="clip">'+h(title)+'</b><span class="grow"></span>'+more+ib('leaveTool','x','Schließen · Esc','','tiny')+'</div><div class="inspect-body">'+body+'</div></aside>'
+ return '<aside class="inspector glass"><div class="inspect-title">'+ic(icon,17)+'<b class="clip">'+h(title)+'</b><span class="grow"></span>'+more+ib('leaveTool','x',lx('Schließen · Esc'),'','tiny')+'</div><div class="inspect-body">'+body+'</div></aside>'
 }
 function leaveTool(){
  if(S.tool==='select')select([])
@@ -48,69 +49,69 @@ function transformBody(){
  const multiple=models.length>1,kind=S.tool
  const local=extent(m.points)
  const position=[b.x,b.y,b.minZ]
- const subject=multiple?models.length+' ausgewählt':m.name
- let top='<div class="line"><strong class="clip" data-tip="'+h(subject)+'">'+h(subject)+'</strong>'+(!multiple?ib('renameModel','pencil','Umbenennen',m.id,'tiny'):'')+'</div>'+
+ const subject=multiple?models.length+(' '+lx('ausgewählt')):m.name
+ let top='<div class="line"><strong class="clip" data-tip="'+h(subject)+'">'+h(subject)+'</strong>'+(!multiple?ib('renameModel','pencil',lx('Umbenennen'),m.id,'tiny'):'')+'</div>'+
  '<div class="measure-dims" id="object-size">'+dims.map(x=>fmt(b[x],2)).join(' × ')+' mm</div>'
- if(models.some(m=>m.locked))return top+hint('Auswahl ist gesperrt.','lock-keyhole')+btn('toggleLock','Entsperren','lock-keyhole-open','full mt')
+ if(models.some(m=>m.locked))return top+hint(lx('Auswahl ist gesperrt.'),'lock-keyhole')+btn('toggleLock',lx('Entsperren'),'lock-keyhole-open','full mt')
  let content=''
  if(kind==='move'){
-  content='<div class="line sub-label"><span>Mittelpunkt X/Y · Unterkante Z</span><small>mm</small></div>'+numeric('position',position,-10000,10000,'mm','Position')+
-  '<div class="grid2 mt">'+btn('toCenter','Zentrieren','crosshair','small')+btn('ground','Aufsetzen','arrow-down-to-line','small')+'</div>'
+  content=('<div class="line sub-label"><span>'+lx('Mittelpunkt X/Y · Unterkante Z')+'</span><small>mm</small></div>')+numeric('position',position,-10000,10000,'mm',lx('Position'))+
+  '<div class="grid2 mt">'+btn('toCenter',lx('Zentrieren'),'crosshair','small')+btn('ground',lx('Aufsetzen'),'arrow-down-to-line','small')+'</div>'
  }else if(kind==='rotate'){
-  content='<div class="line sub-label"><span>'+(multiple?'Um Betrag drehen':'Winkel')+'</span><small>Grad</small></div>'+numeric('rotation',rotationValues(m,!multiple),-36000,36000,'°','Winkel')+
-  '<div class="axis-inputs rotate-steps">'+axes.map((key,i)=>'<div>'+ib('turn','rotate-ccw','−90° um '+key,i+'|-90','tiny')+ib('turn','rotate-cw','+90° um '+key,i+'|90','tiny')+'</div>').join('')+'</div>'+
-  '<div class="grid2 mt">'+btn('resetRotation','Zurücksetzen','rotate-ccw','small')+btn('orient','Optimieren','scan-line','small')+'</div>'
+  content='<div class="line sub-label"><span>'+(multiple?lx('Um Betrag drehen'):lx('Winkel'))+('</span><small>'+lx('Grad')+'</small></div>')+numeric('rotation',rotationValues(m,!multiple),-36000,36000,'°',lx('Winkel'))+
+  '<div class="axis-inputs rotate-steps">'+axes.map((key,i)=>'<div>'+ib('turn','rotate-ccw',(lx('−90° um')+' ')+key,i+'|-90','tiny')+ib('turn','rotate-cw',(lx('+90° um')+' ')+key,i+'|90','tiny')+'</div>').join('')+'</div>'+
+  '<div class="grid2 mt">'+btn('resetRotation',lx('Zurücksetzen'),'rotate-ccw','small')+btn('orient',lx('Optimieren'),'scan-line','small')+'</div>'
  }else if(kind==='scale'){
   const values=units==='mm'?dims.map((key,i)=>multiple?b[key]:local[key]*Math.abs(m.scale[i])):multiple?[100,100,100]:m.scale.map(x=>Math.abs(x*100))
-  content='<div class="line sub-label"><span>'+(multiple?'Auswahl':'Lokales Maß')+'</span><span class="segment">'+['mm','%'].map(u=>'<button type="button"'+act('sizeUnit',u)+' class="'+(units===u?'active':'')+'">'+u+'</button>').join('')+'</span></div>'+numeric('size',values,.001,100000,units,'Größe')+
-  '<div class="mt">'+toggle('uniform',uniform,'Gleichmäßig')+'</div><div class="grid2 mt">'+btn('fit','Einpassen','maximize','small')+btn('resetScale','100 %','rotate-ccw','small')+'</div><div class="line sub-label"><span>Spiegeln</span></div><div class="grid3">'+axes.map((x,i)=>btn('mirror',x,'flip-horizontal-2','small',i)).join('')+'</div>'
+  content='<div class="line sub-label"><span>'+(multiple?lx('Auswahl'):lx('Lokales Maß'))+'</span><span class="segment">'+['mm','%'].map(u=>'<button type="button"'+act('sizeUnit',u)+' class="'+(units===u?'active':'')+'">'+u+'</button>').join('')+'</span></div>'+numeric('size',values,.001,100000,units,lx('Größe'))+
+  '<div class="mt">'+toggle('uniform',uniform,lx('Gleichmäßig'))+'</div><div class="grid2 mt">'+btn('fit',lx('Einpassen'),'maximize','small')+btn('resetScale','100 %','rotate-ccw','small')+('</div><div class="line sub-label"><span>'+lx('Spiegeln')+'</span></div><div class="grid3">')+axes.map((x,i)=>btn('mirror',x,'flip-horizontal-2','small',i)).join('')+'</div>'
  }else{
-  const quick=[['move','move','Verschieben'],['rotate','rotate-3d','Drehen'],['scale','scaling','Skalieren'],['lay','flip-vertical-2','Fläche wählen']]
+  const quick=[['move','move',lx('Verschieben')],['rotate','rotate-3d',lx('Drehen')],['scale','scaling',lx('Skalieren')],['lay','flip-vertical-2',lx('Fläche wählen')]]
   content='<div class="selection-actions">'+quick.map(([k,a,t])=>ib('tool',a,t,k)).join('')+'</div>'
  }
- if(!isModifier(m)&&S.tools.length>1)content+='<div class="line sub-label"><span>Filament</span><div class="row gap4 wrap">'+showColors(models)+'</div></div>'
- let other='<div class="inspector-links">'+(designCaption(m)?btn('editDesign',designCaption(m),'pencil-ruler','ghost small'):'')+btn('orient','Ausrichtung optimieren','scan-line','ghost small')+btn('objectSettings','Objekt-Einstellungen','sliders-horizontal','ghost small')+btn('inspectMesh','Netz prüfen','scan','ghost small')+'</div>'
- if(isModifier(m))other='<div class="row mt">'+tag(roles[m.role])+(m.role==='modifier'?btn('objectSettings','Werte ändern','sliders-horizontal','small'):'')+'</div>'
+ if(!isModifier(m)&&S.tools.length>1)content+=('<div class="line sub-label"><span>'+lx('Filament')+'</span><div class="row gap4 wrap">')+showColors(models)+'</div></div>'
+ let other='<div class="inspector-links">'+(designCaption(m)?btn('editDesign',designCaption(m),'pencil-ruler','ghost small'):'')+btn('orient',lx('Ausrichtung optimieren'),'scan-line','ghost small')+btn('objectSettings',lx('Objekt-Einstellungen'),'sliders-horizontal','ghost small')+btn('inspectMesh',lx('Netz prüfen'),'scan','ghost small')+'</div>'
+ if(isModifier(m))other='<div class="row mt">'+tag(lx(roles[m.role]))+(m.role==='modifier'?btn('objectSettings',lx('Werte ändern'),'sliders-horizontal','small'):'')+'</div>'
  return top+content+(kind==='select'?other:'')+
- '<div class="line inspector-end"><div class="row gap4">'+ib('duplicate','copy-plus','Duplizieren · Strg+D')+ib('toggleLock','lock','Position sperren')+ib('contextActive','ellipsis','Mehr Optionen')+'</div>'+ib('delete','trash-2','Auswahl entfernen · Entf','','red')+'</div>'
+ '<div class="line inspector-end"><div class="row gap4">'+ib('duplicate','copy-plus',lx('Duplizieren · Strg+D'))+ib('toggleLock','lock',lx('Position sperren'))+ib('contextActive','ellipsis',lx('Mehr Optionen'))+'</div>'+ib('delete','trash-2',lx('Auswahl entfernen · Entf'),'','red')+'</div>'
 }
 function cutInspector(){
  const m=S.picked,b=combined(S.chosen)
- if(S.chosen.length!==1||m.role!=='part')return hint('Zum Schneiden ein einzelnes Bauteil auswählen.')
+ if(S.chosen.length!==1||m.role!=='part')return hint(lx('Zum Schneiden ein einzelnes Bauteil auswählen.'))
  let a=cutMode.axis,low=b['min'+axes[a]],high=b['max'+axes[a]]
  if(cutMode.value==null||cutMode.value<=low||cutMode.value>=high)cutMode.value=(low+high)*.5
  S.renderer.cutPlane(a,cutMode.value)
  return '<div class="segment">'+axes.map((x,i)=>'<button class="'+(i===a?'active':'')+'"'+act('cutAxis',i)+' type="button">'+x+'</button>').join('')+'</div>'+
- '<div class="line sub-label"><span>Schnittebene</span><span class="number cut-value"><input type="number" step="any" data-f="cutNumber" value="'+real(cutMode.value)+'" min="'+low+'" max="'+high+'"><em>mm</em></span></div>'+
+ ('<div class="line sub-label"><span>'+lx('Schnittebene')+'</span><span class="number cut-value"><input type="number" step="any" data-f="cutNumber" value="')+real(cutMode.value)+'" min="'+low+'" max="'+high+'"><em>mm</em></span></div>'+
  '<input type="range" min="'+(low+.001)+'" max="'+(high-.001)+'" step=".001" data-f="cutRange" value="'+cutMode.value+'">'+
- field('Behalten','<select data-f="cutKeep">'+opt('both','Beide Teile',cutMode.keep)+opt('low','Unterhalb',cutMode.keep)+opt('high','Oberhalb',cutMode.keep)+'</select>')+
- (cutMode.keep==='both'?'<div class="mt">'+toggle('pin',cutMode.pin,'Loser Passstift')+'</div>':'')+
- (cutMode.pin&&cutMode.keep==='both'?'<div class="grid2 mt">'+axes.map((x,i)=>i===a?'':field('Mitte '+x,numberInput('pin'+x,real([b.x,b.y,b.z][i]),-1000,2500,.001,'mm','required'))).join('')+field('Durchmesser',numberInput('diameter',4,1.1,50,.1,'mm'))+field('Tiefe je Seite',numberInput('depth',5,1,80,.1,'mm'))+field('Spiel Ø',numberInput('fit',.3,0,3,.05,'mm'))+'</div>':'')+
- '<div class="mt">'+hint('Schnittflächen werden geschlossen. Bemalung und lokale Höhenverläufe am neuen Netz erneut prüfen.')+'</div>'+
- btn('applyCut','Schneiden','scissors','primary full mt')+btn('jointSetup','Winkel und Verbinder …','blocks','full mt')
+ field(lx('Behalten'),'<select data-f="cutKeep">'+opt('both',lx('Beide Teile'),cutMode.keep)+opt('low',lx('Unterhalb'),cutMode.keep)+opt('high',lx('Oberhalb'),cutMode.keep)+'</select>')+
+ (cutMode.keep==='both'?'<div class="mt">'+toggle('pin',cutMode.pin,lx('Loser Passstift'))+'</div>':'')+
+ (cutMode.pin&&cutMode.keep==='both'?'<div class="grid2 mt">'+axes.map((x,i)=>i===a?'':field((lx('Mitte')+' ')+x,numberInput('pin'+x,real([b.x,b.y,b.z][i]),-1000,2500,.001,'mm','required'))).join('')+field(lx('Durchmesser'),numberInput('diameter',4,1.1,50,.1,'mm'))+field(lx('Tiefe je Seite'),numberInput('depth',5,1,80,.1,'mm'))+field(lx('Spiel Ø'),numberInput('fit',.3,0,3,.05,'mm'))+'</div>':'')+
+ '<div class="mt">'+hint(lx('Schnittflächen werden geschlossen. Bemalung und lokale Höhenverläufe am neuen Netz erneut prüfen.'))+'</div>'+
+ btn('applyCut',lx('Schneiden'),'scissors','primary full mt')+btn('jointSetup',lx('Winkel und Verbinder …'),'blocks','full mt')
 }
 function measureBody(){
  const d=ruler.length===2?ruler[0].distanceTo(ruler[1]):null
- return '<p class="copy">Wähle zwei Punkte auf dem Modell oder der Druckplatte. Mit Umschalt rastet die Messung am nächsten Eckpunkt ein.</p><div id="hover-data" class="hover-data"></div>'+
- (d==null?hint(ruler.length?'Erster Punkt gesetzt.':'Warte auf den ersten Punkt.','ruler'):'<div class="distance">'+fmt(d,3)+' mm</div><div class="grid3">'+axes.map((key,i)=>'<div><small>Δ'+key+'</small><p>'+fmt(Math.abs(ruler[1].getComponent(i)-ruler[0].getComponent(i)),3)+'</p></div>').join('')+'</div>')+btn('measureReset','Neu messen','rotate-ccw','full mt')+btn('precisionFromRuler','Präzise messen und ausrichten','ruler','primary full mt')
+ return ('<p class="copy">'+lx('Wähle zwei Punkte auf dem Modell oder der Druckplatte. Mit Umschalt rastet die Messung am nächsten Eckpunkt ein.')+'</p><div id="hover-data" class="hover-data"></div>')+
+ (d==null?hint(ruler.length?lx('Erster Punkt gesetzt.'):lx('Warte auf den ersten Punkt.'),'ruler'):'<div class="distance">'+fmt(d,3)+' mm</div><div class="grid3">'+axes.map((key,i)=>'<div><small>Δ'+key+'</small><p>'+fmt(Math.abs(ruler[1].getComponent(i)-ruler[0].getComponent(i)),3)+'</p></div>').join('')+'</div>')+btn('measureReset',lx('Neu messen'),'rotate-ccw','full mt')+btn('precisionFromRuler',lx('Präzise messen und ausrichten'),'ruler','primary full mt')
 }
 function inspector(){
  const el=$('#inspection')
  if(S.view!=='prepare'){el.innerHTML='';return}
  let t=S.tool
- if(t==='paint'){el.innerHTML=inspectorBox('Malen','paintbrush',call('paintBody')||'');return}
+ if(t==='paint'){el.innerHTML=inspectorBox(lx('Malen'),'paintbrush',call('paintBody')||'');return}
  if(t==='stamp'){
-  el.innerHTML=inspectorBox('Beschriften','type',hint('Klicke auf eine freie Stelle direkt am Modell. Der Punkt wird zur Mitte des Motivs. Ziehe zum Drehen der Ansicht.','mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+(S.picked?btn('stampTop','Mittig auf der Oberseite','arrow-down-to-line','full mt'):'')+btn('plaque','Neues Schild erstellen','tags','full mt'))
+  el.innerHTML=inspectorBox(lx('Beschriften'),'type',hint(lx('Klicke auf eine freie Stelle direkt am Modell. Der Punkt wird zur Mitte des Motivs. Ziehe zum Drehen der Ansicht.'),'mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+(S.picked?btn('stampTop',lx('Mittig auf der Oberseite'),'arrow-down-to-line','full mt'):'')+btn('plaque',lx('Neues Schild erstellen'),'tags','full mt'))
   return
  }
- if(t==='measure'){el.innerHTML=inspectorBox('Messen','ruler',measureBody());return}
+ if(t==='measure'){el.innerHTML=inspectorBox(lx('Messen'),'ruler',measureBody());return}
  if(t==='lay'){
-  el.innerHTML=inspectorBox('Auf Fläche legen','flip-vertical-2',hint('Klicke auf die Modellfläche, die auf dem Bett liegen soll. Die zugehörige Baugruppe dreht sich mit.','mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+btn('orient','Vorschlag berechnen','scan-line','full mt'))
+  el.innerHTML=inspectorBox(lx('Auf Fläche legen'),'flip-vertical-2',hint(lx('Klicke auf die Modellfläche, die auf dem Bett liegen soll. Die zugehörige Baugruppe dreht sich mit.'),'mouse-pointer-click')+'<div id="hover-data" class="hover-data"></div>'+btn('orient',lx('Vorschlag berechnen'),'scan-line','full mt'))
   return
  }
  if(!S.chosen.length){el.innerHTML='';return}
  let body=t==='cut'?cutInspector():t==='layers'?call('heightBody'):transformBody()
- el.innerHTML=inspectorBox(labels[t]||'Objekt',tools.find(x=>x[0]===t)?.[1]||'box',body||'')
+ el.innerHTML=inspectorBox(lx(labels[t])||lx('Objekt'),tools.find(x=>x[0]===t)?.[1]||'box',body||'')
  if(t==='layers')call('heightMount')
 }
 function tree(){
@@ -118,17 +119,17 @@ function tree(){
  if(S.view!=='prepare'||!S.tree){el.innerHTML='';return}
  let pos=$('.tree-list',el)?.scrollTop||0
  const rows=grouped().map(g=>{
-  const head=g.length>1?'<button type="button" class="group-row"'+act('selectGroup',g[0].id)+'>'+ic('blocks',15)+'Baugruppe · '+g.length+'</button>':''
+  const head=g.length>1?'<button type="button" class="group-row"'+act('selectGroup',g[0].id)+'>'+ic('blocks',15)+(lx('Baugruppe ·')+' ')+g.length+'</button>':''
   return head+g.map(m=>{
    const active=S.selection.has(m.id)
    const marker=m.role==='part'?chip(S.tools[m.slot-1].color,m.slot):ic(m.role==='negative'?'minus-square':'settings-2',15)
-   return '<div class="tree-row '+(active?'active ':'')+(head?'sub':'')+'"><button type="button" class="tree-main"'+act('pickOne',m.id,m.name+' · '+roles[m.role])+'>'+marker+'<span class="clip">'+h(m.name)+'</span></button>'+
-   (m.locked?ib('unlockOne','lock-keyhole','Entsperren',m.id,'tiny'):'')+
-   ib('visible',m.hidden?'eye-off':'eye',m.hidden?'Einblenden':'Ausblenden',m.id,'tiny'+(m.hidden?' red':''))+
-   ib('printable',m.printable?'printer':'printer-check',m.printable?'Vom Druck ausschließen':'Mitdrucken',m.id,'tiny'+(m.printable?'':' red'))+ib('modelMenu','ellipsis','Objektmenü',m.id,'tiny')+'</div>'
+   return '<div class="tree-row '+(active?'active ':'')+(head?'sub':'')+'"><button type="button" class="tree-main"'+act('pickOne',m.id,m.name+' · '+lx(roles[m.role]))+'>'+marker+'<span class="clip">'+h(m.name)+'</span></button>'+
+   (m.locked?ib('unlockOne','lock-keyhole',lx('Entsperren'),m.id,'tiny'):'')+
+   ib('visible',m.hidden?'eye-off':'eye',m.hidden?lx('Einblenden'):lx('Ausblenden'),m.id,'tiny'+(m.hidden?' red':''))+
+   ib('printable',m.printable?'printer':'printer-check',m.printable?lx('Vom Druck ausschließen'):lx('Mitdrucken'),m.id,'tiny'+(m.printable?'':' red'))+ib('modelMenu','ellipsis',lx('Objektmenü'),m.id,'tiny')+'</div>'
   }).join('')
  }).join('')
- el.innerHTML='<aside class="tree-panel glass"><div class="inspect-title">'+ic('list-tree',17)+'<b>Objekte</b><span class="grow"></span>'+ib('addMenu','plus','Hinzufügen','','tiny')+ib('objectList','x','Liste schließen','','tiny')+'</div><div class="tree-list">'+(rows||'<p class="empty">Keine Objekte</p>')+'</div><div class="line tree-end">'+btn('selectAll','Alle auswählen','','ghost small')+btn('group','Gruppieren','blocks','small','',null,S.chosen.length<2)+'</div></aside>'
+ el.innerHTML='<aside class="tree-panel glass"><div class="inspect-title">'+ic('list-tree',17)+('<b>'+lx('Objekte')+'</b><span class="grow"></span>')+ib('addMenu','plus',lx('Hinzufügen'),'','tiny')+ib('objectList','x',lx('Liste schließen'),'','tiny')+'</div><div class="tree-list">'+(rows||('<p class="empty">'+lx('Keine Objekte')+'</p>'))+'</div><div class="line tree-end">'+btn('selectAll',lx('Alle auswählen'),'','ghost small')+btn('group',lx('Gruppieren'),'blocks','small','',null,S.chosen.length<2)+'</div></aside>'
  $('.tree-list',el).scrollTop=pos
 }
 const where=id=>S.models.find(m=>m.id===id)
@@ -136,8 +137,8 @@ function transformField(k,v,i){
  const models=S.chosen,m=S.picked
  if(!m||models.some(x=>x.locked))return
  const b=combined(models),n=+v
- if(v===''||!Number.isFinite(n)||Math.abs(n)>100000||k==='size'&&n<=0)throw Error('Eingabe prüfen.')
- edit('Maß ändern',()=>{
+ if(v===''||!Number.isFinite(n)||Math.abs(n)>100000||k==='size'&&n<=0)throw Error(lx('Eingabe prüfen.'))
+ edit(lx('Maß ändern'),()=>{
   if(k==='position'){
    const v=[0,0,0];v[i]=n-[b.x,b.y,b.minZ][i];shift(models,...v)
   }else if(k==='rotation'){
@@ -146,7 +147,7 @@ function transformField(k,v,i){
   }else if(k==='size'){
    if(models.length===1){
     const len=extent(m.points)[dims[i]]
-    if(len<.00001)throw Error('Bauteil hat in dieser Richtung keine Ausdehnung.')
+    if(len<.00001)throw Error(lx('Bauteil hat in dieser Richtung keine Ausdehnung.'))
     const next=units==='mm'?n/len:n/100,delta=next/Math.abs(m.scale[i])
     m.scale=m.scale.map((s,axis)=>uniform||axis===+i?s*delta:s)
    }else{
@@ -168,8 +169,8 @@ function liveTransform(){
  for(let el of $$('#inspection [data-f="rotation"]'))el.value=real(S.picked.rotation[+el.dataset.v])
 }
 function immutableCheck(){
- if(!S.chosen.length)throw Error('Zuerst ein Objekt auswählen.')
- if(S.chosen.some(x=>x.locked))throw Error('Die Auswahl enthält gesperrte Objekte.')
+ if(!S.chosen.length)throw Error(lx('Zuerst ein Objekt auswählen.'))
+ if(S.chosen.some(x=>x.locked))throw Error(lx('Die Auswahl enthält gesperrte Objekte.'))
 }
 function modify(label,fn,groundIt=false){
  immutableCheck()
@@ -182,26 +183,26 @@ function context(anchor,hit){
  const b=anchor?.getBoundingClientRect?anchor:{x:anchor.x,y:anchor.y}
  const n=S.chosen.length,m=S.picked
  const item=(a,t,i,v='',kbd='',off=false)=>menuItem(a,t,i,v,kbd,off)
- const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel','Umbenennen','pencil',m.id,'F2')+item('duplicate','Duplizieren','copy-plus','','Strg+D')+item('pattern','Mehrfach anordnen','grid-2x2')+item('movePlate','Auf Platte verschieben','panels-top-left')+'<hr>'+
- item('ground','Aufsetzen','arrow-down-to-line')+item('orient','Ausrichtung optimieren','scan-line')+item('tool','Schneiden','scissors','cut','C',n!==1)+item('joints','Schnitt und Verbinder','blocks','','',n!==1)+item('ledges','Selbsttragende Schrägen','triangle-right','','',n!==1)+item('bores','Bohrungen ohne Stützen','drill','','',n!==1)+item('ears','Haftohren setzen','circle-plus')+item('lattice','Leichtbau','hexagon','','',n!==1)+item('braces','Abreißstützen setzen','git-fork')+item('precision','Messen und ausrichten','ruler')+item('tool','Oberfläche beschriften','type','stamp','T')+
- item('roleMenu','Teilart und Modifikatoren','blocks')+item('boolean','Körper kombinieren','combine','','',n<2)+item('inspectMesh','Netz prüfen und reparieren','scan')+
- item('objectSettings','Objekteinstellungen','sliders-horizontal')+item('tool','Variable Schichten','chart-spline','layers','V')+'<hr>'+
- (n>1?item('group','Gruppieren','group','','Strg+G'):'')+(groupedSelection()?item('ungroup','Gruppe auflösen','ungroup'):'')+
- item('toggleLock',m.locked?'Entsperren':'Sperren',m.locked?'lock-open':'lock')+item('delete','Entfernen','trash-2','','Entf'):
- item('open','Öffnen','folder-open','','Strg+O')+item('addMenu','Form hinzufügen','plus')+item('paste','Einfügen','clipboard','','Strg+V',!clipboard.length)+item('selectAll','Alle auswählen','box-select','','Strg+A')+item('arrange','Anordnen','layout-grid','','A')+item('viewMenu','Darstellung','eye')
+ const sub=n?(designCaption(m)?item('editDesign',designCaption(m),'pencil-ruler'):'')+item('renameModel',lx('Umbenennen'),'pencil',m.id,'F2')+item('duplicate',lx('Duplizieren'),'copy-plus','',lx('Strg+D'))+item('pattern',lx('Mehrfach anordnen'),'grid-2x2')+item('movePlate',lx('Auf Platte verschieben'),'panels-top-left')+'<hr>'+
+ item('ground',lx('Aufsetzen'),'arrow-down-to-line')+item('orient',lx('Ausrichtung optimieren'),'scan-line')+item('tool',lx('Schneiden'),'scissors','cut','C',n!==1)+item('joints',lx('Schnitt und Verbinder'),'blocks','','',n!==1)+item('ledges',lx('Selbsttragende Schrägen'),'triangle-right','','',n!==1)+item('bores',lx('Bohrungen ohne Stützen'),'drill','','',n!==1)+item('ears',lx('Haftohren setzen'),'circle-plus')+item('lattice',lx('Leichtbau'),'hexagon','','',n!==1)+item('braces',lx('Abreißstützen setzen'),'git-fork')+item('precision',lx('Messen und ausrichten'),'ruler')+item('tool',lx('Oberfläche beschriften'),'type','stamp','T')+
+ item('roleMenu',lx('Teilart und Modifikatoren'),'blocks')+item('boolean',lx('Körper kombinieren'),'combine','','',n<2)+item('inspectMesh',lx('Netz prüfen und reparieren'),'scan')+
+ item('objectSettings',lx('Objekteinstellungen'),'sliders-horizontal')+item('tool',lx('Variable Schichten'),'chart-spline','layers','V')+'<hr>'+
+ (n>1?item('group',lx('Gruppieren'),'group','',lx('Strg+G')):'')+(groupedSelection()?item('ungroup',lx('Gruppe auflösen'),'ungroup'):'')+
+ item('toggleLock',m.locked?lx('Entsperren'):lx('Sperren'),m.locked?'lock-open':'lock')+item('delete',lx('Entfernen'),'trash-2','',lx('Entf')):
+ item('open',lx('Öffnen'),'folder-open','',lx('Strg+O'))+item('addMenu',lx('Form hinzufügen'),'plus')+item('paste',lx('Einfügen'),'clipboard','',lx('Strg+V'),!clipboard.length)+item('selectAll',lx('Alle auswählen'),'box-select','',lx('Strg+A'))+item('arrange',lx('Anordnen'),'layout-grid','','A')+item('viewMenu',lx('Darstellung'),'eye')
  menu(b,sub,264)
 }
 function newPattern(){
  immutableCheck()
  const source=copyModels(S.chosen),b=combined(source)
- const body='<div class="grid2">'+field('Spalten',numberInput('cols',3,1,25,1,'','required'))+field('Zeilen',numberInput('rows',2,1,25,1,'','required'))+field('Abstand X',numberInput('dx',5,0,500,.1,'mm','required'))+field('Abstand Y',numberInput('dy',5,0,500,.1,'mm','required'))+'</div><p class="mt small">Das erste Exemplar zählt mit. Die Anordnung wird auf der Platte zentriert.</p>'
- modal({title:'Mehrfach anordnen',body,icon:'grid-2x2',width:460,foot:confirmFoot('Anordnen'),submit:f=>{
+ const body='<div class="grid2">'+field(lx('Spalten'),numberInput('cols',3,1,25,1,'','required'))+field(lx('Zeilen'),numberInput('rows',2,1,25,1,'','required'))+field(lx('Abstand X'),numberInput('dx',5,0,500,.1,'mm','required'))+field(lx('Abstand Y'),numberInput('dy',5,0,500,.1,'mm','required'))+('</div><p class="mt small">'+lx('Das erste Exemplar zählt mit. Die Anordnung wird auf der Platte zentriert.')+'</p>')
+ modal({title:lx('Mehrfach anordnen'),body,icon:'grid-2x2',width:460,foot:confirmFoot(lx('Anordnen')),submit:f=>{
   let rows=+f.get('rows'),cols=+f.get('cols')
   const dx=b.w+ +f.get('dx'),dy=b.d+ +f.get('dy')
   const e=bed()
-  if(rows*cols*source.length>300||rows*cols*source.reduce((n,x)=>n+x.points.length,0)>19800000)throw Error('Anzahl der Kopien für diese Plattengröße verringern.')
-  if((cols-1)*dx+b.w>e.W+.01||(rows-1)*dy+b.d>e.D+.01)throw Error('Das Raster ist größer als die Druckplatte.')
-  edit('Kopien anordnen',()=>{
+  if(rows*cols*source.length>300||rows*cols*source.reduce((n,x)=>n+x.points.length,0)>19800000)throw Error(lx('Anzahl der Kopien für diese Plattengröße verringern.'))
+  if((cols-1)*dx+b.w>e.W+.01||(rows-1)*dy+b.d>e.D+.01)throw Error(lx('Das Raster ist größer als die Druckplatte.'))
+  edit(lx('Kopien anordnen'),()=>{
    let fresh=[]
    S.plate.models=S.models.filter(m=>!S.selection.has(m.id))
    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -215,14 +216,14 @@ function newPattern(){
 }
 function movePlate(){
  immutableCheck()
- const d=modal({title:'Auf Platte verschieben',width:410,body:field('Ziel','<select name="to">'+S.plates.map((p,i)=>i===S.current?'':opt(i,p.name,-1)).join('')+opt(-1,'Neue Platte',-1)+'</select>'),foot:confirmFoot('Verschieben'),submit:f=>{
-  edit('Verschieben',()=>{
+ const d=modal({title:lx('Auf Platte verschieben'),width:410,body:field(lx('Ziel'),'<select name="to">'+S.plates.map((p,i)=>i===S.current?'':opt(i,p.name,-1)).join('')+opt(-1,lx('Neue Platte'),-1)+'</select>'),foot:confirmFoot(lx('Verschieben')),submit:f=>{
+  edit(lx('Verschieben'),()=>{
    const models=S.chosen
    S.plate.models=S.models.filter(m=>!models.includes(m))
-   if(+f.get('to')===-1)S.plates.push(newPlate('Druckplatte '+(S.plates.length+1)))
+   if(+f.get('to')===-1)S.plates.push(newPlate((lx('Druckplatte')+' ')+(S.plates.length+1)))
    S.current=+f.get('to')===-1?S.plates.length-1:+f.get('to')
    S.models.push(...models);S.showcase=false
-   if(arrange(S.plate,{only:models}).length)toast('Die verschobenen Objekte passen nicht vollständig. Bitte prüfen.','warn')
+   if(arrange(S.plate,{only:models}).length)toast(lx('Die verschobenen Objekte passen nicht vollständig. Bitte prüfen.'),'warn')
    select(models,false)
   },'all')
  }})
@@ -230,16 +231,16 @@ function movePlate(){
 function paste(items){
  if(!items?.length)return
  let copies=copyModels(items,true)
- edit('Objekte kopieren',()=>{
+ edit(lx('Objekte kopieren'),()=>{
   S.models.push(...copies);S.showcase=false
   shift(copies,8,8,0)
-  if(arrange(S.plate,{only:copies}).length)toast('Kopien verschieben oder auf weitere Platten verteilen.','warn')
+  if(arrange(S.plate,{only:copies}).length)toast(lx('Kopien verschieben oder auf weitere Platten verteilen.'),'warn')
   select(copies,false)
  })
 }
 function assignGroup(){
- modify('Gruppieren',models=>{
-  if(models.length<2)throw Error('Mehrere Bauteile auswählen.')
+ modify(lx('Gruppieren'),models=>{
+  if(models.length<2)throw Error(lx('Mehrere Bauteile auswählen.'))
   const id=uid()
   for(let m of models)m.group=id
   ground(models)
@@ -248,17 +249,17 @@ function assignGroup(){
 function roleMenu(v,b){
  let el=b?.getBoundingClientRect&&b.isConnected?b:$('.inspector')||{x:innerWidth-300,y:150}
  const m=S.picked
- let options=Object.entries(roles).map(([v,label])=>menuItem('role',label,m.role===v?'check':'box',v)).join('')
- menu(el,options+'<hr>'+menuItem('shape','Aussparung als Quader','box','cube/negative')+menuItem('shape','Zylindrische Bohrung','cylinder','cylinder/negative')+menuItem('shape','Modifikator hinzufügen','sliders-horizontal','cube/modifier')+menuItem('shape','Stützen blockieren','ban','cube/block')+menuItem('shape','Stützen erzwingen','git-fork','cube/enforce'),248)
+ let options=Object.entries(roles).map(([v,label])=>menuItem('role',lx(label),m.role===v?'check':'box',v)).join('')
+ menu(el,options+'<hr>'+menuItem('shape',lx('Aussparung als Quader'),'box','cube/negative')+menuItem('shape',lx('Zylindrische Bohrung'),'cylinder','cylinder/negative')+menuItem('shape',lx('Modifikator hinzufügen'),'sliders-horizontal','cube/modifier')+menuItem('shape',lx('Stützen blockieren'),'ban','cube/block')+menuItem('shape',lx('Stützen erzwingen'),'git-fork','cube/enforce'),248)
 }
 function role(value){
  const m=S.picked
  if(!m||!Object.hasOwn(roles,value))return
- edit('Teilart ändern',()=>{
+ edit(lx('Teilart ändern'),()=>{
   if(value!=='part'&&!groupOf(m).some(x=>x!==m&&x.role==='part')){
    const target=S.chosen.find(x=>x!==m&&x.role==='part')||S.models.find(x=>x!==m&&x.role==='part')
-   if(!target)throw Error('Ein normales Bauteil als Bezug anlegen.')
-   if(S.models.filter(x=>x!==m&&x.role==='part').length>1&&S.chosen.length<2)throw Error('Zuerst das Bauteil und danach den Modifikator mit Umschalt auswählen.')
+   if(!target)throw Error(lx('Ein normales Bauteil als Bezug anlegen.'))
+   if(S.models.filter(x=>x!==m&&x.role==='part').length>1&&S.chosen.length<2)throw Error(lx('Zuerst das Bauteil und danach den Modifikator mit Umschalt auswählen.'))
    target.group??=uid();m.group=target.group
   }
   m.role=value
@@ -271,45 +272,45 @@ async function solid(action,opts={}){
  immutableCheck()
  const input=S.chosen,primary=input[0]
  if(!input.length)return
- if(input.some(x=>x.group&&groupOf(x).some(y=>!input.includes(y))))throw Error('Zuerst die Baugruppe auflösen oder alle ihre Teile auswählen.')
+ if(input.some(x=>x.group&&groupOf(x).some(y=>!input.includes(y))))throw Error(lx('Zuerst die Baugruppe auflösen oder alle ihre Teile auswählen.'))
  if(input.some(m=>Object.keys(m.paint.color).length||Object.keys(m.paint.support).length||Object.keys(m.paint.seam).length||m.heights?.length||m.ranges?.length)){
-  if(!await ask('Neues Dreiecksnetz','Bemalung und lokale Höhenverläufe der Auswahl gehen bei der Netzoperation verloren. Über Rückgängig bleibt die Ausgangsform erreichbar.'))return false
+  if(!await ask(lx('Neues Dreiecksnetz'),lx('Bemalung und lokale Höhenverläufe der Auswahl gehen bei der Netzoperation verloren. Über Rückgängig bleibt die Ausgangsform erreichbar.')))return false
  }
- const result=await working('Volumen berechnen',()=>task('boolean',{op:action,points:input.map(world),opts}))
+ const result=await working(lx('Volumen berechnen'),()=>task('boolean',{op:action,points:input.map(world),opts}))
  let meshes=result
  if(action==='cut'&&cutMode.keep!=='both')meshes=[result[cutMode.keep==='low'?0:1]]
- const items=meshes.map((points,i)=>makeModel(points,action==='cut'&&i===2?'Passstift':primary.name+(meshes.length>1?' · '+(i+1):''),{
+ const items=meshes.map((points,i)=>makeModel(points,action==='cut'&&i===2?lx('Passstift'):primary.name+(meshes.length>1?' · '+(i+1):''),{
   placed:true,slot:primary.slot,smooth:primary.smooth,settings:clone(primary.settings)
  }))
- edit('Geometrie bearbeiten',()=>{
+ edit(lx('Geometrie bearbeiten'),()=>{
   S.plate.models=S.models.filter(x=>!input.includes(x))
   for(let x of items)ground([x])
   S.models.push(...items);S.showcase=false
-  if(items.length>1&&arrange(S.plate,{only:items}).length)toast('Teile auf weitere Platten verteilen.','warn')
+  if(items.length>1&&arrange(S.plate,{only:items}).length)toast(lx('Teile auf weitere Platten verteilen.'),'warn')
   select(items,false);S.tool='select';S.renderer.cutPlane(null)
  })
- toast(meshes.length>1?meshes.length+' Körper erzeugt.':'Dreiecksnetz aktualisiert.')
+ toast(meshes.length>1?meshes.length+(' '+lx('Körper erzeugt.')):lx('Dreiecksnetz aktualisiert.'))
  return true
 }
 function booleanDialog(){
- if(S.chosen.length<2)throw Error('Mindestens zwei Objekte auswählen.')
+ if(S.chosen.length<2)throw Error(lx('Mindestens zwei Objekte auswählen.'))
  const a=S.chosen[0]
- modal({title:'Körper kombinieren',subtitle:'Basis · '+a.name,icon:'combine',width:470,
- body:field('Operation','<select name="op">'+opt('add','Vereinigen')+opt('subtract','Weitere Körper von der Basis abziehen')+opt('intersect','Gemeinsame Schnittmenge')+'</select>')+'<p class="copy mt">Die Reihenfolge der Objektliste bestimmt den Basiskörper. Es entstehen neue, geschlossene Netze.</p>',
- foot:confirmFoot('Berechnen'),submit:f=>solid(f.get('op'))})
+ modal({title:lx('Körper kombinieren'),subtitle:(lx('Basis ·')+' ')+a.name,icon:'combine',width:470,
+ body:field(lx('Operation'),'<select name="op">'+opt('add',lx('Vereinigen'))+opt('subtract',lx('Weitere Körper von der Basis abziehen'))+opt('intersect',lx('Gemeinsame Schnittmenge'))+'</select>')+('<p class="copy mt">'+lx('Die Reihenfolge der Objektliste bestimmt den Basiskörper. Es entstehen neue, geschlossene Netze.')+'</p>'),
+ foot:confirmFoot(lx('Berechnen')),submit:f=>solid(f.get('op'))})
 }
 async function inspectMesh(){
  const m=S.picked
- if(!m)throw Error('Zuerst ein Objekt auswählen.')
- const r=await working('Netz untersuchen',()=>task('inspect',{points:world(m),angle:S.config.overhangAngle}))
+ if(!m)throw Error(lx('Zuerst ein Objekt auswählen.'))
+ const r=await working(lx('Netz untersuchen'),()=>task('inspect',{points:world(m),angle:S.config.overhangAngle}))
  const area=(v,u)=>fmt(v,2)+' '+u
- const items=[['Dreiecke',fmt(r.triangles,0)],['Volumen',area(r.volume/1000,'cm³')],['Oberfläche',area(r.surface/100,'cm²')],['Bodenkontakt',area(r.contact,'mm²')],['Kritische Flächen',area(r.critical,'mm²')],['Entartete Flächen',fmt(r.broken,0)],['Offene Kanten',r.open!=null?fmt(r.open,0):'–'],['Mehrfachkanten',r.nonmanifold!=null?fmt(r.nonmanifold,0):'–'],['Falsche Richtung',r.inverted?'Ja':r.reverse!=null?fmt(r.reverse,0):'–']]
+ const items=[[lx('Dreiecke'),fmt(r.triangles,0)],[lx('Volumen'),area(r.volume/1000,'cm³')],[lx('Oberfläche'),area(r.surface/100,'cm²')],[lx('Bodenkontakt'),area(r.contact,'mm²')],[lx('Kritische Flächen'),area(r.critical,'mm²')],[lx('Entartete Flächen'),fmt(r.broken,0)],[lx('Offene Kanten'),r.open!=null?fmt(r.open,0):'–'],[lx('Mehrfachkanten'),r.nonmanifold!=null?fmt(r.nonmanifold,0):'–'],[lx('Falsche Richtung'),r.inverted?lx('Ja'):r.reverse!=null?fmt(r.reverse,0):'–']]
  const ok=!r.open&&!r.nonmanifold&&!r.inverted&&!r.reverse&&!r.broken
- const d=modal({title:'Netzprüfung',subtitle:m.name,icon:'scan',width:598,body:
-  hint(r.open==null?'Bei mehr als 600.000 Dreiecken entfällt die detaillierte Kantenprüfung.':ok?'Geschlossenes Netz ohne erkannte Kantenfehler.':'Offene oder inkonsistente Flächen gefunden. Reparatur anschließend prüfen.',ok?'circle-check':'triangle-alert',ok?'good':'warn')+
+ const d=modal({title:lx('Netzprüfung'),subtitle:m.name,icon:'scan',width:598,body:
+  hint(r.open==null?lx('Bei mehr als 600.000 Dreiecken entfällt die detaillierte Kantenprüfung.'):ok?lx('Geschlossenes Netz ohne erkannte Kantenfehler.'):lx('Offene oder inkonsistente Flächen gefunden. Reparatur anschließend prüfen.'),ok?'circle-check':'triangle-alert',ok?'good':'warn')+
   '<div class="grid3 mt20">'+items.map(([label,val])=>'<div class="metric"><small>'+label+'</small><b>'+val+'</b></div>').join('')+'</div><hr>'+
-  '<div class="grid2">'+field('Reparatur · Löcher schließen bis',numberInput('holes',8,0,80,.1,'mm'),'Schließt kleine, ebene, konvexe Lücken.')+field('Vereinfachen · Toleranz',numberInput('tolerance',.05,.001,5,.001,'mm'),'Größere Werte entfernen mehr Details.')+'</div>'+
-  '<div class="row wrap mt20">'+btn('meshOp','Reparieren','wrench','primary','repair')+btn('meshOp','Vereinfachen','triangle','', 'simplify')+btn('meshOp','In Körper zerlegen','split','', 'separate')+btn('meshOp','Konvexe Hülle','hexagon','', 'hull')+'</div>',foot:btn('dismiss','Fertig','','primary')})
+  '<div class="grid2">'+field(lx('Reparatur · Löcher schließen bis'),numberInput('holes',8,0,80,.1,'mm'),lx('Schließt kleine, ebene, konvexe Lücken.'))+field(lx('Vereinfachen · Toleranz'),numberInput('tolerance',.05,.001,5,.001,'mm'),lx('Größere Werte entfernen mehr Details.'))+'</div>'+
+  '<div class="row wrap mt20">'+btn('meshOp',lx('Reparieren'),'wrench','primary','repair')+btn('meshOp',lx('Vereinfachen'),'triangle','', 'simplify')+btn('meshOp',lx('In Körper zerlegen'),'split','', 'separate')+btn('meshOp',lx('Konvexe Hülle'),'hexagon','', 'hull')+'</div>',foot:btn('dismiss',lx('Fertig'),'','primary')})
 }
 function meshOp(action,b){
  const d=b.closest('dialog')
@@ -350,24 +351,24 @@ function measureAt(hit,e){
 
 function objectSettings(){
  const m=S.picked
- if(!m||!['part','modifier'].includes(m.role))throw Error('Ein Bauteil oder einen Modifikator auswählen.')
+ if(!m||!['part','modifier'].includes(m.role))throw Error(lx('Ein Bauteil oder einen Modifikator auswählen.'))
  const main=groupOf(m).find(x=>x.role==='part'&&x.printable)||groupOf(m).find(x=>x.role==='part')
- if(!main)throw Error('Modifikator zuerst mit dem Bauteil gruppieren.')
+ if(!main)throw Error(lx('Modifikator zuerst mit dem Bauteil gruppieren.'))
  const max=Math.min(+combined(groupOf(m),true).h.toFixed(3),bed().H)
  const data={object:clone(main.settings||{}),part:clone(m.volumeSettings||{}),ranges:clone(main.ranges||[])}
  let section=m.role==='modifier'?'part':'object',index=0
- const q=process(),{all:general,objectOnly,byKey}=options(S.meta.engine),all=[...general,...objectOnly]
- const d=modal({title:'Lokale Einstellungen',subtitle:m.name,icon:'sliders-horizontal',width:620,
-  body:'<div class="override-box"></div>',foot:confirmFoot('Speichern'),submit:()=>{
+ const q=process(),{all:general,objectOnly,byKey}=options(S.meta.engine),all=[...general,...objectOnly].map(localSetting)
+ const d=modal({title:lx('Lokale Einstellungen'),subtitle:m.name,icon:'sliders-horizontal',width:620,
+  body:'<div class="override-box"></div>',foot:confirmFoot(lx('Speichern')),submit:()=>{
    read()
    let last=-1
    const items=data.ranges.filter(r=>Object.keys(r.settings).length>0).sort((a,b)=>a.from-b.from)
    for(let r of items){
-    if(!(r.from>=0&&r.to<=max&&r.to>r.from&&r.from>=last))throw Error('Die Bereiche müssen innerhalb des Modells liegen und dürfen sich nicht überschneiden.')
+    if(!(r.from>=0&&r.to<=max&&r.to>r.from&&r.from>=last))throw Error(lx('Die Bereiche müssen innerhalb des Modells liegen und dürfen sich nicht überschneiden.'))
     last=r.to
-    if(main.heights?.length&&r.settings.layer_height)throw Error('Zuerst den variablen Höhenverlauf entfernen oder die Schichthöhe aus dem Bereich löschen.')
+    if(main.heights?.length&&r.settings.layer_height)throw Error(lx('Zuerst den variablen Höhenverlauf entfernen oder die Schichthöhe aus dem Bereich löschen.'))
    }
-   edit('Lokale Einstellungen',()=>{main.settings=data.object;main.ranges=items;m.volumeSettings=data.part})
+   edit(lx('Lokale Einstellungen'),()=>{main.settings=data.object;main.ranges=items;m.volumeSettings=data.part})
   }})
  const box=$('.override-box',d)
  const active=()=>section==='range'?data.ranges[index]?.settings:data[section]
@@ -386,13 +387,13 @@ function objectSettings(){
  }
  function render(){
   const local=active()
-  const tabs=[['object',main.group?'Baugruppe':'Objekt'],['part','Dieses Teil'],['range','Höhenbereiche']]
+  const tabs=[['object',main.group?lx('Baugruppe'):lx('Objekt')],['part',lx('Dieses Teil')],['range',lx('Höhenbereiche')]]
   const before=section==='object'?q:{...q,...data.object}
-  box.innerHTML='<div class="segment">'+tabs.map(([v,t])=>'<button type="button" class="'+(v===section?'active':'')+'" data-tab="'+v+'">'+t+' · '+(v==='range'?data.ranges.length:Object.keys(data[v]).length)+'</button>').join('')+'</div><p class="copy mt">'+h(section==='object'?'Für „'+main.name+'“ und alle zugehörigen Teile.':section==='part'?'Nur für das ausgewählte Volumen.':'Höhe relativ zur Unterseite der Baugruppe. Leere Bereiche werden ignoriert.')+'</p>'+
-   (section==='range'?'<div class="row wrap mt">'+data.ranges.map((r,i)=>'<button type="button" class="btn small '+(i===index?'primary':'')+'" data-range="'+i+'">'+fmt(r.from,2)+' – '+fmt(r.to,2)+' mm</button>').join('')+'<button type="button" class="btn small" data-do="range">'+ic('plus',15)+'Bereich</button></div>'+
-    (local?'<div class="row mt">'+field('Von',numberInput('lo',data.ranges[index].from,0,max,'any','mm','required'))+field('Bis',numberInput('hi',data.ranges[index].to,.001,max,'any','mm','required'))+'<button type="button" class="ib red" data-do="delete">'+ic('trash-2')+'</button></div>':''):'')+
-   (local?'<hr><div class="row"><select class="grow" name="newOption">'+all.filter(o=>supportsScope(o.key,section)&&!Object.hasOwn(local,o.key)).sort((a,b)=>a.label.localeCompare(b.label,'de')).map(o=>opt(o.key,o.label)).join('')+'</select><button type="button" class="btn" data-do="add">'+ic('plus',16)+'Hinzufügen</button></div><div class="local-list">'+
-    (Object.keys(local).filter(k=>byKey[k]).map(k=>'<div class="row">'+control(byKey[k],local[k],{...before,...local},'override')+'<button type="button" class="ib tiny" data-remove="'+h(k)+'" aria-label="Entfernen">'+ic('x',15)+'</button></div>').join('')||'<p class="copy mt20">Verwendet alle Werte aus dem übergeordneten Profil.</p>')+'</div>':'')
+  box.innerHTML='<div class="segment">'+tabs.map(([v,t])=>'<button type="button" class="'+(v===section?'active':'')+'" data-tab="'+v+'">'+t+' · '+(v==='range'?data.ranges.length:Object.keys(data[v]).length)+'</button>').join('')+'</div><p class="copy mt">'+h(section==='object'?lx('Für „')+main.name+lx('“ und alle zugehörigen Teile.'):section==='part'?lx('Nur für das ausgewählte Volumen.'):lx('Höhe relativ zur Unterseite der Baugruppe. Leere Bereiche werden ignoriert.'))+'</p>'+
+   (section==='range'?'<div class="row wrap mt">'+data.ranges.map((r,i)=>'<button type="button" class="btn small '+(i===index?'primary':'')+'" data-range="'+i+'">'+fmt(r.from,2)+' – '+fmt(r.to,2)+' mm</button>').join('')+'<button type="button" class="btn small" data-do="range">'+ic('plus',15)+(lx('Bereich')+'</button></div>')+
+    (local?'<div class="row mt">'+field(lx('Von'),numberInput('lo',data.ranges[index].from,0,max,'any','mm','required'))+field(lx('Bis'),numberInput('hi',data.ranges[index].to,.001,max,'any','mm','required'))+'<button type="button" class="ib red" data-do="delete">'+ic('trash-2')+'</button></div>':''):'')+
+   (local?'<hr><div class="row"><select class="grow" name="newOption">'+all.filter(o=>supportsScope(o.key,section)&&!Object.hasOwn(local,o.key)).sort((a,b)=>a.label.localeCompare(b.label,numberLocale())).map(o=>opt(o.key,o.label)).join('')+'</select><button type="button" class="btn" data-do="add">'+ic('plus',16)+(lx('Hinzufügen')+'</button></div><div class="local-list">')+
+    (Object.keys(local).filter(k=>byKey[k]).map(k=>'<div class="row">'+control(byKey[k],local[k],{...before,...local},'override')+'<button type="button" class="ib tiny" data-remove="'+h(k)+('" aria-label="'+lx('Entfernen')+'">')+ic('x',15)+'</button></div>').join('')||('<p class="copy mt20">'+lx('Verwendet alle Werte aus dem übergeordneten Profil.')+'</p>'))+'</div>':'')
  }
  box.onclick=e=>{
   const b=e.target.closest('button')
@@ -428,22 +429,22 @@ function changeShape(items,fn){
 }
 async function orient(prefer){
  const models=samples()
- if(!models.length||models.some(x=>x.locked))throw Error('Ein bewegliches Objekt auswählen.')
+ if(!models.length||models.some(x=>x.locked))throw Error(lx('Ein bewegliches Objekt auswählen.'))
  const parts=models.filter(m=>m.role==='part')
- if(!parts.length)throw Error('Bauteil auswählen.')
+ if(!parts.length)throw Error(lx('Bauteil auswählen.'))
  if(grouped(parts).length!==1){select(groupOf(parts[0]));return orient(prefer)}
  let k=['balanced','support','stable','flat'].includes(prefer)?prefer:'balanced'
- const r=await working('Ausrichtungen vergleichen',()=>task('orient',{points:allPoints(parts),opts:{...bed(),angle:S.config.overhangAngle,prefer:k,exhaustive:true}}))
+ const r=await working(lx('Ausrichtungen vergleichen'),()=>task('orient',{points:allPoints(parts),opts:{...bed(),angle:S.config.overhangAngle,prefer:k,exhaustive:true}}))
  const opts=[r.original,...r.ranked.filter(x=>!x.original).slice(0,7)]
  const best=opts.indexOf(r.best)
- const row=(x,i)=>'<label class="basis-option"><span><input type="radio" name="sel" value="'+i+'" '+(i===best?'checked ':'')+(x.fits?'':'disabled')+'>'+(i?'Variante '+i:'Bisher')+(i===best&&x.fits?tag('Tipp','good'):'')+'</span><span>'+fmt(x.critical,1)+'</span><span>'+fmt(x.base,1)+'</span><span>'+(x.fits?fmt(x.height,1):'Zu groß')+'</span></label>'
- const d=modal({title:'Ausrichtung optimieren',subtitle:r.count+' Lagen berechnet · '+parts[0].name,icon:'scan-line',width:680,
-  body:'<div class="segment">'+[['balanced','Ausgewogen'],['support','Wenig Überhang'],['stable','Haftung'],['flat','Geringe Höhe']].map(([a,l])=>'<button type="button" data-pref="'+a+'" class="'+(a===k?'active':'')+'">'+l+'</button>').join('')+'</div><div class="basis-option caption"><span>Lage</span><span>Kritisch · mm²</span><span>Bett · mm²</span><span>Höhe · mm</span></div>'+opts.map(row).join('')+
-   '<div class="mt20">'+hint('Schätzung anhand der Außenflächen ab '+fmt(S.config.overhangAngle)+'°. Brücken, Innenräume und die tatsächliche Stabilität mit Material und Kühlung in der Schichtvorschau prüfen. Neue Lagen setzen variable Höhenprofile zurück.')+'</div>',
-  foot:confirmFoot('Ausrichten'),submit:f=>{
+ const row=(x,i)=>'<label class="basis-option"><span><input type="radio" name="sel" value="'+i+'" '+(i===best?'checked ':'')+(x.fits?'':'disabled')+'>'+(i?(lx('Variante')+' ')+i:lx('Bisher'))+(i===best&&x.fits?tag(lx('Tipp'),'good'):'')+'</span><span>'+fmt(x.critical,1)+'</span><span>'+fmt(x.base,1)+'</span><span>'+(x.fits?fmt(x.height,1):lx('Zu groß'))+'</span></label>'
+ const d=modal({title:lx('Ausrichtung optimieren'),subtitle:r.count+(' '+lx('Lagen berechnet ·')+' ')+parts[0].name,icon:'scan-line',width:680,
+  body:'<div class="segment">'+[['balanced',lx('Ausgewogen')],['support',lx('Wenig Überhang')],['stable',lx('Haftung')],['flat',lx('Geringe Höhe')]].map(([a,l])=>'<button type="button" data-pref="'+a+'" class="'+(a===k?'active':'')+'">'+l+'</button>').join('')+('</div><div class="basis-option caption"><span>'+lx('Lage')+'</span><span>'+lx('Kritisch · mm²')+'</span><span>'+lx('Bett · mm²')+'</span><span>'+lx('Höhe · mm')+'</span></div>')+opts.map(row).join('')+
+   '<div class="mt20">'+hint((lx('Schätzung anhand der Außenflächen ab')+' ')+fmt(S.config.overhangAngle)+lx('°. Brücken, Innenräume und die tatsächliche Stabilität mit Material und Kühlung in der Schichtvorschau prüfen. Neue Lagen setzen variable Höhenprofile zurück.'))+'</div>',
+  foot:confirmFoot(lx('Ausrichten')),submit:f=>{
    const n=f.get('sel')
-   if(n==null)throw Error('Keine Lage im Bauraum.')
-   if(+n!==0)edit('Ausrichten',()=>{
+   if(n==null)throw Error(lx('Keine Lage im Bauraum.'))
+   if(+n!==0)edit(lx('Ausrichten'),()=>{
     changeShape(models,items=>orientBy(items,opts[+n].frame))
     const b=combined(models)
     if(b.minX<bed().minX||b.minY<bed().minY||b.maxX>bed().maxX||b.maxY>bed().maxY)center(models)
@@ -455,39 +456,39 @@ async function orient(prefer){
 }
 async function guideOverhang(){
  const models=samples().filter(m=>m.role==='part')
- if(!models.length)throw Error('Zuerst ein Bauteil einfügen.')
+ if(!models.length)throw Error(lx('Zuerst ein Bauteil einfügen.'))
  if(S.tool!=='select')setTool('select')
  S.analysis=true;S.renderer.refreshColors();dock()
  const points=allPoints(models)
- let r=await working('Überhänge untersuchen',()=>task('inspect',{points,angle:S.config.overhangAngle}))
+ let r=await working(lx('Überhänge untersuchen'),()=>task('inspect',{points,angle:S.config.overhangAngle}))
  const canAdjust=!!options(S.meta.engine).byKey.make_overhang_printable
- const actions=[['free','Ohne Stützen','bridge','Schaltet automatische Stützen aus. Langsame Überhänge, zusätzliche Konturen und reduzierte Brückengeschwindigkeit.'],['light','Gezielt stützen','git-fork','Baumstützen für kritische Stellen, möglichst ab der Druckplatte.'],...(canAdjust?[['change','Druckform anpassen','triangle-alert','Baut kritische Neigungen in der Druckgeometrie um. Maßabweichungen möglich. Für Passungen ungeeignet.']]:[])]
- const body='<div class="row">'+field('Grenzwinkel ab der Senkrechten',numberInput('angle',S.config.overhangAngle,5,85,1,'°','required'))+'<span class="grow"></span>'+btn('scanAgain','Neu prüfen','refresh-cw')+'</div>'+
- '<div class="grid3 mt20">'+[['Kritisch',r.critical],['Bodenkontakt',r.contact],['Oberfläche',r.surface]].map(([l,n])=>'<div class="metric"><small>'+l+'</small><b>'+fmt(n/100,2)+' cm²</b></div>').join('')+'</div>'+
- '<div class="line mt"><h3>Freie Überhänge</h3>'+btn('openLedges','Schrägen ergänzen','triangle-right','small','','',models.length!==1)+'</div><div class="line mt"><h3>Runde Öffnungen</h3>'+btn('openBores','Bohrungen anpassen','drill','small','', '',models.length!==1)+'</div><div class="mt">'+hint('Rot zeigt riskante Überhänge. Freie Inseln brauchen eine Auflage. Eine durchgängige Brücke kann auch ohne Stützen gelingen.','info')+'</div><div class="line mt20"><h3>Strategie für den aktuellen Prozess</h3></div><div class="choose-strategy">'+actions.map(([key,l,icon,desc],i)=>'<label><input type="radio" name="strategy" value="'+key+'" '+(!i?'checked':'')+'><span><b>'+l+'</b><p>'+desc+'</p></span></label>').join('')+'</div>'
- const d=modal({title:'Überhänge prüfen',icon:'triangle-right',width:705,body,foot:btn('orientHere','Lage optimieren','scan-line','ghost')+btn('studyOverhang','Varianten testen','columns-2')+'<span class="grow"></span>'+confirmFoot('Anwenden'),
+ const actions=[['free',lx('Ohne Stützen'),'bridge',lx('Schaltet automatische Stützen aus. Langsame Überhänge, zusätzliche Konturen und reduzierte Brückengeschwindigkeit.')],['light',lx('Gezielt stützen'),'git-fork',lx('Baumstützen für kritische Stellen, möglichst ab der Druckplatte.')],...(canAdjust?[['change',lx('Druckform anpassen'),'triangle-alert',lx('Baut kritische Neigungen in der Druckgeometrie um. Maßabweichungen möglich. Für Passungen ungeeignet.')]]:[])]
+ const body='<div class="row">'+field(lx('Grenzwinkel ab der Senkrechten'),numberInput('angle',S.config.overhangAngle,5,85,1,'°','required'))+'<span class="grow"></span>'+btn('scanAgain',lx('Neu prüfen'),'refresh-cw')+'</div>'+
+ '<div class="grid3 mt20">'+[[lx('Kritisch'),r.critical],[lx('Bodenkontakt'),r.contact],[lx('Oberfläche'),r.surface]].map(([l,n])=>'<div class="metric"><small>'+l+'</small><b>'+fmt(n/100,2)+' cm²</b></div>').join('')+'</div>'+
+ ('<div class="line mt"><h3>'+lx('Freie Überhänge')+'</h3>')+btn('openLedges',lx('Schrägen ergänzen'),'triangle-right','small','','',models.length!==1)+('</div><div class="line mt"><h3>'+lx('Runde Öffnungen')+'</h3>')+btn('openBores',lx('Bohrungen anpassen'),'drill','small','', '',models.length!==1)+'</div><div class="mt">'+hint(lx('Rot zeigt riskante Überhänge. Freie Inseln brauchen eine Auflage. Eine durchgängige Brücke kann auch ohne Stützen gelingen.'),'info')+('</div><div class="line mt20"><h3>'+lx('Strategie für den aktuellen Prozess')+'</h3></div><div class="choose-strategy">')+actions.map(([key,l,icon,desc],i)=>'<label><input type="radio" name="strategy" value="'+key+'" '+(!i?'checked':'')+'><span><b>'+l+'</b><p>'+desc+'</p></span></label>').join('')+'</div>'
+ const d=modal({title:lx('Überhänge prüfen'),icon:'triangle-right',width:705,body,foot:btn('orientHere',lx('Lage optimieren'),'scan-line','ghost')+btn('studyOverhang',lx('Varianten testen'),'columns-2')+'<span class="grow"></span>'+confirmFoot(lx('Anwenden')),
   submit:async f=>{
    let v=f.get('strategy')
-   if(v==='change'&&!await ask('Form des Druckteils ändern?','Die erzeugte Kontur weicht von der Konstruktion ab. Das Modell im Projekt bleibt unverändert.','Kontur anpassen'))return false
+   if(v==='change'&&!await ask(lx('Form des Druckteils ändern?'),lx('Die erzeugte Kontur weicht von der Konstruktion ab. Das Modell im Projekt bleibt unverändert.'),lx('Kontur anpassen')))return false
    let base=process()
    let suggested={detect_overhang_wall:'1',enable_overhang_speed:'1',extra_perimeters_on_overhangs:'1',overhang_reverse:'1',bridge_no_support:'1',enable_support:v==='light'?'1':'0',make_overhang_printable:v==='change'?'1':'0'}
    if(v==='light')Object.assign(suggested,{support_type:'tree(auto)',support_style:'default',support_critical_regions_only:'1',support_on_build_plate_only:'1'})
    for(const [k,max] of [['overhang_3_4_speed',25],['overhang_4_4_speed',15],['bridge_speed',35]])suggested[k]=String(Math.min(max,parseFloat(base[k])||max))
    const map={}
    for(let [k,u] of Object.entries(suggested))if(options(S.meta.engine).byKey[k])map[k]=check(k,u,bed(),S.tools.length)
-   edit('Überhangstrategie',()=>{Object.assign(activeProcess().settings,map);S.config.overhangAngle=+f.get('angle');activeProcess().intent='custom'},'settings')
-   toast('Strategie übernommen. Objektwerte und Werkzeugwege vor dem Druck prüfen.','info')
+   edit(lx('Überhangstrategie'),()=>{Object.assign(activeProcess().settings,map);S.config.overhangAngle=+f.get('angle');activeProcess().intent='custom'},'settings')
+   toast(lx('Strategie übernommen. Objektwerte und Werkzeugwege vor dem Druck prüfen.'),'info')
   }})
 }
 
 function toggleOne(id,k){
  const m=where(id)
  if(!m)return
- edit('Objekt ändern',()=>{m[k]=!m[k];if(k==='hidden'&&m.hidden)select(S.chosen.filter(x=>x!==m),false)})
+ edit(lx('Objekt ändern'),()=>{m[k]=!m[k];if(k==='hidden'&&m.hidden)select(S.chosen.filter(x=>x!==m),false)})
 }
 function remove(){
  immutableCheck()
- edit('Auswahl entfernen',()=>{
+ edit(lx('Auswahl entfernen'),()=>{
   const models=S.models.filter(m=>!S.selection.has(m.id))
   S.plate.models=models.filter(m=>m.role==='part'||groupOf(m,models).some(x=>x.role==='part'))
   select([],false);S.tool='select';S.showcase=false
@@ -500,8 +501,8 @@ export function registerEditor(){
   inspector,tree,tool:setTool,leaveTool,context,contextActive:(v,b)=>context(b),
   layFace:hit=>{
    let items=groupOf(hit.m)
-   if(items.some(m=>m.locked))throw Error('Das Objekt ist gesperrt.')
-   edit('Auf Fläche legen',()=>{changeShape(items,items=>layFlat(items,hit.normal));select(items,false);S.tool='select'})
+   if(items.some(m=>m.locked))throw Error(lx('Das Objekt ist gesperrt.'))
+   edit(lx('Auf Fläche legen'),()=>{changeShape(items,items=>layFlat(items,hit.normal));select(items,false);S.tool='select'})
    S.renderer.hover(null)
   },
   measureAt,precisionFromRuler:()=>call('precision',{mode:'measure',points:ruler.map(p=>p.toArray())}),measureReset:()=>{ruler=[];S.renderer.measure([]);inspector()},
@@ -509,19 +510,19 @@ export function registerEditor(){
    let el=$('#hover-data')
    if(!el)return
    if(S.tool==='lay'){
-    el.textContent=hit?'Neigung zum Bett · '+fmt(Math.acos(clamp(Math.abs(hit.normal.z),0,1))*180/Math.PI,1)+'°':''
+    el.textContent=hit?(lx('Neigung zum Bett ·')+' ')+fmt(Math.acos(clamp(Math.abs(hit.normal.z),0,1))*180/Math.PI,1)+'°':''
     return
    }
    const p=hit?.point||S.renderer.planePoint(e)
    el.textContent=p?['X','Y','Z'].map((a,i)=>a+' '+fmt(p.getComponent(i),2)).join('  ·  ')+' mm':''
   },
-  toCenter:()=>modify('Zentrieren',items=>center(items)),
-  ground:()=>modify('Aufsetzen',items=>ground(items)),
-  turn:v=>{const [key,x]=v.split('|');modify('Drehen',models=>changeShape(models,items=>rotate(items,+key,+x)),true)},
-  resetRotation:()=>modify('Drehung zurücksetzen',models=>changeShape(models,items=>items.forEach(m=>m.rotation=[0,0,0])),true),
-  resetScale:()=>modify('Skalierung zurücksetzen',models=>changeShape(models,items=>items.forEach(m=>m.scale=[1,1,1])),true),
-  mirror:v=>modify('Spiegeln',models=>flipAxis(models,+v),true),
-  fit:()=>modify('Auf Platte einpassen',models=>changeShape(models,items=>fit(items,bed(),6,true)),true),
+  toCenter:()=>modify(lx('Zentrieren'),items=>center(items)),
+  ground:()=>modify(lx('Aufsetzen'),items=>ground(items)),
+  turn:v=>{const [key,x]=v.split('|');modify(lx('Drehen'),models=>changeShape(models,items=>rotate(items,+key,+x)),true)},
+  resetRotation:()=>modify(lx('Drehung zurücksetzen'),models=>changeShape(models,items=>items.forEach(m=>m.rotation=[0,0,0])),true),
+  resetScale:()=>modify(lx('Skalierung zurücksetzen'),models=>changeShape(models,items=>items.forEach(m=>m.scale=[1,1,1])),true),
+  mirror:v=>modify(lx('Spiegeln'),models=>flipAxis(models,+v),true),
+  fit:()=>modify(lx('Auf Platte einpassen'),models=>changeShape(models,items=>fit(items,bed(),6,true)),true),
   sizeUnit:v=>{units=v;inspector()},
   objectList:()=>{S.tree=!S.tree;tree();dock()},
   selectAll:()=>select(S.models.filter(m=>!m.hidden)),
@@ -530,19 +531,19 @@ export function registerEditor(){
   modelMenu:(id,b)=>{let r=b.getBoundingClientRect();if(!S.selection.has(id))select([where(id)]);context({x:r.x,y:r.y})},
   renameModel:async id=>{
    const m=where(id)||S.picked
-   if(m){let n=await textPrompt('Umbenennen','Objektname',m.name);if(n)edit('Umbenennen',()=>m.name=n)}
+   if(m){let n=await textPrompt(lx('Umbenennen'),lx('Objektname'),m.name);if(n)edit(lx('Umbenennen'),()=>m.name=n)}
   },
   visible:id=>toggleOne(id,'hidden'),printable:id=>toggleOne(id,'printable'),unlockOne:id=>toggleOne(id,'locked'),
-  toggleLock:()=>{if(S.picked)edit('Sperre ändern',()=>{const v=!S.chosen.some(m=>m.locked);for(let m of S.chosen)m.locked=v})},
+  toggleLock:()=>{if(S.picked)edit(lx('Sperre ändern'),()=>{const v=!S.chosen.some(m=>m.locked);for(let m of S.chosen)m.locked=v})},
   setSlot:v=>{
    if(!S.tools[+v-1])return
-   edit('Filament zuweisen',()=>{for(let m of S.chosen)if(m.role==='part')m.slot=+v;S.slot=+v})
+   edit(lx('Filament zuweisen'),()=>{for(let m of S.chosen)if(m.role==='part')m.slot=+v;S.slot=+v})
   },
-  copy:()=>{if(S.chosen.length){clipboard=copyModels(S.chosen);toast('Auswahl kopiert.','info',1200)}},
+  copy:()=>{if(S.chosen.length){clipboard=copyModels(S.chosen);toast(lx('Auswahl kopiert.'),'info',1200)}},
   paste:()=>paste(clipboard),duplicate:()=>paste(S.chosen),delete:remove,
-  roleMenu,role,group:assignGroup,ungroup:()=>modify('Gruppierung auflösen',items=>{
+  roleMenu,role,group:assignGroup,ungroup:()=>modify(lx('Gruppierung auflösen'),items=>{
    const group=[...new Set(items.flatMap(m=>groupOf(m)))]
-   if(group.some(m=>m.role!=='part'))throw Error('Zuerst Modifikatoren entfernen oder zu Bauteilen machen.')
+   if(group.some(m=>m.role!=='part'))throw Error(lx('Zuerst Modifikatoren entfernen oder zu Bauteilen machen.'))
    group.forEach(m=>m.group=null)
   }),
   boolean:booleanDialog,pattern:newPattern,movePlate,

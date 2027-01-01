@@ -1,3 +1,4 @@
+import {lx, uiLanguage} from './language.mjs'
 import {
   S,
   $,
@@ -29,30 +30,48 @@ async function openTests(parent) {
   ])
   if (!parent.open) return
   const d = modal({
-    title: 'Profiltests',
+    title: lx('Profiltests'),
     width: 1110,
     cls: 'pc-test-dialog',
     icon: 'chart-column',
     body: '<div data-pc-results></div>',
-    foot: btn('dismiss', 'Schließen'),
+    foot: btn('dismiss', lx('Schließen')),
   })
   mountTests($('[data-pc-results]', d), data, {
     csv,
     printerQuery,
+    language:uiLanguage(),
     query: $('#printer-query', parent).value.trim(),
     async save(file) {
       try {
         const saved = await api.saveFile({ name: 'Kite-Profiltests', format: 'csv', data: file })
-        if (saved) toast('Profiltests gespeichert.')
+        if (saved) toast(lx('Profiltests gespeichert.'))
       } catch (error) {
         toast(err(error), 'error')
       }
+    },
+    async probe(row,english){
+      const label=english?'Bridge test':'Brückenprobe'
+      try{
+        const entry=S.boot.catalog.find(e=>e.id===row.id&&!e.block&&!e.personal&&!e.custom&&e.nozzle===.4)
+        if(!entry||!row.probe)throw Error(lx('Eine Vorlage ist auf diesem Gerät nicht verfügbar.'))
+        const [{probeJob,benchmarkProbe},{projectFor},meta]=await Promise.all([
+          import('../core/bridge-sample.mjs'),import('../core/printer-bench.mjs'),api.meta(entry.id)
+        ])
+        if(meta.proc!==row.process||meta.fil!==row.material||row.probe.angle!==benchmarkProbe.angle)
+          throw Error(lx('Eine Vorlage ist auf diesem Gerät nicht verfügbar.'))
+        const job=await probeJob(meta)
+        if(!d.open)return
+        const title=label+' · '+benchmarkProbe.angle+'° · '+benchmarkProbe.target+' mm'
+        const out=await api.export3MF({name:label+' - '+entry.model,job:projectFor({job},title)})
+        if(out)toast(lx('3MF gespeichert ·')+' '+out.name)
+      }catch(e){if(d.open)toast(err(e),'error')}
     },
     async compare(ids) {
       try {
         const entries = ids.map((id) => {
           const entry = S.boot.catalog.find((e) => e.id === id && !e.block && !e.personal)
-          if (!entry) throw Error('Eine Vorlage ist auf diesem Gerät nicht verfügbar.')
+          if (!entry) throw Error(lx('Eine Vorlage ist auf diesem Gerät nicht verfügbar.'))
           return { entry, name: entry.model, device: null }
         })
         await showBench(entries)
@@ -79,10 +98,10 @@ const select = (key, label, values, current) =>
   )
 const summary = (q) =>
   [
-    q.slots ? 'ab ' + q.slots + ' Plätzen' : '',
-    q.shape === 'round' ? 'Rund' : q.shape === 'flat' ? 'Eckig' : '',
+    q.slots ? 'ab ' + q.slots + (' '+lx('Plätzen')) : '',
+    q.shape === 'round' ? lx('Rund') : q.shape === 'flat' ? lx('Eckig') : '',
     q.system,
-    q.onlyPassed ? 'geprüft' : '',
+    q.onlyPassed ? lx('geprüft') : '',
     q.box
       ? ['width', 'depth', 'height'].map((k) => (q.box[k] ? fmt(q.box[k], 2) : '–')).join(' × ') + ' mm'
       : '',
@@ -97,7 +116,7 @@ function filterDialog(params, done, allowPlate) {
   const dim = (name, label) =>
     field(label, numberInput(name, params.box?.[name] || '', 0, 10000, 'any', 'mm'))
   const d = modal({
-    title: 'Drucker eingrenzen',
+    title: lx('Drucker eingrenzen'),
     icon: 'sliders-horizontal',
     width: 622,
     cls: 'pc-filter',
@@ -105,52 +124,52 @@ function filterDialog(params, done, allowPlate) {
       '<div class="pc-f-fields">' +
       select(
         'system',
-        'Materialsystem',
-        [['', 'Alle Systeme'], ...systems.map((x) => [x, x])],
+        lx('Materialsystem'),
+        [['', lx('Alle Systeme')], ...systems.map((x) => [x, x])],
         params.system
       ) +
-      field('Filamentplätze ab', numberInput('slots', params.slots || '', 1, max, '1')) +
+      field(lx('Filamentplätze ab'), numberInput('slots', params.slots || '', 1, max, '1')) +
       select(
         'shape',
-        'Bettform',
+        lx('Bettform'),
         [
-          ['', 'Alle Formen'],
-          ['round', 'Rund'],
-          ['flat', 'Eckig'],
+          ['', lx('Alle Formen')],
+          ['round', lx('Rund')],
+          ['flat', lx('Eckig')],
         ],
         params.shape
       ) +
       select(
         'order',
-        'Sortieren',
+        lx('Sortieren'),
         [
-          ['', 'Empfohlen'],
-          ['name', 'Modellname'],
-          ['smallest', 'Kleiner Bauraum zuerst'],
-          ['largest', 'Großer Bauraum zuerst'],
-          ['slots', 'Meiste Filamentplätze'],
+          ['', lx('Empfohlen')],
+          ['name', lx('Modellname')],
+          ['smallest', lx('Kleiner Bauraum zuerst')],
+          ['largest', lx('Großer Bauraum zuerst')],
+          ['slots', lx('Meiste Filamentplätze')],
         ],
         params.order
       ) +
-      '</div><div class="line"><h3>Benötigter Platz</h3>' +
+      ('</div><div class="line"><h3>'+lx('Benötigter Platz')+'</h3>') +
       (current?.length
         ? '<button type="button" class="btn small soft" data-pc-current>' +
           ic('box', 15) +
-          'Von der Platte</button>'
+          (lx('Von der Platte')+'</button>')
         : '') +
       '</div>' +
       '<div class="pc-three">' +
-      dim('width', 'Breite') +
-      dim('depth', 'Tiefe') +
-      dim('height', 'Höhe') +
+      dim('width', lx('Breite')) +
+      dim('depth', lx('Tiefe')) +
+      dim('height', lx('Höhe')) +
       '</div>' +
-      '<p class="muted small">Eine erste Auswahl nach Außenmaßen. Bei runden Betten zählt die Diagonale. Ränder, Sperrflächen und Spülturm werden erst beim Slicen geprüft.</p>' +
-      toggle('rotate', params.rotate, 'Um 90° gedreht ebenfalls berücksichtigen') +
-      toggle('onlyPassed', params.onlyPassed, 'Nur digital geprüfte Serienprofile') +
-      '<small class="muted">Der Probeschnitt prüft die Software. Die Ergebnisse enthalten keine Testdrucke am Gerät.</small>',
+      ('<p class="muted small">'+lx('Eine erste Auswahl nach Außenmaßen. Bei runden Betten zählt die Diagonale. Ränder, Sperrflächen und Spülturm werden erst beim Slicen geprüft.')+'</p>') +
+      toggle('rotate', params.rotate, lx('Um 90° gedreht ebenfalls berücksichtigen')) +
+      toggle('onlyPassed', params.onlyPassed, lx('Nur digital geprüfte Serienprofile')) +
+      ('<small class="muted">'+lx('Der Probeschnitt prüft die Software. Die Ergebnisse enthalten keine Testdrucke am Gerät.')+'</small>'),
     foot:
-      '<button type="button" class="btn ghost" data-pc-clear>Filter löschen</button><span class="grow"></span>' +
-      confirmFoot('Anwenden'),
+      ('<button type="button" class="btn ghost" data-pc-clear>'+lx('Filter löschen')+'</button><span class="grow"></span>') +
+      confirmFoot(lx('Anwenden')),
     submit: (data) => {
       const box = Object.fromEntries(['width', 'depth', 'height'].map((k) => [k, Number(data.get(k)) || 0]))
       done({
@@ -201,7 +220,7 @@ export function setupFinder(d, allowBench, startComparing, refresh) {
     activeFilters.innerHTML = lines.length
       ? '<span class="clip">' +
         h(lines.join(' · ')) +
-        '</span><button type="button" class="ib tiny" title="Zusatzfilter löschen">' +
+        ('</span><button type="button" class="ib tiny" title="'+lx('Zusatzfilter löschen')+'">') +
         ic('x', 14) +
         '</button>'
       : ''
@@ -224,7 +243,7 @@ export function setupFinder(d, allowBench, startComparing, refresh) {
     const active = entries.has(b.dataset.benchAdd)
     b.setAttribute('aria-pressed', String(active))
     b.innerHTML =
-      ic(active ? 'check' : 'plus', 14) + '<span>' + (active ? 'Im Vergleich' : 'Vergleichen') + '</span>'
+      ic(active ? 'check' : 'plus', 14) + '<span>' + (active ? lx('Im Vergleich') : lx('Vergleichen')) + '</span>'
     b.classList.toggle('pc-added', active)
     b.disabled = !active && entries.size >= 4
   }
@@ -235,7 +254,7 @@ export function setupFinder(d, allowBench, startComparing, refresh) {
           '<button type="button" data-pc-remove="' +
           h(key) +
           '" title="' +
-          h(v.name + ' · entfernen') +
+          h(v.name + (' '+lx('· entfernen'))) +
           '"><span class="clip">' +
           h(v.name + ' · ' + fmt(v.entry.nozzle, 2)) +
           '</span>' +
@@ -245,13 +264,13 @@ export function setupFinder(d, allowBench, startComparing, refresh) {
       .join('')
     tray.innerHTML =
       '<div class="pc-pills">' +
-      (pills || '<span class="small muted">Wähle zwei bis vier Drucker aus.</span>') +
+      (pills || ('<span class="small muted">'+lx('Wähle zwei bis vier Drucker aus.')+'</span>')) +
       '</div>' +
       '<button type="button" class="btn small primary" data-pc-show ' +
       (entries.size < 2 ? 'disabled' : '') +
       '>' +
       ic('columns-2', 15) +
-      'Vergleichen · ' +
+      (lx('Vergleichen ·')+' ') +
       entries.size +
       '/4</button>'
     for (const b of $$('[data-pc-remove]', tray))
@@ -297,7 +316,7 @@ export function setupFinder(d, allowBench, startComparing, refresh) {
       b.type = 'button'
       b.className = 'pc-add'
       b.dataset.benchAdd = keyOf(e, device)
-      b.setAttribute('aria-label', title + ' · Vergleich ändern')
+      b.setAttribute('aria-label', title + (' '+lx('· Vergleich ändern')))
       b.onclick = () => add(e, device, title)
       updateChoice(b)
       cell.append(b)

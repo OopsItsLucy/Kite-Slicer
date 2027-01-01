@@ -1,3 +1,4 @@
+import {lx,isEnglish,numberLocale} from './language.mjs'
 // One connection per visible or explicitly recorded camera. A session pin
 // persists across views, never across application launches. The stream and
 // camera credentials stay behind the main process' device boundary.
@@ -7,7 +8,7 @@ const stopped=new Set(),feeds=new Map()
 const device=id=>S.devices.find(x=>x.id===id)
 const selected=()=>S.view==='devices'?S.currentDevice:null
 let pinned='',outside='',panel,parking,record=null,tickTimer,mirrorTimer,mirroring=false
-const labelOf=d=>d?.type==='storage'?'Separate Kamera':d?.status?.active?'Druck läuft':d?.status?.online?'Verbunden':'Offline'
+const labelOf=d=>d?.type==='storage'?lx('Separate Kamera'):d?.status?.active?lx('Druck läuft'):d?.status?.online?lx('Verbunden'):lx('Offline')
 const running=d=>d&&d.id===record?.device
 const cameraReady=d=>d?.type==='storage'||d?.status?.online
 const available=d=>d&&cameraReady(d)&&d.enabled&&d.cameraPath&&!stopped.has(d.id)
@@ -19,11 +20,11 @@ const outputSize=(img,size=1280)=>{
 }
 function cameraPixels(d,type='image/jpeg',fixed){
  const img=feeds.get(d?.id)?.img
- if(!available(d)||!img?.naturalWidth||!img?.naturalHeight||img.hidden)throw Error('Es liegt noch kein Kamerabild vor.')
+ if(!available(d)||!img?.naturalWidth||!img?.naturalHeight||img.hidden)throw Error(lx('Es liegt noch kein Kamerabild vor.'))
  const c=document.createElement('canvas'),png=type==='image/png'
  const size=fixed||outputSize(img)
  c.width=png?img.naturalWidth:size.width;c.height=png?img.naturalHeight:size.height
- if(c.width*c.height>24*1024*1024)throw Error('Kamerabild ist zu groß.')
+ if(c.width*c.height>24*1024*1024)throw Error(lx('Kamerabild ist zu groß.'))
  const cx=c.getContext('2d',{alpha:false})
  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high'
  if(flipped(d)){cx.translate(c.width,c.height);cx.rotate(Math.PI)}
@@ -35,12 +36,12 @@ function cameraPixels(d,type='image/jpeg',fixed){
 async function capture(d,type='image/jpeg',fixed){
  const c=cameraPixels(d,type,fixed)
  const blob=await new Promise(r=>c.toBlob(r,type,.87))
- if(!blob)throw Error('Kein Bild gespeichert.')
+ if(!blob)throw Error(lx('Kein Bild gespeichert.'))
  return new Uint8Array(await blob.arrayBuffer())
 }
 async function cameraShot(id){
  const data=await capture(device(id)||selected(),'image/png')
- if(await api.saveFile({name:'Kamera-'+Date.now(),data,format:'png'}))toast('Kamerabild gespeichert.')
+ if(await api.saveFile({name:'Kamera-'+Date.now(),data,format:'png'}))toast(lx('Kamerabild gespeichert.'))
 }
 const flipped=d=>S.config.cameraTurn?.[d.id]===180
 function clearFeed(feed){
@@ -57,11 +58,11 @@ function makeFeed(d,key,active){
  const frame=feed.frame
  frame.className='camera-frame'
  feeds.set(id,feed)
- const placeholder=stopped.has(id)?'Kamera angehalten':!cameraReady(d)?'Drucker offline':d.cameraPath?'Kamera deaktiviert':'Keine Kamera eingerichtet'
- frame.innerHTML='<div class="cam-placeholder">'+ic(active?'loader-circle':'video-off',34,active?'spin':'')+'<span>'+h(active?'Kamera wird verbunden …':placeholder)+'</span></div>'
+ const placeholder=stopped.has(id)?lx('Kamera angehalten'):!cameraReady(d)?lx('Drucker offline'):d.cameraPath?lx('Kamera deaktiviert'):lx('Keine Kamera eingerichtet')
+ frame.innerHTML='<div class="cam-placeholder">'+ic(active?'loader-circle':'video-off',34,active?'spin':'')+'<span>'+h(active?lx('Kamera wird verbunden …'):placeholder)+'</span></div>'
  if(!active)return feed
  const img=feed.img=new Image()
- img.alt='Livebild von '+d.name;img.hidden=true;img.draggable=false
+ img.alt=(lx('Livebild von')+' ')+d.name;img.hidden=true;img.draggable=false
  frame.append(img)
  const load=()=>{
   if(feed.img!==img)return
@@ -76,7 +77,7 @@ function makeFeed(d,key,active){
   if(img.hidden){
    img.hidden=false
    $('.cam-placeholder',frame)?.remove()
-   frame.insertAdjacentHTML('beforeend','<span class="live-label"><i></i>'+(d.cameraMode==='snap'?'BILD · '+d.cameraRate+' s':'LIVE')+'</span>'+ib('cameraFull','maximize','Vollbild',id,'cam-zoom'))
+   frame.insertAdjacentHTML('beforeend','<span class="live-label"><i></i>'+(d.cameraMode==='snap'?'BILD · '+d.cameraRate+' s':'LIVE')+'</span>'+ib('cameraFull','maximize',lx('Vollbild'),id,'cam-zoom'))
   }
   if(d.cameraMode==='snap'){
    clearTimeout(feed.snapshot)
@@ -88,7 +89,7 @@ function makeFeed(d,key,active){
   clearTimeout(feed.loading)
   clearTimeout(feed.snapshot)
   img.onerror=null;img.onload=null;img.removeAttribute('src');img.remove();feed.img=null
-  frame.innerHTML='<div class="cam-placeholder">'+ic('video-off',30)+'<span>Kein Kamerabild erreichbar</span>'+btn('retryCamera','Neu verbinden','refresh-cw','small',id)+'</div>'
+  frame.innerHTML='<div class="cam-placeholder">'+ic('video-off',30)+('<span>'+lx('Kein Kamerabild erreichbar')+'</span>')+btn('retryCamera',lx('Neu verbinden'),'refresh-cw','small',id)+'</div>'
   if((running(d)||id===pinned||id===outside)&&available(device(id)))feed.retry=setTimeout(()=>retry(id),15000)
  }
  load()
@@ -137,8 +138,8 @@ function dragPanel(event){
 }
 function makePanel(){
  panel=document.createElement('aside')
- panel.className='watch-window';panel.hidden=true;panel.setAttribute('aria-label','Angeheftete Kamera')
- panel.innerHTML='<div class="watch-grab" tabindex="0" data-tip="Ziehen oder mit Pfeiltasten verschieben · + / − ändert die Größe" aria-label="Kamerafenster verschieben">'+ic('grip',15)+'<b class="clip grow"></b>'+ib('watchOpen','printer','Gerät anzeigen','','tiny')+ib('watchClose','x','Kamera lösen','','tiny')+'</div><div class="watch-holder"></div><div class="watch-info"><span class="watch-stat grow clip"></span><span class="watch-actions row gap4"></span><span class="watch-corner" data-tip="Größe verändern"></span></div><i class="watch-progress"></i>'
+ panel.className='watch-window';panel.hidden=true;panel.setAttribute('aria-label',lx('Angeheftete Kamera'))
+ panel.innerHTML=('<div class="watch-grab" tabindex="0" data-tip="'+lx('Ziehen oder mit Pfeiltasten verschieben · + / − ändert die Größe')+'" aria-label="'+lx('Kamerafenster verschieben')+'">')+ic('grip',15)+'<b class="clip grow"></b>'+ib('watchOpen','printer',lx('Gerät anzeigen'),'','tiny')+ib('watchClose','x',lx('Kamera lösen'),'','tiny')+('</div><div class="watch-holder"></div><div class="watch-info"><span class="watch-stat grow clip"></span><span class="watch-actions row gap4"></span><span class="watch-corner" data-tip="'+lx('Größe verändern')+'"></span></div><i class="watch-progress"></i>')
  document.body.append(panel)
  for(const node of $$('.watch-grab,.watch-corner',panel))node.onpointerdown=dragPanel
  $('.watch-grab',panel).onkeydown=e=>{
@@ -155,9 +156,9 @@ function updatePanel(d){
  if(!d||!panel||panel.hidden)return
  const s=d.status||{}
  $('.watch-grab b',panel).textContent=d.name
- const stat=s.active&&s.online?fmt(s.percent||0,0)+' %'+(s.left>0?' · noch '+time(s.left):s.state==='paused'?' · Pausiert':' · '+time(s.elapsed)):labelOf(d)
+ const stat=s.active&&s.online?fmt(s.percent||0,0)+' %'+(s.left>0?(' '+lx('· noch')+' ')+time(s.left):s.state==='paused'?(' '+lx('· Pausiert')):' · '+time(s.elapsed)):labelOf(d)
  $('.watch-stat',panel).textContent=stat
- const buttons=(running(d)?btn('recordStatus',fmt(record.count,0),'circle-stop','ghost small is-rec'):ib('timeLapse','timer','Zeitraffer aufnehmen',d.id,'tiny',!available(d)||!!record))+ib('cameraShot','camera','Bild speichern',d.id,'tiny',!available(d))
+ const buttons=(running(d)?btn('recordStatus',fmt(record.count,0),'circle-stop','ghost small is-rec'):ib('timeLapse','timer',lx('Zeitraffer aufnehmen'),d.id,'tiny',!available(d)||!!record))+ib('cameraShot','camera',lx('Bild speichern'),d.id,'tiny',!available(d))
  const node=$('.watch-actions',panel)
  if(node.stored!==buttons){node.innerHTML=buttons;node.stored=buttons}
  $('.watch-progress',panel).style.width=(s.active&&s.online?clamp(s.percent||0,0,100):0)+'%'
@@ -195,28 +196,28 @@ export function syncCameras(){
 }
 function pin(id){
  const d=device(id)||selected()||S.currentDevice
- if(!d?.cameraPath)throw Error('Bitte eine Kamera einrichten.')
+ if(!d?.cameraPath)throw Error(lx('Bitte eine Kamera einrichten.'))
  if(pinned===d.id)pinned=''
  else{
   pinned=d.id;stopped.delete(d.id)
-  if(selected()===d)toast('Kamera angeheftet. Beim Wechsel in einen anderen Bereich erscheint das kleine Fenster.','info',5300)
+  if(selected()===d)toast(lx('Kamera angeheftet. Beim Wechsel in einen anderen Bereich erscheint das kleine Fenster.'),'info',5300)
  }
  syncCameras()
  call('refreshDevice')
 }
 export function watchTools(d){
  const off=stopped.has(d.id),unavailable=!d.enabled||!d.cameraPath||!cameraReady(d)
- const light=d.type==='creality'?btn('deviceAction',d.status?.light?'Licht an':'Licht aus',d.status?.light?'lightbulb':'lightbulb-off','ghost small '+(d.status?.light?'lit':''),d.id+'|'+(d.status?.light?'lightOff':'lightOn'),'Beleuchtung umschalten',!d.status?.online):''
+ const light=d.type==='creality'?btn('deviceAction',d.status?.light?lx('Licht an'):lx('Licht aus'),d.status?.light?'lightbulb':'lightbulb-off','ghost small '+(d.status?.light?'lit':''),d.id+'|'+(d.status?.light?'lightOff':'lightOn'),lx('Beleuchtung umschalten'),!d.status?.online):''
  const local=running(d)
- const recording=local?btn('recordStatus',fmt(record.count,0)+' Bilder','circle-stop','ghost small is-rec',d.id):btn('timeLapse','Zeitraffer','timer','ghost small',d.id,'Lokalen Zeitraffer starten',unavailable||off||!!record)
- return '<div class="row gap4">'+ib('cameraStop',off?'video':'video-off',off?'Kamera starten':'Kamera anhalten',d.id,'tiny',unavailable)+ib('retryCamera','refresh-cw','Kamera erneut laden',d.id,'tiny',unavailable)+ib('cameraShot','camera','Kamerabild speichern',d.id,'tiny',off||unavailable)+ib('cameraTurn','rotate-ccw','Bild um 180° drehen',d.id,'tiny',off||unavailable||local)+ib('cameraPin',pinned===d.id?'pin-off':'pin',pinned===d.id?'Kamera lösen':'Kamera anheften',d.id,'tiny '+(pinned===d.id?'accent':''),!d.cameraPath)+'</div><div class="row gap4">'+recording+light+'</div>'
+ const recording=local?btn('recordStatus',fmt(record.count,0)+(' '+lx('Bilder')),'circle-stop','ghost small is-rec',d.id):btn('timeLapse',lx('Zeitraffer'),'timer','ghost small',d.id,lx('Lokalen Zeitraffer starten'),unavailable||off||!!record)
+ return '<div class="row gap4">'+ib('cameraStop',off?'video':'video-off',off?lx('Kamera starten'):lx('Kamera anhalten'),d.id,'tiny',unavailable)+ib('retryCamera','refresh-cw',lx('Kamera erneut laden'),d.id,'tiny',unavailable)+ib('cameraShot','camera',lx('Kamerabild speichern'),d.id,'tiny',off||unavailable)+ib('cameraTurn','rotate-ccw',lx('Bild um 180° drehen'),d.id,'tiny',off||unavailable||local)+ib('cameraPin',pinned===d.id?'pin-off':'pin',pinned===d.id?lx('Kamera lösen'):lx('Kamera anheften'),d.id,'tiny '+(pinned===d.id?'accent':''),!d.cameraPath)+'</div><div class="row gap4">'+recording+light+'</div>'
 }
 function repaintRecording(){
  syncCameras();call('refreshDevice');call('redrawFoot')
  const c=$('#live-film')
  if(c&&record){
   const n=record.count
-  c.innerHTML='<div class="line"><strong>'+fmt(n,0)+(n===1?' Bild':' Bilder')+'</strong><span>'+fmt(record.bytes/1048576,1)+' MB</span></div><div class="meter"><i style="width:'+Math.min(100,n/18)+'%"></i></div><div class="line"><small>Aufnahmedauer · '+time((Date.now()-record.started)/1000,true)+'</small><small>'+fmt(n/12,1)+' s bei 12 Bildern/s</small></div>'
+  c.innerHTML='<div class="line"><strong>'+fmt(n,0)+(n===1?(' '+lx('Bild')):(' '+lx('Bilder')))+'</strong><span>'+fmt(record.bytes/1048576,1)+' MB</span></div><div class="meter"><i style="width:'+Math.min(100,n/18)+('%"></i></div><div class="line"><small>'+lx('Aufnahmedauer ·')+' ')+time((Date.now()-record.started)/1000,true)+'</small><small>'+fmt(n/12,1)+(' '+lx('s bei 12 Bildern/s')+'</small></div>')
  }
  if(!record&&c)c.closest('dialog')?.close()
 }
@@ -229,7 +230,7 @@ async function stop(reason='manual',silent=false){
   if(r.inFlight)await r.inFlight.catch(()=>{})
   try{
    const result=await api.reelStop({id:r.id,reason})
-   if(!silent&&result)toast('Zeitraffer gespeichert · '+fmt(result.count,0)+' Bilder im Album.','done')
+   if(!silent&&result)toast((lx('Zeitraffer gespeichert ·')+' ')+fmt(result.count,0)+(' '+lx('Bilder im Album.')),'done')
   }catch(e){toast(err(e),'error')}
   finally{if(record===r)record=null;repaintRecording()}
  })()
@@ -269,27 +270,27 @@ function tick(){
 function timeLapse(id){
  if(record)return recordStatus()
  const d=device(id)||selected()||S.currentDevice
- if(!available(d))throw Error('Bitte die Kamera am verbundenen Gerät öffnen.')
+ if(!available(d))throw Error(lx('Bitte die Kamera am verbundenen Gerät öffnen.'))
  const f=feeds.get(d.id)
- if(!f?.img?.naturalWidth)throw Error('Kamerabild noch nicht verfügbar.')
+ if(!f?.img?.naturalWidth)throw Error(lx('Kamerabild noch nicht verfügbar.'))
  const s=d.status,linked=!!(s.active&&s.jobId),layered=linked&&!!s.layer&&!!s.layers
  const delay=d.cameraMode==='snap'?Math.max(5,d.cameraRate):5
  const title=(linked&&s.file?s.file.replace(/\.(?:gcode|3mf)$/i,''):d.name+' · '+date(Date.now(),true))
- const mode='<select name="mode">'+opt('interval','Fester Zeitabstand',layered?'':'interval')+(layered?opt('layer','Bei neuer Schicht','layer'):'')+'</select>'
- const duration='<select name="duration">'+(linked?opt('job','Bis zum Ende dieses Drucks','job'):'')+[10,30,60,120,240].map(n=>opt(n,n+' Minuten',linked?'':30)).join('')+'</select>'
- const body='<div class="film-start"><div id="film-example"></div><div>'+field('Name der Aufnahme','<input name="name" required maxlength="100" value="'+h(title.slice(0,100))+'">')+'<div class="mt">'+field('Aufnahmedauer',duration)+'</div></div></div>'+
-  '<div class="grid2 mt20">'+field('Auslöser',mode)+field('Intervall',numberInput('interval',Math.max(delay,15),delay,600,1,'s','required'))+'</div>'+
-  '<div class="grid2 mt">'+field('Auflösung','<select name="size">'+[...new Set([720,1280,1920].map(n=>Math.min(n,Math.max(f.img.naturalWidth,f.img.naturalHeight))))].map(n=>{const size=outputSize(f.img,n);return opt(n,size.width+' × '+size.height+' px',Math.min(1280,Math.max(f.img.naturalWidth,f.img.naturalHeight)))}).join('')+'</select>')+
+ const mode='<select name="mode">'+opt('interval',lx('Fester Zeitabstand'),layered?'':'interval')+(layered?opt('layer',lx('Bei neuer Schicht'),'layer'):'')+'</select>'
+ const duration='<select name="duration">'+(linked?opt('job',lx('Bis zum Ende dieses Drucks'),'job'):'')+[10,30,60,120,240].map(n=>opt(n,n+(' '+lx('Minuten')),linked?'':30)).join('')+'</select>'
+ const body='<div class="film-start"><div id="film-example"></div><div>'+field(lx('Name der Aufnahme'),'<input name="name" required maxlength="100" value="'+h(title.slice(0,100))+'">')+'<div class="mt">'+field(lx('Aufnahmedauer'),duration)+'</div></div></div>'+
+  '<div class="grid2 mt20">'+field(lx('Auslöser'),mode)+field(lx('Intervall'),numberInput('interval',Math.max(delay,15),delay,600,1,'s','required'))+'</div>'+
+  '<div class="grid2 mt">'+field(lx('Auflösung'),'<select name="size">'+[...new Set([720,1280,1920].map(n=>Math.min(n,Math.max(f.img.naturalWidth,f.img.naturalHeight))))].map(n=>{const size=outputSize(f.img,n);return opt(n,size.width+' × '+size.height+' px',Math.min(1280,Math.max(f.img.naturalWidth,f.img.naturalHeight)))}).join('')+'</select>')+
   '<div class="film-estimate"></div></div>'+
-  '<div class="mt20">'+hint('Speichert Bilder dieser Druckerkamera nur auf diesem Computer. Lass Kite Slicer geöffnet. Die Aufnahme endet spätestens nach 1.800 Bildern, 400 MB oder bei längerer Unterbrechung. Kein Ton.','shield-check')+'</div>'+
-  '<div class="mt">'+toggle('pin',true,'Kamera in anderen Bereichen anheften')+'</div>'
- const form=modal({title:'Zeitraffer aufnehmen',subtitle:d.name+' · '+(d.cameraMode==='snap'?'Kamerabild alle '+d.cameraRate+' s':'Live-Kamera'),icon:'timer',width:614,body,foot:confirmFoot('Aufnahme starten','circle-dot'),submit:async values=>{
-  if(record||device(d.id)!==d||!available(d)||feeds.get(d.id)!==f)throw Error('Verbindung hat sich geändert. Kamera erneut öffnen.')
+  '<div class="mt20">'+hint(lx('Speichert Bilder dieser Druckerkamera nur auf diesem Computer. Lass Kite Slicer geöffnet. Die Aufnahme endet spätestens nach 1.800 Bildern, 400 MB oder bei längerer Unterbrechung. Kein Ton.'),'shield-check')+'</div>'+
+  '<div class="mt">'+toggle('pin',true,lx('Kamera in anderen Bereichen anheften'))+'</div>'
+ const form=modal({title:lx('Zeitraffer aufnehmen'),subtitle:d.name+' · '+(d.cameraMode==='snap'?(lx('Kamerabild alle')+' ')+d.cameraRate+' s':lx('Live-Kamera')),icon:'timer',width:614,body,foot:confirmFoot(lx('Aufnahme starten'),'circle-dot'),submit:async values=>{
+  if(record||device(d.id)!==d||!available(d)||feeds.get(d.id)!==f)throw Error(lx('Verbindung hat sich geändert. Kamera erneut öffnen.'))
   const current=d.status
   const byLayer=values.get('mode')==='layer'
   const byJob=byLayer||values.get('duration')==='job'
   const job=byJob&&linked?String(s.jobId):''
-  if(byJob&&(!job||String(current.jobId)!==job||!current.active))throw Error('Druckauftrag hat gewechselt oder ist bereits beendet.')
+  if(byJob&&(!job||String(current.jobId)!==job||!current.active))throw Error(lx('Druckauftrag hat gewechselt oder ist bereits beendet.'))
   const size=outputSize(f.img,+values.get('size'))
   const image=await capture(d,'image/jpeg',size)
   if(!form.open)return false
@@ -299,7 +300,7 @@ function timeLapse(id){
   if(values.has('pin'))pinned=d.id
   tickTimer=setInterval(tick,600)
   repaintRecording()
-  toast('Zeitraffer gestartet. Unten im Fenster kannst du die Aufnahme beenden.','info',4600)
+  toast(lx('Zeitraffer gestartet. Unten im Fenster kannst du die Aufnahme beenden.'),'info',4600)
  }})
  $('#film-example',form).append(cameraPixels(d))
  const freq=$('[name=interval]',form),trigger=$('[name=mode]',form),end=$('[name=duration]',form)
@@ -310,7 +311,7 @@ function timeLapse(id){
   const seconds=end.value==='job'?s.left:+end.value*60
   const estimate=byLayer?Math.max(1,s.layers-s.layer+1):seconds&&Number(freq.value)>0?Math.ceil(seconds/Math.max(+freq.value,delay)):0
   const cap=estimate>1800
-  $('.film-estimate',form).innerHTML='<b>'+(!estimate?'Dauer offen':(cap?'Bis zu ':'Ca. ')+fmt(Math.min(1800,estimate),0)+' Bilder')+'</b><small class="'+(cap?'warn':'')+'">'+(cap?'Grenze vor dem Ende erreicht':byLayer?'Nur erkannte Schichtwechsel':estimate?fmt(estimate/12,1)+' s Film bei 12 Bildern/s':'Maximal 1.800 Bilder')+'</small>'
+  $('.film-estimate',form).innerHTML='<b>'+(!estimate?lx('Dauer offen'):(cap?(lx('Bis zu')+' '):(lx('Ca.')+' '))+fmt(Math.min(1800,estimate),0)+(' '+lx('Bilder')))+'</b><small class="'+(cap?'warn':'')+'">'+(cap?lx('Grenze vor dem Ende erreicht'):byLayer?lx('Nur erkannte Schichtwechsel'):estimate?fmt(estimate/12,1)+(' '+lx('s Film bei 12 Bildern/s')):lx('Maximal 1.800 Bilder'))+'</small>'
  }
  freq.oninput=trigger.onchange=update
  end.onchange=()=>{if(end.value!=='job')trigger.value='interval';update()}
@@ -319,7 +320,7 @@ function timeLapse(id){
 function recordStatus(){
  const r=record
  if(!r)return call('reels')
- const d=modal({title:'Aufnahme läuft',subtitle:r.name,icon:'circle-dot',width:496,body:'<h3 class="clip">'+h(r.title)+'</h3><div id="live-film" class="mt20"></div><p class="copy">'+(r.mode==='layer'?'Bei neuer Schicht':'Alle '+r.interval+' Sekunden')+' · '+r.width+' × '+r.height+' px</p><p class="small">'+(r.job?'Gebunden an diesen Druck. Pausen werden ausgelassen.':'Zeitgesteuerte Aufnahme bis ca. '+new Date(r.ends).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.')+' Der Drucker wird durch die Aufnahme nicht gesteuert.</p>',foot:btn('dismiss','Weiter aufnehmen')+btn('finishFilm','Beenden und ansehen','square','primary')})
+ const d=modal({title:lx('Aufnahme läuft'),subtitle:r.name,icon:'circle-dot',width:496,body:'<h3 class="clip">'+h(r.title)+'</h3><div id="live-film" class="mt20"></div><p class="copy">'+(r.mode==='layer'?lx('Bei neuer Schicht'):(isEnglish()?'Every ':'Alle ')+r.interval+(isEnglish()?' seconds':' Sekunden'))+' · '+r.width+' × '+r.height+' px</p><p class="small">'+(r.job?lx('Gebunden an diesen Druck. Pausen werden ausgelassen.'):(lx('Zeitgesteuerte Aufnahme bis ca.')+' ')+new Date(r.ends).toLocaleTimeString(numberLocale(),{hour:'2-digit',minute:'2-digit'})+(isEnglish()?'.':' Uhr.'))+(' '+lx('Der Drucker wird durch die Aufnahme nicht gesteuert.')+'</p>'),foot:btn('dismiss',lx('Weiter aufnehmen'))+btn('finishFilm',lx('Beenden und ansehen'),'square','primary')})
  repaintRecording()
  const timer=setInterval(()=>{if(!d.open)return clearInterval(timer);repaintRecording()},1200)
 }
@@ -355,7 +356,7 @@ export function registerWatch(){
   watchClose:()=>{pinned='';syncCameras();call('refreshDevice')},
   cameraStop:async id=>{
    if(record?.device===id){
-    if(!await ask('Aufnahme beenden?','Die bisherigen Bilder bleiben im lokalen Album.','Aufnahme beenden'))return
+    if(!await ask(lx('Aufnahme beenden?'),lx('Die bisherigen Bilder bleiben im lokalen Album.'),lx('Aufnahme beenden')))return
     await stop()
    }
    if(id===outside)await api.deskClose()
@@ -372,10 +373,10 @@ export function registerWatch(){
   retryCamera:retry,cameraShot,
   cameraFull:id=>{const el=feeds.get(id||selected()?.id)?.frame;return document.fullscreenElement?document.exitFullscreen():el?.requestFullscreen()},
   timeLapse,recordStatus,finishFilm:async()=>{const id=record?.id;await stop('manual',true);if(id)await call('albumReview',id)},
-  filmFooter:()=>record?'<button class="row gap4 is-rec film-foot"'+act('recordStatus','','Laufenden Zeitraffer ansehen oder beenden')+'>'+ic('circle-dot',14)+'<b>'+fmt(record.count,0)+'</b></button>':'',
+  filmFooter:()=>record?'<button class="row gap4 is-rec film-foot"'+act('recordStatus','',lx('Laufenden Zeitraffer ansehen oder beenden'))+'>'+ic('circle-dot',14)+'<b>'+fmt(record.count,0)+'</b></button>':'',
   beforeShutdown:async()=>{
    if(!record)return true
-   if(!await ask('Zeitraffer beenden?','Beim Schließen endet die Aufnahme. Alle gespeicherten Bilder bleiben im Album.','Beenden und schließen'))return false
+   if(!await ask(lx('Zeitraffer beenden?'),lx('Beim Schließen endet die Aufnahme. Alle gespeicherten Bilder bleiben im Album.'),lx('Beenden und schließen')))return false
    await stop('closed',true)
    return true
   },

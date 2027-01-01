@@ -43,6 +43,11 @@ const sections=[
  ['toCenter','Zentrieren','Das Modell zur Bettmitte bewegen.']
  ]],
  ['support','Überhang & Haftung','triangle-right','warm',[
+ ['bridges','Brücken optimieren','Verschiedene Richtungen auf derselben Geometrie berechnen.','winkel spannweite auflage'],
+ ['bridges/corner','Probe · Brücken testen','Brücken über einem Winkelkanal vergleichen.','demo kreuzkanal fenster l-kanal'],
+ ['bridges/parts','Brücken je Bauteil','Eigene Winkel je Teil messen und als ganze Platte prüfen.','getrennte brücken unabhängige winkel'],
+ ['bridgeSample','Brückenprobe','Fünf Spannweiten drucken und bewerten.','Durchhang Brücken Winkel Kalibrierung Messbuch'],
+ ['bridges/pair','Probe · Zwei Winkelkanäle','Zwei gedrehte Bauteile mit getrennten Winkeln vergleichen.','beispiel brückenrichtung'],
  ['ledges','Selbsttragende Schrägen','Flansche und Überhänge mit Schrägen oder Rippen ergänzen.','überhang stützfrei fase ausleger'],
  ['bores','Bohrungen ohne Stützen','Die Oberkante als druckbares Dach formen.','supportfrei stützfrei schrauben senkung teardrop'],
  ['braces','Abreißstützen','Stege gezielt unter einer Brücke platzieren.','support brücken steg'],

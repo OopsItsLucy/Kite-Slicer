@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 // Original silhouettes for catalogue entries without an installed photo.
 // The renderer never infers printer capability from the picture.
 const openFrames = {
@@ -13,7 +14,7 @@ const openFrames = {
 const wrap = (body, viewBox = '0 0 174 180') =>
   '<svg class="printer-art" width="100%" height="100%" viewBox="' +
   viewBox +
-  '" role="img" aria-label="Schematische Druckeransicht"><title>Schematische Darstellung</title>' +
+  ('" role="img" aria-label="'+lx('Schematische Druckeransicht')+'"><title>'+lx('Schematische Darstellung')+'</title>') +
   body +
   '</svg>'
 

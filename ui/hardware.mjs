@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,api,$,$$,h,ic,btn,tag,field,hint,modal,opt,shortProcess,shortMat,fmt,time,grams,err,toast} from './base.mjs'
 import {meta} from './document.mjs'
 import {printerImage,displayPrinter,plateLabel} from './sidebar.mjs'
@@ -8,16 +9,16 @@ const value=(label,n)=>'<div><dt>'+h(label)+'</dt><dd>'+h(n)+'</dd></div>'
 const button=(id,label,icon,extra='')=>'<button type="button" class="btn '+extra+'" data-hw="'+id+'">'+ic(icon,16)+h(label)+'</button>'
 const select=(key,choices)=>'<select name="'+key+'">'+choices+'</select>'
 const mm=(x)=>fmt(x,3)+' mm'
-const heat=(x)=>x>0?fmt(x,0)+' °C':'Keine Angabe'
+const heat=(x)=>x>0?fmt(x,0)+' °C':lx('Keine Angabe')
 function blocked(e){
  const reasons={
-  'Unterschiedliche Düsen':'Snapmaker unterstützt beim U1 derzeit keine Kombination verschiedener Düsendurchmesser in einem Auftrag. Wähle eine einheitliche Düsengröße, die zur tatsächlichen Bestückung und zur Gerätekonfiguration passt.',
-  'Spezialextrusion':'Dieses Profil erfordert eine spezielle Extrusion. Die verfügbaren Werkzeuge können Materialfluss und Schichthöhen für diese Düse noch nicht ausreichend prüfen.',
-  'Förderbandkinematik':'Bei einer schrägen Druckebene mit laufendem Band ändern sich die Bewegungsachsen. Der Bauraum und die Platzierung lassen sich mit der normalen Bettprüfung nicht zuverlässig bestätigen.',
-  'Düsenversatz ist kein Koordinatenpaar.':'Die Profildaten enthalten keinen eindeutigen X- und Y-Versatz für die Düse. Damit ist die tatsächliche Lage der Druckbahnen unklar.'
+  'Unterschiedliche Düsen':lx('Snapmaker unterstützt beim U1 derzeit keine Kombination verschiedener Düsendurchmesser in einem Auftrag. Wähle eine einheitliche Düsengröße, die zur tatsächlichen Bestückung und zur Gerätekonfiguration passt.'),
+  'Spezialextrusion':lx('Dieses Profil erfordert eine spezielle Extrusion. Die verfügbaren Werkzeuge können Materialfluss und Schichthöhen für diese Düse noch nicht ausreichend prüfen.'),
+  'Förderbandkinematik':lx('Bei einer schrägen Druckebene mit laufendem Band ändern sich die Bewegungsachsen. Der Bauraum und die Platzierung lassen sich mit der normalen Bettprüfung nicht zuverlässig bestätigen.'),
+  'Düsenversatz ist kein Koordinatenpaar.':lx('Die Profildaten enthalten keinen eindeutigen X- und Y-Versatz für die Düse. Damit ist die tatsächliche Lage der Druckbahnen unklar.')
  }
- const message=reasons[e.block]||'Dieses Profil ist für die Ausgabe gesperrt.'
- return hint(e.block,'triangle-alert','warn')+'<h3>Warum ist das Profil gesperrt?</h3><p class="hw-muted">'+h(message)+'</p><p class="hw-muted">Die Angaben dienen der Orientierung. Probeschnitt, Dateiausgabe und Übertragung sind gesperrt.</p>'
+ const message=reasons[e.block]||lx('Dieses Profil ist für die Ausgabe gesperrt.')
+ return hint(e.block,'triangle-alert','warn')+('<h3>'+lx('Warum ist das Profil gesperrt?')+'</h3><p class="hw-muted">')+h(message)+('</p><p class="hw-muted">'+lx('Die Angaben dienen der Orientierung. Probeschnitt, Dateiausgabe und Übertragung sind gesperrt.')+'</p>')
 }
 function nozzleLabel(e){
  return [...new Set(e.nozzles?.length?e.nozzles:[e.nozzle])].map(d=>fmt(d,3)).join(' + ')+' mm'
@@ -28,32 +29,32 @@ function facts(e,draft,link){
  const heights=layers.length?[...new Set(layers)].sort((a,b)=>a-b):[]
  const low=heights[0],high=heights.at(-1)
  const size=e.circle?'Ø '+fmt(e.W)+' × '+mm(e.H):[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm'
- const cap=e.pellet?'Granulat · mm³':e.tandem?'2 · '+(e.tandem==='copy'?'Kopie':'Spiegelung'):e.cap===1?'1 Filament':(e.system||'Mehrfarbig')+' · bis '+e.cap
- const connection=link?link.name+' · '+(link.status?.online?'Online':'Offline'):'Dateiexport'
+ const cap=e.pellet?lx('Granulat · mm³'):e.tandem?'2 · '+(e.tandem==='copy'?lx('Kopie'):lx('Spiegelung')):e.cap===1?lx('1 Filament'):(e.system||lx('Mehrfarbig'))+(' '+lx('· bis')+' ')+e.cap
+ const connection=link?link.name+' · '+(link.status?.online?'Online':lx('Offline')):lx('Dateiexport')
  const maxTemp=e.operation?.maxTemp??e.maxTemp
  const maxBed=e.operation?.maxBed??e.maxBed
  const items=[
- ['Bauraum',size],
- ['Düse',nozzleLabel(e)],
- ['Werkzeuge',cap],
- ['Schichthöhen',low===high?mm(low):fmt(low,3)+' – '+mm(high)],
- ...(maxTemp>0?[['Düse bis',heat(maxTemp)]]:[]),
- ...(e.heatedBed===false?[['Druckbett','Unbeheizt']]:maxBed>0?[['Heizbett bis',heat(maxBed)]]:[]),
- ['Anbindung',connection],
- ['Druckdatei',e.block?'Gesperrt':'G-Code'],
+ [lx('Bauraum'),size],
+ [lx('Düse'),nozzleLabel(e)],
+ [lx('Werkzeuge'),cap],
+ [lx('Schichthöhen'),low===high?mm(low):fmt(low,3)+' – '+mm(high)],
+ ...(maxTemp>0?[[lx('Düse bis'),heat(maxTemp)]]:[]),
+ ...(e.heatedBed===false?[[lx('Druckbett'),lx('Unbeheizt')]]:maxBed>0?[[lx('Heizbett bis'),heat(maxBed)]]:[]),
+ [lx('Anbindung'),connection],
+ [lx('Druckdatei'),e.block?lx('Gesperrt'):'G-Code'],
  ]
  const preview=printerImage(e,'hw-figure')
  return '<div class="hw-visual">'+preview+'<div><h3>'+h(displayPrinter(e,draft||undefined))+'</h3>'+
- '<p>'+h((draft?'Eigene Variante':e.personal?'Persönliches Profil':'Druckervorlage')+' · '+e.processes.length+' Prozesse')+'</p>'+
- '<div class="row gap6">'+(e.block?tag('Gesperrt','warn'):!draft&&e.passed?tag('Digital geprüft','good'):tag('Profil'))+(link?tag('Eingerichtet'):'')+'</div></div></div>'+
+ '<p>'+h((draft?lx('Eigene Variante'):e.personal?lx('Persönliches Profil'):lx('Druckervorlage'))+' · '+e.processes.length+(' '+lx('Prozesse')))+'</p>'+
+ '<div class="row gap6">'+(e.block?tag(lx('Gesperrt'),'warn'):!draft&&e.passed?tag(lx('Digital geprüft'),'good'):tag(lx('Profil')))+(link?tag(lx('Eingerichtet')):'')+'</div></div></div>'+
  '<dl class="hw-data">'+items.map(pair=>value(...pair)).join('')+'</dl>'+
- '<section class="hw-notes">'+ic('info',16)+'<div>'+h(profileNote(e))+'</div></section>'+
- (e.v==='Anycubic'&&!link?'<p class="hw-muted">Für die Serienfirmware ist keine direkte Geräteverbindung eingerichtet. Die Druckdatei wird lokal gespeichert.</p>':'')+
- (machine.maxXY>0?'<details class="hw-motion"><summary>Maschinendaten</summary><dl class="hw-data">'+
- value('Verfahrtempo X',fmt(machine.maxXY)+' mm/s')+
- (machine.maxAccel>0?value('Beschleunigung',fmt(machine.maxAccel)+' mm/s²'):'')+
- value('Rückzug',mm(draft?.setup.machine?.retraction_length??machine.retraction))+
- value('Z-Hub',mm(draft?.setup.machine?.z_hop??machine.zHop))+
+ '<section class="hw-notes">'+ic('info',16)+'<div>'+h(lx(profileNote(e)))+'</div></section>'+
+ (e.v==='Anycubic'&&!link?('<p class="hw-muted">'+lx('Für die Serienfirmware ist keine direkte Geräteverbindung eingerichtet. Die Druckdatei wird lokal gespeichert.')+'</p>'):'')+
+ (machine.maxXY>0?('<details class="hw-motion"><summary>'+lx('Maschinendaten')+'</summary><dl class="hw-data">')+
+ value(lx('Verfahrtempo X'),fmt(machine.maxXY)+' mm/s')+
+ (machine.maxAccel>0?value(lx('Beschleunigung'),fmt(machine.maxAccel)+' mm/s²'):'')+
+ value(lx('Rückzug'),mm(draft?.setup.machine?.retraction_length??machine.retraction))+
+ value(lx('Z-Hub'),mm(draft?.setup.machine?.z_hop??machine.zHop))+
  '</dl></details>':'')
 }
 function resultTable(rows,target,e){
@@ -69,8 +70,8 @@ function resultTable(rows,target,e){
  }).join('')
  const selected=rows.find(v=>v.p.name===target&&v.data)||rows.find(v=>v.data)
  const info=selected?.data
- const text=info?'<div class="hw-summary">'+ic('circle-check',17)+'<span>'+h(shortProcess(selected.p.name))+' · '+heat(info.maxTemp)+' / '+(e.heatedBed===false?'unbeheizt':heat(info.maxBed))+'<small>Versatz der Modellmitte '+mm(info.error)+' · Spitze '+fmt(info.maxSpeed)+' mm/s</small></span></div>':''
- return '<table class="hw-table"><thead><tr><th>Vorlage</th><th>Schichten</th><th>Dauer</th><th>Masse</th></tr></thead><tbody>'+lines+'</tbody></table>'+text
+ const text=info?'<div class="hw-summary">'+ic('circle-check',17)+'<span>'+h(shortProcess(selected.p.name))+' · '+heat(info.maxTemp)+' / '+(e.heatedBed===false?'unbeheizt':heat(info.maxBed))+('<small>'+lx('Versatz der Modellmitte')+' ')+mm(info.error)+(' '+lx('· Spitze')+' ')+fmt(info.maxSpeed)+' mm/s</small></span></div>':''
+ return ('<table class="hw-table"><thead><tr><th>'+lx('Vorlage')+'</th><th>'+lx('Schichten')+'</th><th>'+lx('Dauer')+'</th><th>'+lx('Masse')+'</th></tr></thead><tbody>')+lines+'</tbody></table>'+text
 }
 export async function machineSheet(entry,choose){
  if(S.working)return
@@ -84,20 +85,20 @@ export async function machineSheet(entry,choose){
  const initial=e.materials.find(t=>t.name===material)||e.materials[0]
  material=initial.name
  const cube=e.block?null:testCube(area)
- const testLabel=cube?'Testkörper '+[cube.w,cube.w,cube.h].map(v=>fmt(v,2)).join(' × ')+' mm':''
+ const testLabel=cube?(lx('Testkörper')+' ')+[cube.w,cube.w,cube.h].map(v=>fmt(v,2)).join(' × ')+' mm':''
  let serial=0,pending=false,closed=false,rows=[]
  const content='<div class="hw-grid"><aside>'+facts(area,draft,link)+'</aside><section class="hw-test">'+
  (e.block?blocked(e):
- '<div class="line"><h3>Probeschnitt</h3><small>'+testLabel+'</small></div>'+
+ ('<div class="line"><h3>'+lx('Probeschnitt')+'</h3><small>')+testLabel+'</small></div>'+
  '<div class="hw-controls">'+field('Material',select('mat',e.materials.map(m=>opt(m.name,shortMat(m.name)+' · '+fmt(m.temp,0)+' °C',material)).join('')))+
- field('Druckplatte',select('bed',''))+field('Schichthöhe und Prozess',select('proc',e.processes.map(p=>opt(p.name,shortProcess(p.name),process)).join('')))+
- '</div><div class="hw-message"></div><div class="row gap6 hw-actions">'+button('probe','Testen','scan-line','soft')+button('compare','Höhen vergleichen','columns-2')+'</div>'+
+ field(lx('Druckplatte'),select('bed',''))+field(lx('Schichthöhe und Prozess'),select('proc',e.processes.map(p=>opt(p.name,shortProcess(p.name),process)).join('')))+
+ '</div><div class="hw-message"></div><div class="row gap6 hw-actions">'+button('probe',lx('Testen'),'scan-line','soft')+button('compare',lx('Höhen vergleichen'),'columns-2')+'</div>'+
  '<div class="hw-results" aria-live="polite"></div>'+
- '<p class="hw-muted">Die Probe verwendet ein Filament und die Prozessvorlagen. Das ist eine lokale Berechnung mit geschätzten Zeiten. Sie löst keinen Druck aus und ändert dein Projekt nicht.</p>')+
+ ('<p class="hw-muted">'+lx('Die Probe verwendet ein Filament und die Prozessvorlagen. Das ist eine lokale Berechnung mit geschätzten Zeiten. Sie löst keinen Druck aus und ändert dein Projekt nicht.')+'</p>'))+
  '</section></div>'
- const d=modal({title:'Druckerprofil',subtitle:displayPrinter(e)+' · '+nozzleLabel(e)+' Düse',icon:'printer',width:910,cls:'hardware-card',body:content,
-  foot:'<span class="small grow muted">'+(choose?'Die Testwerte gelten nur für diese Probe.':'Hardware und Startbefehle vor dem Drucken prüfen.')+'</span>'+btn('dismiss',choose?'Zurück':'Fertig')+
-  (choose&&!e.block?button('choose','Drucker wählen','check','primary'):''),
+ const d=modal({title:lx('Druckerprofil'),subtitle:displayPrinter(e)+' · '+nozzleLabel(e)+(' '+lx('Düse')),icon:'printer',width:910,cls:'hardware-card',body:content,
+  foot:'<span class="small grow muted">'+(choose?lx('Die Testwerte gelten nur für diese Probe.'):lx('Hardware und Startbefehle vor dem Drucken prüfen.'))+'</span>'+btn('dismiss',choose?lx('Zurück'):lx('Fertig'))+
+  (choose&&!e.block?button('choose',lx('Drucker wählen'),'check','primary'):''),
   onClose:()=>{closed=true;serial++;if(pending)api.cancel().catch(()=>{})}})
  if(e.block)return d
  const view=$('.hw-results',d),message=$('.hw-message',d),mat=$('[name=mat]',d),beds=$('[name=bed]',d),proc=$('[name=proc]',d)
@@ -114,8 +115,8 @@ export async function machineSheet(entry,choose){
   bed=beds.value
   const problem=materialIssue(area,item(),bed)
   const temperatures=item().bedTemps[bed]
-  const labels=[['Düse',item().temp],['Erste Schicht',item().initial],['Bett',temperatures?.[0]],['Bett am Anfang',temperatures?.[1]]]
-  message.innerHTML=problem?hint(problem,'triangle-alert','warn'):'<dl class="hw-temperatures">'+labels.map(([label,val])=>value(label,e.heatedBed===false&&label.startsWith('Bett')?'Aus · 0 °C':heat(val))).join('')+'</dl>'
+  const labels=[[lx('Düse'),item().temp],[lx('Erste Schicht'),item().initial],[lx('Bett'),temperatures?.[0]],[lx('Bett am Anfang'),temperatures?.[1]]]
+  message.innerHTML=problem?hint(problem,'triangle-alert','warn'):'<dl class="hw-temperatures">'+labels.map(([label,val])=>value(label,e.heatedBed===false&&label.startsWith('Bett')?lx('Aus · 0 °C'):heat(val))).join('')+'</dl>'
   one.disabled=!!problem
   all.disabled=!!problem||e.processes.length<2
   rows=[]
@@ -127,7 +128,7 @@ export async function machineSheet(entry,choose){
  proc.onchange=beds.onchange=refresh
  function lock(v){
   pending=v
-  one.innerHTML=v?ic('square',16)+'Abbrechen':ic('scan-line',16)+'Testen'
+  one.innerHTML=v?ic('square',16)+lx('Abbrechen'):ic('scan-line',16)+lx('Testen')
   all.disabled=v||e.processes.length<2
   for(const field of [mat,beds,proc,use])if(field)field.disabled=v
  }
@@ -154,7 +155,7 @@ export async function machineSheet(entry,choose){
   try{
    for(let i=0;i<tests.length;i++){
     const p=tests[i]
-    view.innerHTML=(rows.length?resultTable(rows,process,e):'')+'<p class="hw-progress">'+ic('loader-circle',15)+'Berechne '+(i+1)+' von '+tests.length+' · '+h(shortProcess(p.name))+'</p>'
+    view.innerHTML=(rows.length?resultTable(rows,process,e):'')+'<p class="hw-progress">'+ic('loader-circle',15)+(lx('Berechne')+' ')+(i+1)+' '+lx('von')+' '+tests.length+' · '+h(shortProcess(p.name))+'</p>'
     const job={id:e.id,process:p.name,machine,bed,tools:[{color:'#39B1B6',material,overrides:{}}],models:[cube.model]}
     try{
      const {stats,warnings}=await api.estimate(job)

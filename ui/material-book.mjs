@@ -1,3 +1,4 @@
+import {lx,numberLocale,uiLanguage} from './language.mjs'
 import {S,api,$,$$,btn,hint,modal,ask,call,use,on,toast,saveSoon,err} from './base.mjs'
 import {normalize} from '../core/ledger.mjs'
 import {product,archiveTemplate,templateName} from '../core/material-book.mjs'
@@ -11,7 +12,7 @@ import {careForm,correctionForm} from './storage-care-form.mjs'
 const dialogs=new WeakMap(),pending=new WeakSet()
 const defaults=()=>({query:'',filter:'',place:'',period:0,template:'',spool:''})
 const screens={grade:gradeDetail,spool:spoolDetail,event:eventDetail}
-const freshState=()=>Error('Der lokale Bestand hat sich geändert. Materialbuch erneut öffnen.')
+const freshState=()=>Error(lx('Der lokale Bestand hat sich geändert. Materialbuch erneut öffnen.'))
 const owner=b=>{
  const s=dialogs.get(b?.closest('dialog'))
  if(!s)throw freshState()
@@ -23,7 +24,7 @@ export function storageCareCount(){
  try{return careIndex(S.inventory).totals.due}catch{return 0}
 }
 function renew(s){
- s.index=careIndex(s.ensure())
+ s.index=careIndex(s.ensure(),Date.now(),uiLanguage())
  refreshLocations(s)
 }
 function position(s){
@@ -61,18 +62,18 @@ function render(s,scroll=0){
  let screen
  if(s.view==='list'){
   const initial=s.tab==='grades'&&!s.index.grades.length
-  const subtitle=s.tab==='care'?'Fällige Sichtprüfungen, Luftmessungen und Spulenstatus':
-   s.tab==='log'?'Eigene Beobachtungen und abgeschlossene Vorgänge':'Sorten und Herstellerangaben für deine Spulen'
-  screen={title:'Materialbuch',subtitle,body:nav(s)+(initial?'':toolbar(s))+'<div class="mb-results"></div>',
-   foot:btn('mbCSV','Auswahl als CSV','download','small','','Ohne Namen, Notizen, Adressen, Artikelnummern und interne Kennungen')}
+  const subtitle=s.tab==='care'?lx('Fällige Sichtprüfungen, Luftmessungen und Spulenstatus'):
+   s.tab==='log'?lx('Eigene Beobachtungen und abgeschlossene Vorgänge'):lx('Sorten und Herstellerangaben für deine Spulen')
+  screen={title:lx('Materialbuch'),subtitle,body:nav(s)+(initial?'':toolbar(s))+'<div class="mb-results"></div>',
+   foot:btn('mbCSV',lx('Auswahl als CSV'),'download','small','',lx('Ohne Namen, Notizen, Adressen, Artikelnummern und interne Kennungen'))}
  }else screen=screens[s.view](s,s.id)
- const message=pending.has(s.inv)?'<div class="line mb-info">'+hint('Noch nicht gespeichert. Bitte die Änderung nicht erneut eintragen.','triangle-alert','warn')+
-  btn('mbRetry','Speichern wiederholen','save','small')+'</div>':''
+ const message=pending.has(s.inv)?'<div class="line mb-info">'+hint(lx('Noch nicht gespeichert. Bitte die Änderung nicht erneut eintragen.'),'triangle-alert','warn')+
+  btn('mbRetry',lx('Speichern wiederholen'),'save','small')+'</div>':''
  const body=$('.dialog-body',s.d)
  $('.dialog-head h2',s.d).textContent=screen.title
  $('.dialog-head p',s.d).textContent=screen.subtitle
  body.innerHTML=message+screen.body
- const back=s.stack.length?btn('mbBack','Zurück','arrow-left','ghost'):s.view!=='list'?btn('mbHome','Übersicht','arrow-left','ghost'):btn('dismiss','Schließen')
+ const back=s.stack.length?btn('mbBack',lx('Zurück'),'arrow-left','ghost'):s.view!=='list'?btn('mbHome',lx('Übersicht'),'arrow-left','ghost'):btn('dismiss',lx('Schließen'))
  $('.dialog-foot',s.d).innerHTML=back+'<span class="grow"></span>'+screen.foot
  if(s.view==='list')redrawList(s)
  body.scrollTop=scroll
@@ -85,7 +86,7 @@ async function finish(s,message,to,stock){
   pending.delete(inv)
  }catch(e){
   pending.add(inv)
-  toast('Änderung im Programm vorhanden. Speichern erneut versuchen. '+err(e),'error')
+  toast((lx('Änderung im Programm vorhanden. Speichern erneut versuchen.')+' ')+err(e),'error')
  }
  if(S.inventory!==inv)return
  if(S.view==='filaments'){
@@ -102,9 +103,9 @@ async function finish(s,message,to,stock){
 
 function openBook(tab,spool,b){
  const inv=normalize(S.inventory)
- const index=careIndex(inv)
+ const index=careIndex(inv,Date.now(),uiLanguage())
  const focus=typeof spool==='string'&&spool?index.byId.get(spool):null
- if(spool&&typeof spool==='string'&&!focus)throw Error('Diese Spule fehlt im Bestand.')
+ if(spool&&typeof spool==='string'&&!focus)throw Error(lx('Diese Spule fehlt im Bestand.'))
  const source=b?.closest?.('dialog')
  if(source&&$('.ledger-row',source)&&!$('input[name],textarea[name]',source))source.close()
  const existing=$('dialog.mb-root[open]')
@@ -112,13 +113,13 @@ function openBook(tab,spool,b){
  const view=grade?'grade':focus?'spool':'list',id=grade?.id||focus?.s.id||''
  if(existing){
   const s=dialogs.get(existing)
-  if(!s||$$('dialog[open]').at(-1)!==existing)throw Error('Schließe zunächst den geöffneten Dialog.')
+  if(!s||$$('dialog[open]').at(-1)!==existing)throw Error(lx('Schließe zunächst den geöffneten Dialog.'))
   renew(s)
   if(id)go(s,view,id)
   else list(s,tab)
   return s
  }
- const d=modal({title:'Materialbuch',subtitle:'Spulen und Lagerorte',icon:'book-open',width:1060,cls:'mb-dialog mb-root',body:'',foot:' '})
+ const d=modal({title:lx('Materialbuch'),subtitle:lx('Spulen und Lagerorte'),icon:'book-open',width:1060,cls:'mb-dialog mb-root',body:'',foot:' '})
  const s={inv,index,d,view,id,tab,page:0,stack:[],filters:{grades:defaults(),care:defaults(),log:defaults()},
   ensure:()=>{if(!d.open||S.inventory!==inv)throw freshState();return inv},
   finish:(message,to=null,stock=false)=>finish(s,message,to,stock)}
@@ -129,23 +130,23 @@ function openBook(tab,spool,b){
 }
 async function archive(s,id){
  const t=product(s.index.book,id)
- const question=t.archived?'Sorte wieder aktivieren?':'Sorte archivieren?'
- const info=t.archived?'Die Vorlage ist wieder für neue Rollen verfügbar.':'Bestehende Zuordnungen, Lagerregeln und Protokolle bleiben erhalten. Die Vorlage lässt sich später wieder aktivieren.'
- if(!await ask(question,templateName(t)+' · '+info,t.archived?'Aktivieren':'Archivieren'))return
+ const question=t.archived?lx('Sorte wieder aktivieren?'):lx('Sorte archivieren?')
+ const info=t.archived?lx('Die Vorlage ist wieder für neue Rollen verfügbar.'):lx('Bestehende Zuordnungen, Lagerregeln und Protokolle bleiben erhalten. Die Vorlage lässt sich später wieder aktivieren.')
+ if(!await ask(question,templateName(t)+' · '+info,t.archived?lx('Aktivieren'):lx('Archivieren')))return
  archiveTemplate(s.ensure(),t,!t.archived)
- await s.finish(t.archived?'Sorte aktiviert.':'Sorte archiviert.')
+ await s.finish(t.archived?lx('Sorte aktiviert.'):lx('Sorte archiviert.'))
 }
 async function exportChoice(s){
  renew(s)
  const rows=selectedRows(s)
- if(!rows.length)throw Error('Keine Treffer zum Exportieren.')
- const [name,fn]={grades:['Sorten',gradeCSV],care:['Lagerpflege',careCSV],log:['Pflegeprotokoll',careLogCSV]}[s.tab]
- const approved=await ask('Gefilterte Auswahl exportieren?',fmtCount(rows.length)+' Zeilen auf allen Seiten. Namen, Notizen, Chargen und Lagerorte werden ausgelassen. Nummern gelten nur innerhalb dieser Datei. Zeitpunkte und Mengen können Rückschlüsse auf die Nutzung erlauben.','Als CSV speichern')
+ if(!rows.length)throw Error(lx('Keine Treffer zum Exportieren.'))
+ const [name,fn]={grades:[lx('Sorten'),gradeCSV],care:[lx('Lagerpflege'),careCSV],log:[lx('Pflegeprotokoll'),careLogCSV]}[s.tab]
+ const approved=await ask(lx('Gefilterte Auswahl exportieren?'),fmtCount(rows.length)+(' '+lx('Zeilen auf allen Seiten. Namen, Notizen, Chargen und Lagerorte werden ausgelassen. Nummern gelten nur innerhalb dieser Datei. Zeitpunkte und Mengen können Rückschlüsse auf die Nutzung erlauben.')),lx('Als CSV speichern'))
  if(!approved)return
  s.ensure()
- if(await api.saveFile({name:'Kite Slicer – '+name,format:'csv',data:fn(rows)}))toast('CSV gespeichert.')
+ if(await api.saveFile({name:'Kite Slicer – '+name,format:'csv',data:fn(rows)}))toast(lx('CSV gespeichert.'))
 }
-const fmtCount=n=>n.toLocaleString('de-DE')
+const fmtCount=n=>n.toLocaleString(numberLocale())
 function showStock(s,id){
  call('spoolDetail',id)
  function after(){
@@ -190,7 +191,7 @@ export function registerMaterialBook(){
   mbClone:run((s,id)=>templateEditor(s,{duplicate:id})),
   mbArchive:run(archive),mbExisting:run(linkMany),mbAssign:run(assignOne),mbUnbind:run(removeLink),
   mbCreate:run(orderSeries),mbRound:run(careForm),mbCancel:run(correctionForm),mbCSV:run(exportChoice),
-  mbRetry:run(s=>s.finish('Änderungen gespeichert.')),mbStock:run(showStock),
+  mbRetry:run(s=>s.finish(lx('Änderungen gespeichert.'))),mbStock:run(showStock),
   mbLab:run((s,id)=>{s.d.close();return call('materialLab',id)})
  },{mbFilter:filter},{mbQuery:filter})
  on('backup-restored',()=>{for(const d of $$('dialog.mb-dialog[open]'))d.close()})

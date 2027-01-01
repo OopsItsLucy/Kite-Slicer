@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 // Neither a spool identifier nor a spool name belongs in a shared 3MF.
 // Use the actual plate object and the token of the newly generated file.
 // Undo, reimport or a new project cannot silently claim a different plan.
@@ -20,13 +21,13 @@ export function checkPrintedCopy(plate, p) {
   if (!template) return
   try {
     const verified = confirmRelay(template, p)
-    if (!p.token || p.external) throw Error('Lokaler Dateibezug fehlt.')
+    if (!p.token || p.external) throw Error(lx('Lokaler Dateibezug fehlt.'))
     copies.set(p.token, { id: p.id, plate: p.plate, verified })
     while (copies.size > 96) copies.delete(copies.keys().next().value)
     p.refillCount = verified.steps.length
   } catch (error) {
     if (p.token) copies.delete(p.token)
-    p.warnings.push(error.message + ' Für diesen Druck die verbrauchten Mengen je Rolle manuell erfassen.')
+    p.warnings.push(error.message + (' '+lx('Für diesen Druck die verbrauchten Mengen je Rolle manuell erfassen.')))
     p.refillUnclear = true
   } finally {
     delete p.relay

@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import * as T from 'three'
 import { STRIDE, attr } from '../core/motion.mjs'
 import { color } from './base.mjs'
@@ -24,7 +25,7 @@ export class SpoolView extends PartView {
       mesh.userData.offset = offset
       offset += mesh.geometry.instanceCount
     }
-    if (bounds.isEmpty()) throw Error('Keine sichtbare Bahn')
+    if (bounds.isEmpty()) throw Error(lx('Keine sichtbare Bahn'))
     const corners = []
     for (const x of [bounds.min.x, bounds.max.x])
       for (const y of [bounds.min.y, bounds.max.y])

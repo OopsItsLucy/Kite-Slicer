@@ -125,7 +125,7 @@ function shapeDialog(value,revision=null){
 function addMenu(v,b){
  let basic=['cube','cylinder','sphere','prism','cone','torus','text']
  if(v==='modifier')basic=['cube','cylinder','sphere','text']
- menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('ledges','Schrägen testen …','triangle-right','shelf')+menuItem('bores','Bohrungsprobe …','drill','mixed')+menuItem('colorSteps','Farbwechsel sparen …','layers-3')+menuItem('photoRelief','Farbrelief aus Bild …','image-plus')+menuItem('relief','Einfaches Höhenrelief …','image')+menuItem('examples','Beispiele','library'))
+ menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('bridges','Brücken testen …','move-diagonal-2','corner')+menuItem('ledges','Schrägen testen …','triangle-right','shelf')+menuItem('bores','Bohrungsprobe …','drill','mixed')+menuItem('colorSteps','Farbwechsel sparen …','layers-3')+menuItem('photoRelief','Farbrelief aus Bild …','image-plus')+menuItem('relief','Einfaches Höhenrelief …','image')+menuItem('examples','Beispiele','library'))
 }
 async function badgeExample(){
  await call('navigate','prepare')

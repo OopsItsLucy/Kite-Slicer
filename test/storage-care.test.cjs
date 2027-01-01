@@ -3,6 +3,27 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const {B,M,R,C,A,L,make,read,reason,action,enter,cancel,stock,amounts,minute,ago,now}=require('./material-book-fixtures.cjs')
 
+test('switching languages only changes care labels and numeric display',()=>{
+ const {inv,ids}=make({checkDays:null},{remaining:800})
+ const [entry]=enter(inv,ids[0],'air',ago(2),{rh:42.5,ambient:21.3})
+ const orig=structuredClone(inv)
+ const de=C.careIndex(inv,now)
+ const en=C.careIndex(inv,now,'en')
+ assert.deepEqual(en.totals,de.totals)
+ assert.deepEqual(en.rows.map(r=>r.reasons.map(x=>x.key)),de.rows.map(r=>r.reasons.map(x=>x.key)))
+ assert.match(C.eventSummary(entry),/42,5 % rF/)
+ assert.match(C.eventSummary(entry,'en'),/42\.5 % RH/)
+ assert.match(C.eventNotes(entry,'en')[0],/humidity/)
+ assert.ok(en.byId.get(ids[0]).reasons.some(r=>r.message.includes('42.5 % RH')))
+ assert.equal(C.careEvents(en,{language:'en',query:'42.5 % RH'}).length,1)
+ const cycle={kind:'dry',temperature:45.1,minutes:80,bodyMaxC:39.7,dryMaxC:41,dryMinMinutes:90}
+ assert.equal(C.eventNotes(cycle,'en').length,C.eventNotes(cycle).length)
+ assert.match(C.eventNotes(cycle,'en')[1],/39\.7/)
+ assert.equal(C.eventSummary({kind:'link',product:'Geöffnet'},'en'),'Geöffnet')
+ assert.equal(C.eventSummary({kind:'move',change:{before:'Leer',after:'Spule'}},'en'),'Leer → Spule')
+ assert.deepEqual(inv,orig)
+})
+
 test('a calendar day and elapsed minutes stay independent through gaps and repeated hours',()=>{
  const original=process.env.TZ
  try{

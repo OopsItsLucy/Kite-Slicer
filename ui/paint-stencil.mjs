@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {$,ic,field,clamp} from './base.mjs'
 import {imageEditor} from './paint-image.mjs'
 import {localArtwork} from './paint-local.mjs'
@@ -16,27 +17,27 @@ const tidy=t=>+t.toFixed(2)
 export function stencilEditor(ctx){
  const {fields,kind,stage,view,queue,box,selected,reframe,toolbar,caption,models}=ctx
  const initial=box.h<=Math.min(box.w,box.d)?'top':box.w>=box.d?'front':'right'
- const motifs=kind==='color'?[...shapes,['qr','QR-Code']]:shapes
- fields.innerHTML='<div class="grid2">'+selectField('shape','Motiv',motifs,'star')+field(kind==='color'?'Filament':'Markierung',picker(kind,'mark',selected))+'</div>'+
+ const motifs=kind==='color'?[...shapes,['qr',lx('QR-Code')]]:shapes
+ fields.innerHTML='<div class="grid2">'+selectField('shape',lx('Motiv'),motifs,'star')+field(kind==='color'?lx('Filament'):lx('Markierung'),picker(kind,'mark',selected))+'</div>'+
  '<div class="paint-picture" hidden></div>'+
  '<div class="paint-code" hidden></div>'+
- '<button type="button" class="paint-file paint-vector" data-open-art="vector" hidden>'+ic('shapes',21)+'<span><b>SVG-Datei öffnen</b><small>Grafik mit gefüllten Konturen</small></span></button>'+
- '<div class="paint-letter" hidden>'+field('Schriftzug','<textarea name="lettering" rows="2" maxlength="180" required>ABC</textarea>')+
- '<div class="line">'+selectField('font','Schrift',Object.entries(fonts),'inter_extrabold')+
- '<button type="button" class="ib outline" data-open-art="font" aria-label="Eigene Schrift öffnen" data-tip="Eigene TTF- oder OTF-Datei öffnen">'+ic('folder-open',16)+'</button></div></div>'+
- '<div class="paint-freehand" hidden>'+button('redraw','lasso','Neue Kontur zeichnen','outline small')+'</div>'+
- '<div class="paint-bounds">'+numeric('width','Breite',16,.1,5000)+numeric('height','Höhe',16,.1,5000)+button('ratio','link','','outline active','Seitenverhältnis beibehalten')+'</div>'+
- '<div class="paint-bounds">'+numeric('offsetX','Versatz X',0,-5000,5000)+numeric('offsetY','Versatz Y',0,-5000,5000)+button('center','scan','','outline','Motiv zentrieren')+'</div>'+
- '<div class="grid2">'+numeric('rotation','Drehung',0,-360,360,'°')+selectField('side','Blickrichtung',sides,initial)+'</div>'+
- '<div class="paint-turn"><span>−180°</span><input type="range" min="-180" max="180" step="1" value="0" name="turn" aria-label="Motiv drehen"><span>180°</span></div>'+
- selectField('exposure','Projektion',faces,'visible')+resolutionChoice()+
- '<p class="paint-note">Der Versatz bezieht sich auf die Mitte der Auswahl in der gewählten Ansicht. Die Sichtprüfung berücksichtigt alle ausgewählten Bauteile.</p>'
+ '<button type="button" class="paint-file paint-vector" data-open-art="vector" hidden>'+ic('shapes',21)+('<span><b>'+lx('SVG-Datei öffnen')+'</b><small>'+lx('Grafik mit gefüllten Konturen')+'</small></span></button>')+
+ '<div class="paint-letter" hidden>'+field(lx('Schriftzug'),'<textarea name="lettering" rows="2" maxlength="180" required>ABC</textarea>')+
+ '<div class="line">'+selectField('font',lx('Schrift'),Object.entries(fonts),'inter_extrabold')+
+ ('<button type="button" class="ib outline" data-open-art="font" aria-label="'+lx('Eigene Schrift öffnen')+'" data-tip="'+lx('Eigene TTF- oder OTF-Datei öffnen')+'">')+ic('folder-open',16)+'</button></div></div>'+
+ '<div class="paint-freehand" hidden>'+button('redraw','lasso',lx('Neue Kontur zeichnen'),'outline small')+'</div>'+
+ '<div class="paint-bounds">'+numeric('width',lx('Breite'),16,.1,5000)+numeric('height',lx('Höhe'),16,.1,5000)+button('ratio','link','','outline active',lx('Seitenverhältnis beibehalten'))+'</div>'+
+ '<div class="paint-bounds">'+numeric('offsetX',lx('Versatz X'),0,-5000,5000)+numeric('offsetY',lx('Versatz Y'),0,-5000,5000)+button('center','scan','','outline',lx('Motiv zentrieren'))+'</div>'+
+ '<div class="grid2">'+numeric('rotation',lx('Drehung'),0,-360,360,'°')+selectField('side',lx('Blickrichtung'),sides,initial)+'</div>'+
+ ('<div class="paint-turn"><span>−180°</span><input type="range" min="-180" max="180" step="1" value="0" name="turn" aria-label="'+lx('Motiv drehen')+'"><span>180°</span></div>')+
+ selectField('exposure',lx('Projektion'),faces,'visible')+resolutionChoice()+
+ ('<p class="paint-note">'+lx('Der Versatz bezieht sich auf die Mitte der Auswahl in der gewählten Ansicht. Die Sichtprüfung berücksichtigt alle ausgewählten Bauteile.')+'</p>')
  const by=name=>$('[name="'+name+'"]',fields)
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.classList.add('paint-sketch')
- svg.setAttribute('aria-label','Motiv im Modell platzieren')
+ svg.setAttribute('aria-label',lx('Motiv im Modell platzieren'))
  stage.append(svg)
- toolbar.insertAdjacentHTML('beforeend',button('orbit','rotate-3d','3D prüfen','outline small'))
+ toolbar.insertAdjacentHTML('beforeend',button('orbit','rotate-3d',lx('3D prüfen'),'outline small'))
  const orbit=$('[data-paint-cmd=orbit]',toolbar)
  const ratioButton=$('[data-paint-cmd=ratio]',fields)
  let locked=true,placing=true,freehand=false,drag=null,lasso=null,letters=null,generation=0,textError=''
@@ -52,7 +53,7 @@ export function stencilEditor(ctx){
   vector(art,name){
    graphic=art
    $('.paint-vector b',fields).textContent=name
-   $('.paint-vector small',fields).textContent=art.loops.length+' Konturen · Grafik ändern'
+   $('.paint-vector small',fields).textContent=art.loops.length+(' '+lx('Konturen · Grafik ändern'))
    fit();update()
   }
  })
@@ -96,9 +97,9 @@ export function stencilEditor(ctx){
  }
  function options(local=false){
   const [x,y]=position(),[a,b]=local?[0,0]:baseline()
-  if(shape()==='text'&&!letters)throw Error(textError||'Schrift wird geladen …')
-  if(shape()==='svg'&&!graphic)throw Error('Eine SVG-Datei mit gefüllten Konturen wählen.')
-  if(shape()==='lasso'&&(!lasso||freehand))throw Error('Mit gedrückter Maustaste eine Kontur zeichnen.')
+  if(shape()==='text'&&!letters)throw Error(textError||lx('Schrift wird geladen …'))
+  if(shape()==='svg'&&!graphic)throw Error(lx('Eine SVG-Datei mit gefüllten Konturen wählen.'))
+  if(shape()==='lasso'&&(!lasso||freehand))throw Error(lx('Mit gedrückter Maustaste eine Kontur zeichnen.'))
   return {shape:shape(),side:by('side').value,exposure:by('exposure').value,x:x+a,y:y+b,
    width:+by('width').value,height:+by('height').value,rotation:+by('rotation').value,
    resolution:+by('resolution').value,value:+by('mark').value,
@@ -140,10 +141,10 @@ export function stencilEditor(ctx){
   svg.hidden=!placing
   svg.style.display=placing?'':'none'
   svg.classList.toggle('freehand',freehand)
-  orbit.innerHTML=ic(placing?'rotate-3d':'move',16)+(placing?'3D prüfen':'Platzieren')
-  orbit.setAttribute('aria-label',placing?'3D prüfen':'Platzieren')
-  caption.textContent=!placing?'Drehen und zoomen · Zum Verschieben auf „Platzieren“ klicken':freehand?
-   'Kontur mit der Maus zeichnen · Loslassen zum Schließen':'Ziehen zum Verschieben · Ecken skalieren · Oberer Punkt dreht'
+  orbit.innerHTML=ic(placing?'rotate-3d':'move',16)+(placing?lx('3D prüfen'):lx('Platzieren'))
+  orbit.setAttribute('aria-label',placing?lx('3D prüfen'):lx('Platzieren'))
+  caption.textContent=!placing?lx('Drehen und zoomen · Zum Verschieben auf „Platzieren“ klicken'):freehand?
+   lx('Kontur mit der Maus zeichnen · Loslassen zum Schließen'):lx('Ziehen zum Verschieben · Ecken skalieren · Oberer Punkt dreht')
   draw()
  }
  function setView(reset=false){

@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {
   S,
   $,
@@ -59,7 +60,7 @@ function toursDialog() {
   const card = (t) => {
     const n = startIndex(t, saved),
       done = saved[t.id]?.done
-    const label = done ? 'Wiederholen' : n ? 'Fortsetzen' : 'Starten'
+    const label = done ? lx('Wiederholen') : n ? lx('Fortsetzen') : lx('Starten')
     return (
       '<article style="--course:var(--' +
       t.color +
@@ -68,33 +69,33 @@ function toursDialog() {
       '</span><small>' +
       h(
         done
-          ? 'Abgeschlossen'
+          ? lx('Abgeschlossen')
           : n
-            ? 'Schritt ' + (n + 1) + ' von ' + t.steps.length
-            : t.steps.length + ' Schritte'
+            ? (lx('Schritt')+' ') + (n + 1) + ' von ' + t.steps.length
+            : t.steps.length + (' '+lx('Schritte'))
       ) +
       '</small></div><h3>' +
-      h(t.title) +
+      h(lx(t.title)) +
       '</h3><p>' +
-      h(t.detail) +
+      h(lx(t.detail)) +
       '</p><div class="lesson-meter">' +
       t.steps.map((_, i) => '<i class="' + (done || i < n ? 'complete' : '') + '"></i>').join('') +
       '</div><div class="line">' +
       button('start', label, done ? 'rotate-ccw' : 'play', '', t.id) +
-      (n ? button('restart', 'Von vorn', '', 'ghost', t.id) : '') +
+      (n ? button('restart', lx('Von vorn'), '', 'ghost', t.id) : '') +
       '</div></article>'
     )
   }
   const d = modal({
-    title: 'Kite kennenlernen',
-    subtitle: 'Du probierst die Schritte direkt an deiner Druckplatte aus.',
+    title: lx('Kite kennenlernen'),
+    subtitle: lx('Du probierst die Schritte direkt an deiner Druckplatte aus.'),
     icon: 'compass',
     width: 838,
     cls: 'lesson-list',
     body: '<div class="lesson-choices">' + tours.map(card).join('') + '</div>',
     foot:
-      '<small class="grow">Du entscheidest über alle Änderungen. Kein Rundgang startet einen Druck.</small>' +
-      btn('dismiss', 'Schließen', '', 'ghost'),
+      ('<small class="grow">'+lx('Du entscheidest über alle Änderungen. Kein Rundgang startet einen Druck.')+'</small>') +
+      btn('dismiss', lx('Schließen'), '', 'ghost'),
   })
   d.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lesson]')
@@ -135,8 +136,10 @@ function info(step) {
   let { copy, label, action, target } = step,
     detail = '',
     other = '',
-    next = 'Weiter',
+    next = lx('Weiter'),
     stop = false
+  copy=lx(copy)
+  label=lx(label)
   const full = S.meta.cap > 1
   if (id === 'printer') {
     const b = bed()
@@ -151,18 +154,18 @@ function info(step) {
   if (id === 'model') {
     stop = !prepared()
     detail = stop
-      ? 'Lege ein druckbares Modell auf die Platte.'
+      ? lx('Lege ein druckbares Modell auf die Platte.')
       : S.showcase
-        ? 'Der Spiralbecher ist ein Beispiel.'
+        ? lx('Der Spiralbecher ist ein Beispiel.')
         : S.models.length === 1
           ? S.models[0].name
-          : S.models.length + ' Objekte auf dieser Platte'
-    other = button('gear', 'Zahnrad', 'cog', 'ghost')
+          : S.models.length + (' '+lx('Objekte auf dieser Platte'))
+    other = button('gear', lx('Zahnrad'), 'cog', 'ghost')
   }
   if (id === 'filament') {
     const slot = S.slot || 1,
       tool = S.tools[slot - 1]
-    detail = tool ? 'Platz ' + slot + ' · ' + shortMat(tool.material) : 'Material wählen'
+    detail = tool ? (lx('Platz')+' ') + slot + ' · ' + shortMat(tool.material) : lx('Material wählen')
   }
   if (id === 'quality') {
     const p = process()
@@ -172,26 +175,26 @@ function info(step) {
       fmt(parseFloat(p.layer_height), 3) +
       ' mm · ' +
       p.wall_loops +
-      ' Wandlinien'
+      (' '+lx('Wandlinien'))
     if (S.mode !== 'easy') {
       target = '#rail [data-a=mode][data-v=easy]'
       copy =
-        'Du kannst deine aktuellen Einstellungen behalten. Im einfachen Modus wählst du ein Ziel und siehst direkt, welche Schichthöhe und Füllung verwendet werden.'
+        lx('Du kannst deine aktuellen Einstellungen behalten. Im einfachen Modus wählst du ein Ziel und siehst direkt, welche Schichthöhe und Füllung verwendet werden.')
       action = 'easy'
-      label = 'Einfach anzeigen'
+      label = lx('Einfach anzeigen')
     }
   }
   if (id === 'slice') {
     const has = S.previews.has(S.plate.id)
     stop = !prepared() || !!S.meta.block
     detail = stop
-      ? 'Druckbares Modell und Maschinenprofil prüfen.'
+      ? lx('Druckbares Modell und Maschinenprofil prüfen.')
       : has
-        ? 'Für diese Platte gibt es eine Vorschau.'
+        ? lx('Für diese Platte gibt es eine Vorschau.')
         : S.plate.name
-    next = has ? 'Vorschau öffnen' : 'Platte slicen'
+    next = has ? lx('Vorschau öffnen') : lx('Platte slicen')
     if (stop) {
-      label = 'Modell öffnen'
+      label = lx('Modell öffnen')
       action = 'open'
     }
   }
@@ -199,56 +202,56 @@ function info(step) {
     const p = S.preview
     if (p?.stats)
       detail =
-        p.stats.layerCount + ' Schichten · ' + grams(p.stats.total) + ' · ' + time(p.stats.seconds, true)
+        p.stats.layerCount + (' '+lx('Schichten ·')+' ') + grams(p.stats.total) + ' · ' + time(p.stats.seconds, true)
     if (id === 'save' && S.meta.v === 'Anycubic') {
       copy =
-        'Vergleiche das genaue Modell und die Düse noch einmal mit dem Gerät. Du kannst G-Code lokal speichern oder eine geprüfte Kopie auf USB bzw. Speicherkarte ablegen. Starte am Drucker.'
-      other = button('media', 'Datenträger', 'usb', 'ghost')
+        lx('Vergleiche das genaue Modell und die Düse noch einmal mit dem Gerät. Du kannst G-Code lokal speichern oder eine geprüfte Kopie auf USB bzw. Speicherkarte ablegen. Starte am Drucker.')
+      other = button('media', lx('Datenträger'), 'usb', 'ghost')
     }
   }
   if (id === 'analysis') {
-    if (S.analysis) label = 'Einfärbung aus'
-    detail = 'Markierung ab ' + fmt(S.config.overhangAngle, 1) + '° zur Senkrechten'
+    if (S.analysis) label = lx('Einfärbung aus')
+    detail = (lx('Markierung ab')+' ') + fmt(S.config.overhangAngle, 1) + lx('° zur Senkrechten')
   }
   if (['analysis', 'orient', 'inspect', 'waste', 'brush'].includes(id) && !prepared()) {
     action = 'open'
-    label = 'Modell öffnen'
+    label = lx('Modell öffnen')
     target = '.import-group'
-    detail = 'Für diesen Schritt brauchst du ein Modell.'
+    detail = lx('Für diesen Schritt brauchst du ein Modell.')
   }
   if (['head', 'slots', 'brush', 'flush', 'waste'].includes(id)) {
-    detail = displayPrinter() + ' · ' + S.tools.length + ' von ' + S.meta.cap + ' Plätzen'
+    detail = displayPrinter() + ' · ' + S.tools.length + ' von ' + S.meta.cap + (' '+lx('Plätzen'))
     if (!full) {
       if (id === 'head') {
         copy =
-          'Dein Profil ist für eine einzelne Zuführung eingerichtet. Für automatischen Mehrfarbdruck brauchst du eine passende Maschine, Ausrüstung und das dazugehörige Profil.'
+          lx('Dein Profil ist für eine einzelne Zuführung eingerichtet. Für automatischen Mehrfarbdruck brauchst du eine passende Maschine, Ausrüstung und das dazugehörige Profil.')
         action = 'printers'
-        label = 'Profil wählen'
+        label = lx('Profil wählen')
       } else if (id === 'slots') {
         copy =
-          'Bei diesem Profil stellt der erste Platz das eingelegte Material dar. Verknüpfe für die Bestandsführung die tatsächliche Rolle in der Filamentansicht.'
+          lx('Bei diesem Profil stellt der erste Platz das eingelegte Material dar. Verknüpfe für die Bestandsführung die tatsächliche Rolle in der Filamentansicht.')
         action = 'material'
-        label = 'Material ansehen'
+        label = lx('Material ansehen')
       } else if (id === 'brush') {
         copy =
-          'Das Bemalen mit verschiedenen Druckfarben erfordert weitere Plätze. Bei einer einzelnen Zuführung kannst du weiterhin z. B. Stützbereiche anmalen.'
+          lx('Das Bemalen mit verschiedenen Druckfarben erfordert weitere Plätze. Bei einer einzelnen Zuführung kannst du weiterhin z. B. Stützbereiche anmalen.')
       } else if (id === 'flush') {
         copy =
-          'Bei einer einzelnen Zuführung gibt es hier keine Spülmatrix. Schichtweise Änderungen erfordern eine passende Wechsel- oder Pausenfunktion der Firmware. Prüfe das vor dem Einsatz.'
+          lx('Bei einer einzelnen Zuführung gibt es hier keine Spülmatrix. Schichtweise Änderungen erfordern eine passende Wechsel- oder Pausenfunktion der Firmware. Prüfe das vor dem Einsatz.')
         action = 'hardware'
-        label = 'Profil prüfen'
+        label = lx('Profil prüfen')
       } else {
         copy =
-          'Auch einfarbig lohnt der Vergleich von Zeit und Menge. Nutze das Ergebnis aus der Vorschau, um deine Restmenge zu prüfen.'
+          lx('Auch einfarbig lohnt der Vergleich von Zeit und Menge. Nutze das Ergebnis aus der Vorschau, um deine Restmenge zu prüfen.')
       }
     } else if ((id === 'brush' || id === 'flush') && S.tools.length < 2) {
       action = 'channels'
-      label = 'Plätze einrichten'
+      label = lx('Plätze einrichten')
       copy =
-        'Für diese Funktion brauchst du mindestens zwei belegte Plätze im Projekt. Wähle die tatsächlich vorhandenen Materialien und prüfe ihre Reihenfolge.'
+        lx('Für diese Funktion brauchst du mindestens zwei belegte Plätze im Projekt. Wähle die tatsächlich vorhandenen Materialien und prüfe ihre Reihenfolge.')
     }
   }
-  if (id === 'roll') detail = (S.inventory.spools || []).filter((s) => !s.archived).length + ' aktive Spulen'
+  if (id === 'roll') detail = (S.inventory.spools || []).filter((s) => !s.archived).length + (' '+lx('aktive Spulen'))
   if (id === 'slot') {
     const d = S.currentDevice
     if (d) {
@@ -282,27 +285,27 @@ function draw() {
     .join('')
   const top =
     '<div class="lesson-head">' +
-    small('all', 'Alle Rundgänge', 'compass') +
+    small('all', lx('Alle Rundgänge'), 'compass') +
     '<b class="clip">' +
-    h(topic.title) +
+    h(lx(topic.title)) +
     '</b><small>' +
     (index + 1) +
     ' / ' +
     topic.steps.length +
     '</small>' +
-    small('fold', t.folded ? 'Einblenden' : 'Einklappen', t.folded ? 'chevron-down' : 'chevron-up') +
-    small('pause', 'Rundgang pausieren', 'x') +
+    small('fold', t.folded ? lx('Einblenden') : lx('Einklappen'), t.folded ? 'chevron-down' : 'chevron-up') +
+    small('pause', lx('Rundgang pausieren'), 'x') +
     '</div>'
   const bottom =
     '<div class="line lesson-bottom">' +
-    (index ? button('back', 'Zurück', 'arrow-left', 'ghost') : button('pause', 'Später', '', 'ghost')) +
+    (index ? button('back', lx('Zurück'), 'arrow-left', 'ghost') : button('pause', lx('Später'), '', 'ghost')) +
     (wrong
-      ? button('return', 'Zum Schritt', 'arrow-right', 'primary')
+      ? button('return', lx('Zum Schritt'), 'arrow-right', 'primary')
       : detail.stop
-        ? '<small>Warte auf Modell</small>'
+        ? ('<small>'+lx('Warte auf Modell')+'</small>')
         : button(
             'next',
-            final ? 'Abschließen' : detail.next,
+            final ? lx('Abschließen') : detail.next,
             final ? 'check' : 'arrow-right',
             'primary icon-r'
           )) +
@@ -314,11 +317,11 @@ function draw() {
       : '<div class="lesson-meter">' +
         stamp +
         '</div><div class="lesson-copy"><h3>' +
-        h(step.title) +
+        h(lx(step.title)) +
         '</h3><p>' +
         h(
           wrong
-            ? 'Du hast die Ansicht gewechselt. Kehre zum Schritt zurück oder pausiere den Rundgang.'
+            ? lx('Du hast die Ansicht gewechselt. Kehre zum Schritt zurück oder pausiere den Rundgang.')
             : detail.copy
         ) +
         '</p>' +
@@ -360,7 +363,7 @@ async function display(t, index) {
   if (!step) return
   if (S.view === 'preview' && S.preview?.external) {
     pause()
-    toast('Schließe zuerst die externe Druckvorschau.', 'info')
+    toast(lx('Schließe zuerst die externe Druckvorschau.'), 'info')
     return
   }
   if (step.view === 'preview') {
@@ -387,14 +390,14 @@ async function advance(t) {
     remember(true)
     pause()
     const d = modal({
-      title: 'Rundgang abgeschlossen',
-      subtitle: t.topic.title,
+      title: lx('Rundgang abgeschlossen'),
+      subtitle: lx(t.topic.title),
       icon: 'circle-check',
       width: 460,
-      body: '<p class="copy">Du kannst jeden Rundgang mit F1 wiederholen. Dein Projekt bleibt geöffnet.</p>',
+      body: ('<p class="copy">'+lx('Du kannst jeden Rundgang mit F1 wiederholen. Dein Projekt bleibt geöffnet.')+'</p>'),
       foot:
-        '<button type="button" class="btn" data-again>Weitere Rundgänge</button>' +
-        btn('dismiss', 'Fertig', 'check', 'primary'),
+        ('<button type="button" class="btn" data-again>'+lx('Weitere Rundgänge')+'</button>') +
+        btn('dismiss', lx('Fertig'), 'check', 'primary'),
     })
     $('[data-again]', d).onclick = () => {
       d.close()
@@ -423,7 +426,7 @@ async function act(t, key) {
   if (live !== t || t.waiting || S.working) return
   if (key === 'pause') {
     pause()
-    toast('Pausiert. Mit F1 unter „Rundgänge“ fortsetzen.', 'info')
+    toast(lx('Pausiert. Mit F1 unter „Rundgänge“ fortsetzen.'), 'info')
     return
   }
   if (key === 'fold') {
@@ -454,14 +457,14 @@ async function startTour(id = 'first', restart = false) {
   const topic = tourBy(id)
   if (!topic || S.working) return
   if (S.view === 'preview' && S.preview?.external) {
-    toast('Bitte zuerst die externe Vorschau schließen.', 'info')
+    toast(lx('Bitte zuerst die externe Vorschau schließen.'), 'info')
     return
   }
   pause()
   const tip = document.createElement('aside'),
     ring = document.createElement('div')
   tip.className = 'lesson-tip'
-  tip.setAttribute('aria-label', 'Rundgang')
+  tip.setAttribute('aria-label', lx('Rundgang'))
   tip.setAttribute('aria-live', 'polite')
   ring.className = 'lesson-ring'
   ring.setAttribute('aria-hidden', 'true')

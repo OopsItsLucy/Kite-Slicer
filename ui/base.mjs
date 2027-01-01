@@ -1,3 +1,4 @@
+import {lx,numberLocale,isEnglish} from './language.mjs'
 export const api=window.slicer
 export const $=(selector,root=document)=>root.querySelector(selector)
 export const $$=(selector,root=document)=>[...root.querySelectorAll(selector)]
@@ -5,18 +6,18 @@ export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 export const uid=()=>crypto.randomUUID()
 export const pad=n=>String(n).padStart(2,'0')
 export const now=()=>Date.now()
-export const fmt=(n,d=1)=>Number.isFinite(+n)?(+n).toLocaleString('de-DE',{maximumFractionDigits:d}):'–'
+export const fmt=(n,d=1)=>Number.isFinite(+n)?(+n).toLocaleString(numberLocale(),{maximumFractionDigits:d}):'–'
 export const cleanName=(s='')=>s.replace(/\.[a-z0-9]{1,6}$/i,'').replace(/_/g,' ')
 export const shortMat=s=>String(s||'').replace(/\s*@.*$/,'').replace(/^Generic /,'')
-export const shortProcess=s=>String(s||'').replace(/\s*@.*$/,'').replace(/(\d)\.(\d+)mm/,'$1,$2 mm').replace('Fine','Fein').replace('High Quality','Hohe Qualität').replace('Extra Draft','Grob').replace('Draft','Entwurf')
+export const shortProcess=s=>isEnglish()?String(s||'').replace(/\s*@.*$/,'').replace(/(\d)\.(\d+)mm/,'$1.$2 mm'):String(s||'').replace(/\s*@.*$/,'').replace(/(\d)\.(\d+)mm/,'$1,$2 mm').replace('Fine','Fein').replace('High Quality','Hohe Qualität').replace('Extra Draft','Grob').replace('Draft','Entwurf')
 export const time=(seconds,full=false)=>{
  if(!Number.isFinite(seconds)||seconds<=0)return '–'
  let s=Math.round(seconds),h=Math.floor(s/3600),m=Math.floor(s/60)%60
  if(full)return (h?pad(h)+':':'')+pad(m)+':'+pad(s%60)
  return h>0?h+' h '+pad(m)+' min':m>0?m+' min':s+' s'
 }
-export const date=(ms=Date.now(),withTime=false)=>new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(ms))
-export const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0)
+export const date=(ms=Date.now(),withTime=false)=>new Intl.DateTimeFormat(numberLocale(),{day:'2-digit',month:'2-digit',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(ms))
+export const money=n=>new Intl.NumberFormat(numberLocale(),{style:'currency',currency:'EUR'}).format(Number(n)||0)
 export const grams=n=>fmt(n,n>=100?0:n>=10?1:2)+' g'
 export const h=s=>String(s??'').replace(/[<>&"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v])
 export const color=(x,f='#72b5c8')=>/^#[0-9a-f]{6}$/i.test(x)?x:f
@@ -79,8 +80,8 @@ export const S={
 const actions=Object.create(null),changes=Object.create(null),input=Object.create(null)
 export const use=(map,forms={},inputs={})=>{Object.assign(actions,map);Object.assign(changes,forms);Object.assign(input,inputs)}
 export function err(e){
- const s=String(e?.message||e||'Fehler').replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/,'').trim()
- return s||'Unbekannter Fehler'
+ const s=String(e?.message||e||lx('Fehler')).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/,'').trim()
+ return s||lx('Unbekannter Fehler')
 }
 export const call=(name,...args)=>actions[name]?.(...args)
 export async function run(name,...args){
@@ -118,7 +119,7 @@ export function modal({title='',subtitle='',icon='',body='',foot='',cls='',width
  for(let n of $$('#notifications .done,#notifications .info'))n.remove()
  const d=document.createElement('dialog')
  d.className='modal '+cls;d.style.setProperty('--size',width+'px')
- d.innerHTML='<form class="dialog-shell"><div class="dialog-head">'+(icon?'<div class="badge">'+ic(icon,21)+'</div>':'')+'<div class="grow"><h2>'+h(title)+'</h2>'+(subtitle?'<p>'+h(subtitle)+'</p>':'')+'</div>'+(closable?ib('dismiss','x','Schließen'):'')+'</div><div class="dialog-body">'+body+'</div>'+(foot?'<div class="dialog-foot">'+foot+'</div>':'')+'</form>'
+ d.innerHTML='<form class="dialog-shell"><div class="dialog-head">'+(icon?'<div class="badge">'+ic(icon,21)+'</div>':'')+'<div class="grow"><h2>'+h(title)+'</h2>'+(subtitle?'<p>'+h(subtitle)+'</p>':'')+'</div>'+(closable?ib('dismiss','x',lx('Schließen')):'')+'</div><div class="dialog-body">'+body+'</div>'+(foot?'<div class="dialog-foot">'+foot+'</div>':'')+'</form>'
  document.body.append(d)
  d.addEventListener('cancel',e=>{if(!closable)e.preventDefault()})
  d.addEventListener('close',()=>{attachOverlays();onClose?.(d.returnValue);d.remove();hideTip()},{once:true})
@@ -137,17 +138,17 @@ export function modal({title='',subtitle='',icon='',body='',foot='',cls='',width
  else if(d.contains(document.activeElement))document.activeElement?.blur()
  return d
 }
-export function submitBtn(label='Übernehmen',icon='check',cls='primary'){
+export function submitBtn(label=lx('Übernehmen'),icon='check',cls='primary'){
  return '<button class="btn '+cls+'" type="submit">'+ic(icon,16)+h(label)+'</button>'
 }
-export const confirmFoot=(label='Übernehmen',icon='check',cls='primary')=>btn('dismiss','Zurück')+submitBtn(label,icon,cls)
-export function ask(title,body,yes='Fortfahren',danger=false){
+export const confirmFoot=(label=lx('Übernehmen'),icon='check',cls='primary')=>btn('dismiss',lx('Zurück'))+submitBtn(label,icon,cls)
+export function ask(title,body,yes=lx('Fortfahren'),danger=false){
  return new Promise(resolve=>modal({title,body:'<p class="copy">'+h(body)+'</p>',icon:danger?'triangle-alert':'info',width:445,foot:confirmFoot(yes,danger?'trash-2':'check',danger?'danger':'primary'),submit:()=>true,onClose:ret=>resolve(ret==='ok')}))
 }
-export function textPrompt(title,label,value='',confirm='Übernehmen'){
+export function textPrompt(title,label,value='',confirm=lx('Übernehmen')){
  return new Promise(resolve=>{
   let result=null
-  modal({title,width:420,body:field(label,'<input name="name" maxlength="120" value="'+h(value)+'" required autofocus>'),foot:confirmFoot(confirm),submit:f=>{const s=String(f.get('name')).trim();if(!s)throw Error('Bitte einen Namen eingeben.');result=s},onClose:()=>resolve(result)})
+  modal({title,width:420,body:field(label,'<input name="name" maxlength="120" value="'+h(value)+'" required autofocus>'),foot:confirmFoot(confirm),submit:f=>{const s=String(f.get('name')).trim();if(!s)throw Error(lx('Bitte einen Namen eingeben.'));result=s},onClose:()=>resolve(result)})
  })
 }
 let activeMenu

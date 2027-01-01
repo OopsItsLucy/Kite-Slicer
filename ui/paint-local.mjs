@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {api,$,toast} from './base.mjs'
 import {planarBounds,readFont} from '../core/artwork.mjs'
 
@@ -10,7 +11,7 @@ export function localArtwork(root,{font,vector}){
   try{
    if(file){
     const limit=kind==='font'?12:5
-    if(file.size>limit*1024**2)throw Error('Eine Datei bis '+limit+' MB wählen.')
+    if(file.size>limit*1024**2)throw Error((lx('Eine Datei bis')+' ')+limit+(' '+lx('MB wählen.')))
     file={name:file.name,data:new Uint8Array(await file.arrayBuffer())}
    }else file=await api.chooseFiles(kind)
    if(!file||id!==ticket||!root.isConnected)return
@@ -21,7 +22,7 @@ export function localArtwork(root,{font,vector}){
     const {vectorDesign}=await import('./stamp.mjs')
     if(id!==ticket||!root.isConnected)return
     const loops=vectorDesign(file),box=planarBounds(loops)
-    if(box.n>24000)throw Error('Sehr viele Konturpunkte. SVG vor dem Öffnen vereinfachen.')
+    if(box.n>24000)throw Error(lx('Sehr viele Konturpunkte. SVG vor dem Öffnen vereinfachen.'))
     vector({loops,box},file.name)
    }
   }catch(e){if(id===ticket&&root.isConnected)toast(e.message,'error')}

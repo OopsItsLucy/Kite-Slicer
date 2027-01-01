@@ -1,3 +1,4 @@
+import {lx,isEnglish} from './language.mjs'
 import { S, api, h, ic, modal, toast, call, saveSoon, field, confirmFoot, $, $$, fmt, err } from './base.mjs'
 import { editorMarkup, linkEditor, refreshPictures } from './printer-picture.mjs'
 import { pictureKey, setPicture } from '../core/printer-picture.mjs'
@@ -34,7 +35,7 @@ async function saveIdentity({ e, variant, device, standard, key }, next, editor)
   const config = S.config,
     pictures = config.printerPictures,
     names = config.printerNames
-  if (device && !S.devices.some((d) => d.id === device.id)) throw Error('Dieser Drucker wurde entfernt.')
+  if (device && !S.devices.some((d) => d.id === device.id)) throw Error(lx('Dieser Drucker wurde entfernt.'))
   if (pictureChanged) config.printerPictures = setPicture(pictures, key, value)
   if (!device) config.printerNames = setLocalLabel(names, e.id, variant, next === standard ? null : next)
   let persisted = false
@@ -75,7 +76,7 @@ export async function welcomeName(value, expected) {
     device = linkedDevice()
   if (expected !== (device?.id || ''))
     throw Error(
-      'Die Gerätezuordnung hat sich geändert. Den Namen bitte über den Stift neben „Drucker“ bearbeiten.'
+      lx('Die Gerätezuordnung hat sich geändert. Den Namen bitte über den Stift neben „Drucker“ bearbeiten.')
     )
   const standard = device ? modelLabel(e) : selectedVariant(e)?.name || modelLabel(e)
   await saveIdentity({ e, variant, device, standard }, printerName(value))
@@ -87,43 +88,43 @@ export function displayedDevice(e, variant) {
 export function renamePrinter(id) {
   const target = id || (S.view === 'devices' ? S.currentDevice?.id : '')
   const device = target ? S.devices.find((d) => d.id === target) : linkedDevice()
-  if (target && !device) throw Error('Dieser Drucker wurde entfernt.')
+  if (target && !device) throw Error(lx('Dieser Drucker wurde entfernt.'))
   const e = target ? S.boot.catalog.find((x) => x.id === device.profile) : S.meta
   const variant = target ? device.variant : S.setup.preset
   const key = pictureKey(e?.id, variant, device?.id)
   const name = device?.name || displayPrinter(e)
   const standard = device ? modelLabel(e) : selectedVariant(e)?.name || modelLabel(e)
-  const hardware = e ? modelLabel(e) + ' · Düse ' + fmt(e.nozzle, 2) + ' mm' : 'Lokaler Drucker'
+  const hardware = e ? modelLabel(e) + (' '+lx('· Düse')+' ') + fmt(e.nozzle, 2) + ' mm' : lx('Lokaler Drucker')
   const d = modal({
-    title: 'Drucker umbenennen',
+    title: lx('Drucker umbenennen'),
     subtitle: hardware,
     icon: 'pencil',
     width: 511,
     cls: 'printer-label-form',
     body:
       field(
-        'Anzeigename',
-        '<input name="name" aria-label="Anzeigename" value="' +
+        lx('Anzeigename'),
+        ('<input name="name" aria-label="'+lx('Anzeigename')+'" value="') +
           h(name) +
           '" maxlength="60" required autocomplete="off" autofocus>'
       ) +
       '<div class="row mt"><button type="button" class="btn small ghost" id="printer-original">' +
       ic('rotate-ccw', 14) +
-      'Standardname</button></div>' +
+      (lx('Standardname')+'</button></div>') +
       editorMarkup() +
       '<p class="copy mt">' +
       (device
-        ? 'Dieser Name gilt in Kite für das ausgewählte Gerät. Die Verbindung bleibt bestehen.'
-        : 'Dieser Name gilt in Kite für diese Drucker- und Düsenvariante.') +
-      ' Das technische Profil, die Kalibrierung und die Zuordnung der Filamente bleiben erhalten.</p><p class="red" role="alert"></p>',
-    foot: confirmFoot('Namen speichern', 'check'),
+        ? lx('Dieser Name gilt in Kite für das ausgewählte Gerät. Die Verbindung bleibt bestehen.')
+        : lx('Dieser Name gilt in Kite für diese Drucker- und Düsenvariante.')) +
+      (' '+lx('Das technische Profil, die Kalibrierung und die Zuordnung der Filamente bleiben erhalten.')+'</p><p class="red" role="alert"></p>'),
+    foot: confirmFoot(lx('Namen speichern'), 'check'),
     submit: async (data) => {
       try {
         const next = printerName(data.get('name'))
         await saveIdentity({ e, variant, device, standard, key }, next, editor)
-        toast('Drucker heißt jetzt „' + next + '“.')
+        toast(lx('Drucker heißt jetzt „') + next + (isEnglish()?'”.':'“.'))
       } catch (error) {
-        $('[role=alert]', d).textContent = err(error)
+        $('[role=alert]', d).textContent = lx(err(error))
         return false
       }
     },

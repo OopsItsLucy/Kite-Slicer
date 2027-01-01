@@ -4,7 +4,7 @@
 
 [Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [English quick start](docs/ENGLISH.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
 
-Kite Slicer is an open-source desktop application for FFF and FDM printing. The workspace uses German labels. Press Ctrl+K or Command+K and choose **EN** to find commands and print settings in English alongside the German labels. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
+Kite Slicer is an open-source desktop application for FFF and FDM printing. Choose **English** on the welcome screen or switch between German and English in Settings. Translation covers the main workspace, process settings, tours and layer preview. Some tools, device messages and handbook chapters still use German. Press Ctrl+K or Command+K to search commands and settings in either language. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
 **Preview status** — The Windows desktop has been exercised with both embedded engines. The two macOS archives still need native launch tests. The printer catalogue reports digital slicing checks. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
 
@@ -50,6 +50,8 @@ Enter your own printer name at first launch or use the pencil next to **Drucker*
 
 - The [model library](docs/BIBLIOTHEK.md) stores parts, plates and projects on this computer. Reuse an assembly without giving the model access to a printer.
 - [Precision tools](docs/PRAEZISION.md) measure faces, cylinder axes and wall thickness. Inspect the remaining clearance between the actual polygons of two parts.
+- [Bridge directions](docs/BRUECKEN.md) can be tested for a whole plate or for two to twelve separate objects. The comparison measures actual sliced paths and checks the combined plate again before copying object angles. A channel can keep its shape while a different bridge direction shortens its free spans. Inspect orange ends and run a test print.
+- **Bridge test** prepares five marked spans along the chosen direction. Slice the test plate and inspect the printed undersides. Matching settings can show the last user-rated reference beside a new comparison. The stored observation never changes the ranking or consumes inventory.
 - [Permanent ramps and ribs](docs/SCHRAEGEN.md) add material under selected ledges and around hollow flanges. Compare real toolpath estimates for the original, automatic supports and the modified part. Check fit before printing.
 - [Support-free holes](docs/BOHRUNGEN.md) compare a horizontal bore or a downward-facing counterbore with locally modified solid geometry. Compare actual sliced paths, including bridges and loose ends, before using a new plate.
 - The [material lab](docs/MATERIALLABOR.md) checks calibration series in generated toolpaths. Record physical observations before applying a result. [Multi-material checks](docs/MEHRFARBIG.md) compare extrusion and routing across tools. On supported IDEX copy and mirror profiles, assign the second spool to account for both parts.
@@ -85,6 +87,10 @@ The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to
 The [printer catalogue](docs/PRINTERS.md) lists bed dimensions, nozzle sizes, material slots and disabled profiles, grouped by vendor. The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
 Open **Drucker wählen → Profiltests** to search the offline measurements in German or English. The same viewer is available as a self-contained HTML file. The 0.21 run used the same pendant for 1,230 single-colour and 208 four-colour printer and nozzle combinations. Each run includes a fresh slice after a 3MF round trip. The measurements also include two overhang studies and checks for manual spool changes on 479 profiles with 0.4 mm nozzles. Profiles may require extra hardware.
+
+For the 0.22 bridge study, 479 enabled profiles with 0.4 mm nozzles sliced a common channel with no supports. The first four directions shortened the longest external bridge-fill span in 351 cases. With fine search the count reached 377, with automatic direction retained for 102 profiles. The 5,143 slices include each starting point and the first four directions. The original, quick pass and fine pass remain separately visible in the profile viewer.
+
+Each of these 479 profiles also generated a five-piece test plate at 46 degrees with 14, 17, 20, 23 and 26 mm openings. After a 3MF round trip all measured spans matched the first slice to the reported precision. The desktop viewer exports this test as a 3MF for the selected stock profile. These results concern the example models and chosen profile defaults. They do not measure sag or actual print success.
 
 The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
@@ -134,12 +140,15 @@ node tools/check-tools.cjs --extended
 node tools/printer-check.cjs --source=badge --nozzle=all --material=@stock --report=badge.ndjson
 node tools/printer-check.cjs --source=colour --nozzle=all --material=@stock --report=colour.ndjson
 node tools/relay-check.cjs --report=pauses.ndjson
+node tools/bridges.cjs Kite-Bridges.3mf
+node tools/bridge-check.cjs --example=corner --fine --report=bridges.ndjson
+node tools/bridge-probe.cjs --target=20 --step=3 --angle=46 --roundtrip --report=probes.ndjson
 node tools/ledge-matrix.cjs --example=shelf --detailed --report=shelf.ndjson
 node tools/ledge-matrix.cjs --example=flange --detailed --report=flange.ndjson
-node tools/stock-report.cjs --badge=badge.ndjson --colour=colour.ndjson --pauses=pauses.ndjson --shelf=shelf.ndjson --flange=flange.ndjson --out=measurements.html
+node tools/stock-report.cjs --badge=badge.ndjson --colour=colour.ndjson --pauses=pauses.ndjson --shelf=shelf.ndjson --flange=flange.ndjson --bridges=bridges.ndjson --probes=probes.ndjson --out=measurements.html
 ```
 
-To export the bundled reference independently of a slicing backend, use `node tools/stock-report.cjs --out=reference.html`. The five-input version validates the coverage, profile assignments and measurement ranges. It picks model and material names from the stock catalogue. To replace the embedded data in a development checkout, append `--write` to a complete run after reviewing the measurements. The HTML export has no external dependencies.
+To export the bundled reference independently of a slicing backend, use `node tools/stock-report.cjs --out=reference.html`. The six-input version validates the coverage, profile assignments and measurement ranges. It picks model and material names from the stock catalogue. To replace the embedded data in a development checkout, append `--write` to a complete run after reviewing the measurements. The HTML export has no external dependencies.
 
 The corresponding resources on macOS are in `Kite Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
 

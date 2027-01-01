@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import * as T from 'three'
 import {S,api,clamp,clone,uid,call,emit,on,saveSoon,toast,color,cleanName} from './base.mjs'
 import {earPlateIssue} from '../core/ears-audit.mjs'
@@ -8,6 +9,7 @@ import {ripple} from '../core/shapes.mjs'
 import {readMask,flipPaint} from '../core/annotations.mjs'
 import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
 import {placementVerified} from '../core/nest-proof.mjs'
+import {separationCheck} from '../core/separation.mjs'
 import {mateIssue} from '../core/tandem.mjs'
 import {cfsTowerProfile,towerUse} from '../core/tower-clearance.mjs'
 
@@ -78,11 +80,11 @@ export function allPoints(models=S.chosen){
  return p
 }
 export function makeModel(points,name='Modell',options={}){
- if(!points?.length||points.length%9||points.length>18000000)throw Error('Das Modell muss aus vollständigen Dreiecken bestehen und darf höchstens 2 Mio. Flächen haben.')
+ if(!points?.length||points.length%9||points.length>18000000)throw Error((lx('Das Modell muss aus vollständigen Dreiecken bestehen und darf höchstens 2 Mio. Flächen haben.')))
  const p=new Float32Array(points)
- if(!p.every(Number.isFinite))throw Error('Ungültige Koordinaten im Modell.')
+ if(!p.every(Number.isFinite))throw Error((lx('Ungültige Koordinaten im Modell.')))
  const b=extent(p),e=bed()
- if(!(b.w+b.d+b.h>.001&&b.w+b.d+b.h<1000000))throw Error('Unplausible Modellgröße. Einheit prüfen.')
+ if(!(b.w+b.d+b.h>.001&&b.w+b.d+b.h<1000000))throw Error((lx('Unplausible Modellgröße. Einheit prüfen.')))
  for(let i=0;i<p.length;i+=3){p[i]-=b.x;p[i+1]-=b.y;p[i+2]-=b.z}
  const m={id:uid(),name:String(name).trim().slice(0,200)||'Modell',points:p,position:options.placed?[b.x,b.y,b.z]:[e.cx,e.cy,b.h/2],rotation:[0,0,0],scale:[1,1,1],
   role:'part',slot:S.slot,group:null,paint:blankPaint(),settings:{},volumeSettings:{},ranges:[],heights:[],hidden:false,printable:true,locked:false,smooth:false}
@@ -90,7 +92,7 @@ export function makeModel(points,name='Modell',options={}){
  delete m.placed
  return m
 }
-export function newPlate(name='Druckplatte 1'){return {id:uid(),name,models:[],events:[],tower:null}}
+export function newPlate(name=lx('Druckplatte 1')){return {id:uid(),name,models:[],events:[],tower:null}}
 export function defaultSetup(e){
  return {id:e.id,process:e.proc,bed:e.bed,tools:e.colors.map(c=>({color:c,material:e.fil,overrides:{}})),matrix:e.flush?.length?clone(e.flush):null,settings:{},machine:{},intent:'standard'}
 }
@@ -225,7 +227,7 @@ export function changed(kind='model',all=false){
  emit('change',kind)
 }
 export function edit(label,fn,kind='model',batch=false){
- if(S.working)throw Error('Berechnung läuft. Bitte kurz warten oder abbrechen.')
+ if(S.working)throw Error((lx('Berechnung läuft. Bitte kurz warten oder abbrechen.')))
  const before=snapshot()
  try{
   const result=fn()
@@ -298,7 +300,7 @@ export function fit(models,e=bed(),pad=5,expand=false){
  if(!b)return
  const factor=e.circle?(Math.min(e.W,e.D)-pad*2)/Math.hypot(b.w,b.d):Math.min((e.W-pad*2)/b.w,(e.D-pad*2)/b.d)
  const s=Math.min(factor,(e.H-pad)/b.h,expand?Infinity:1)
- if(!Number.isFinite(s)||s<=0)throw Error('Zielgröße prüfen.')
+ if(!Number.isFinite(s)||s<=0)throw Error((lx('Zielgröße prüfen.')))
  applyAround(models,new T.Matrix4().makeScale(s,s,s),b)
  center(models);return s
 }
@@ -321,13 +323,13 @@ export function arrange(plate=S.plate,{gap=6,rotate:turn=true,only=null}={}){
  return remaining.map(id=>toPlace.get(id).g)
 }
 export function nextPlate(name){
- const p=newPlate(name||'Druckplatte '+(S.plates.length+1));S.plates.push(p)
+ const p=newPlate(name||lx('Druckplatte')+' '+(S.plates.length+1));S.plates.push(p)
  return p
 }
 // Place only the new groups. Preserve the active process on overflow plates
 // and leave all pre-existing objects, including locked objects, in place.
 export function distributeNew(models,{limit=48,selectAll=false}={}){
- if(!models.length)throw Error('Keine neuen Körper vorhanden.')
+ if(!models.length)throw Error((lx('Keine neuen Körper vorhanden.')))
  const original=S.plate
  appendModels(models,{keep:true})
  let page=original,moved=0
@@ -335,7 +337,7 @@ export function distributeNew(models,{limit=48,selectAll=false}={}){
   const left=arrange(page,{only:models,gap:S.config.spacing??6,rotate:S.config.allowTurn!==false}).flat()
   S.previews.delete(page.id)
   if(!left.length)break
-  if(left.length===page.models.length||moved>=limit-1||S.plates.length>=96)throw Error('Ein Teil passt nicht auf die freie Druckfläche. Abmessungen, Rand und Spülturm prüfen.')
+  if(left.length===page.models.length||moved>=limit-1||S.plates.length>=96)throw Error((lx('Ein Teil passt nicht auf die freie Druckfläche. Abmessungen, Rand und Spülturm prüfen.')))
   const set=new Set(left)
   page.models=page.models.filter(x=>!set.has(x))
   page=nextPlate();page.models=left
@@ -344,7 +346,7 @@ export function distributeNew(models,{limit=48,selectAll=false}={}){
  }
  if(!original.models.some(m=>models.includes(m)))S.current=S.plates.length-moved
  const onPlate=S.models.filter(x=>models.includes(x)),first=onPlate[0]
- if(!first)throw Error('Kein Bauteil konnte angeordnet werden.')
+ if(!first)throw Error((lx('Kein Bauteil konnte angeordnet werden.')))
  select(selectAll?onPlate:groupOf(first),false)
  return moved
 }
@@ -352,19 +354,19 @@ export function autoPlates(){
  let p=S.plate,overflow=arrange(p)
  for(let i=0;overflow.length&&i<24;i++){
   const move=new Set(overflow.flat())
-  if(move.size===p.models.length&&!hasTower(p)&&!p.models.some(m=>m.locked))throw Error('Mindestens ein Objekt ist zu groß. Größe oder Ausrichtung prüfen.')
+  if(move.size===p.models.length&&!hasTower(p)&&!p.models.some(m=>m.locked))throw Error((lx('Mindestens ein Objekt ist zu groß. Größe oder Ausrichtung prüfen.')))
   p.models=p.models.filter(m=>!move.has(m))
   const next=nextPlate()
   next.models=[...move];p=next;overflow=arrange(p)
  }
- if(overflow.length)throw Error('Für diese Modelle werden mehr als 24 weitere Platten benötigt.')
+ if(overflow.length)throw Error((lx('Für diese Modelle werden mehr als 24 weitere Platten benötigt.')))
  select([],false)
 }
 export function startDoc(showcase=false){
- S.name='Unbenannt';S.plates=[newPlate()];S.current=0;S.tool='select';S.showcase=showcase
+ S.name=lx('Unbenannt');S.plates=[newPlate()];S.current=0;S.tool='select';S.showcase=showcase
  S.slot=1;select([],false);resetHistory();S.previews.clear()
  if(showcase){
-  const m=makeModel(ripple(),'Spiralbecher',{smooth:true,source:'Beispiel'})
+  const m=makeModel(ripple(),lx('Spiralbecher'),{smooth:true,source:'Beispiel'})
   S.models.push(m);fit([m],bed(),10)
  }
  S.dirty=false;S.serial++
@@ -384,7 +386,7 @@ export function appendModels(items,{replaceSample=true,keep=false,auto=true}={})
    if(left.length)toast('Nicht alles passt auf die Platte. Automatisch verteilen oder verkleinern.','warn')
   }
  }
- if(first&&S.name==='Unbenannt')S.name=cleanName(items[0].name)
+ if(first&&['Unbenannt','Untitled'].includes(S.name))S.name=cleanName(items[0].name)
  select(items,false)
 }
 export function checkPlate(plate=S.plate){
@@ -393,36 +395,36 @@ export function checkPlate(plate=S.plate){
  if(!models.length)return [{text:'Die Platte ist leer.',level:'block'}]
  const warn=(text,level='warn',id=null)=>issues.push({text,level,id})
  if(e.block)warn(e.block,'block')
- if(e.v==='Custom')warn('Eigene Maschine · Firmware, Nullpunkt und Startsequenz am Gerät abgleichen.')
- if(e.keepOut?.length)warn('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')
+ if(e.v==='Custom')warn((lx('Eigene Maschine · Firmware, Nullpunkt und Startsequenz am Gerät abgleichen.')))
+ if(e.keepOut?.length)warn((lx('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')))
  const active=process(plate)
  if(models.some(m=>m.ears)){
   const issue=earPlateIssue(sets,active,e,S.tools.length,world,hasTower(plate)?towerRect(plate):null)
   if(issue)warn(issue,'block')
  }
- if(active.make_overhang_printable==='1')warn('Geometrie kann sich an Überhängen ändern.')
+ if(active.make_overhang_printable==='1')warn((lx('Geometrie kann sich an Überhängen ändern.')))
  if(e.tandem){
   const t=S.tools[0],issue=mateIssue(t,S.meta.materials.find(m=>m.name===t.material),S.inventory.spools||[],S.setup.machine?.feed)
   if(issue)warn(issue,'block')
  }
- if(e.towerUnsupported&&S.tools.length>1&&active.enable_prime_tower==='1')warn('Für diesen Drucker den Spülturm deaktivieren.','block')
- if(e.requiresTower&&S.tools.length>1&&active.enable_prime_tower==='0'&&towerUse(models,active,plate.events).slots.length>1)warn('Bei mehreren Einzügen braucht diese Düse einen Spülturm.','block')
+ if(e.towerUnsupported&&S.tools.length>1&&active.enable_prime_tower==='1')warn((lx('Für diesen Drucker den Spülturm deaktivieren.')),'block')
+ if(e.requiresTower&&S.tools.length>1&&active.enable_prime_tower==='0'&&towerUse(models,active,plate.events).slots.length>1)warn((lx('Bei mehreren Einzügen braucht diese Düse einen Spülturm.')),'block')
  const purge=models.filter(m=>m.settings?.flush_into_objects==='1')
  if(purge.length){
-  if(active.enable_prime_tower==='0'||S.tools.length<2)warn('Für Spülobjekte sind ein Spülturm und mehrere Filamente erforderlich.','block')
-  if(new Set(S.tools.map(t=>t.material)).size>1)warn('Spülobjekte nur mit demselben Materialprofil für alle Plätze verwenden.','block')
-  for(let m of purge)warn('Mischfarben durch Spülen im Objekt · '+m.name,'warn',m.id)
+  if(active.enable_prime_tower==='0'||S.tools.length<2)warn((lx('Für Spülobjekte sind ein Spülturm und mehrere Filamente erforderlich.')),'block')
+  if(new Set(S.tools.map(t=>t.material)).size>1)warn((lx('Spülobjekte nur mit demselben Materialprofil für alle Plätze verwenden.')),'block')
+  for(let m of purge)warn((lx('Mischfarben durch Spülen im Objekt ·')+' ')+m.name,'warn',m.id)
  }
- if(active.print_sequence==='by object')warn('Freiraum für den Druckkopf bei objektweisem Druck kontrollieren.')
- if(plate.events.some(ev=>ev.type==='temp'))warn('Temperaturverlauf mit Filament und Hotend abgleichen.')
- const positions=[]
+ if(active.print_sequence==='by object')warn((lx('Freiraum für den Druckkopf bei objektweisem Druck kontrollieren.')))
+ if(plate.events.some(ev=>ev.type==='temp'))warn((lx('Temperaturverlauf mit Filament und Hotend abgleichen.')))
+ const positions=[],footprints=[],separation=separationCheck()
  let checkedContours
  for(let group of sets){
   const main=group.find(m=>m.role==='part')
-  if(!main){warn(group[0].name+' ist keinem Bauteil zugeordnet.','block',group[0].id);continue}
+  if(!main){warn(group[0].name+(' '+lx('ist keinem Bauteil zugeordnet.')),'block',group[0].id);continue}
   const b=combined(group,true)
-  if(b.minZ>.002)warn(main.name+' schwebt über dem Druckbett.','block',main.id)
-  if(b.minZ<-.002||b.maxZ>e.H+.001)warn(main.name+' überschreitet die Bauhöhe.','block',main.id)
+  if(b.minZ>.002)warn(main.name+(' '+lx('schwebt über dem Druckbett.')),'block',main.id)
+  if(b.minZ<-.002||b.maxZ>e.H+.001)warn(main.name+(' '+lx('überschreitet die Bauhöhe.')),'block',main.id)
   for(let m of group.filter(x=>x.role==='part')){
    const b=bounds(m)
    if(checks.bounds(b))continue
@@ -432,14 +434,18 @@ export function checkPlate(plate=S.plate){
     if(problem){warn(m.name+' · '+problem,'block',m.id);break}
    }
   }
-  if(positions.some(a=>a.minX<b.maxX-.001&&a.maxX>b.minX+.001&&a.minY<b.maxY-.001&&a.maxY>b.minY+.001)&&!(checkedContours??=placementVerified(plate,S.serial)))warn('Umrisse können sich überschneiden · '+main.name,'warn',main.id)
+  const contour=separation.footprint(group.filter(m=>m.role==='part').map(world))
+  const possible=positions.some((a,i)=>a.minX<b.maxX-.001&&a.maxX>b.minX+.001&&a.minY<b.maxY-.001&&a.maxY>b.minY+.001&&
+    !(checkedContours??=placementVerified(plate,S.serial))&&!separation.between(footprints[i],contour))
+  if(possible)warn(lx('Umrisse können sich überschneiden')+' · '+main.name,'warn',main.id)
+  footprints.push(contour)
   positions.push(b)
  }
  if(hasTower(plate)){
   const r=towerRect(plate)
-  if(!checks.bounds(r)||positions.some(a=>a.minX<r.maxX&&a.maxX>r.minX&&a.minY<r.maxY&&a.maxY>r.minY))warn('Platz für den Spülturm prüfen. Die tatsächliche Größe ergibt sich beim Slicen.')
+  if(!checks.bounds(r)||positions.some(a=>a.minX<r.maxX&&a.maxX>r.minX&&a.minY<r.maxY&&a.maxY>r.minY))warn((lx('Platz für den Spülturm prüfen. Die tatsächliche Größe ergibt sich beim Slicen.')))
  }
- if(models.some(m=>m.hidden))warn('Ausgeblendete Teile mit aktivierter Druckfreigabe werden mitgedruckt.')
- if(plate.events.some(ev=>ev.z>Math.max(...positions.map(b=>b.maxZ))+.01))warn('Eine Schichtaktion liegt über dem höchsten Bauteil.')
+ if(models.some(m=>m.hidden))warn((lx('Ausgeblendete Teile mit aktivierter Druckfreigabe werden mitgedruckt.')))
+ if(plate.events.some(ev=>ev.z>Math.max(...positions.map(b=>b.maxZ))+.01))warn((lx('Eine Schichtaktion liegt über dem höchsten Bauteil.')))
  return issues
 }

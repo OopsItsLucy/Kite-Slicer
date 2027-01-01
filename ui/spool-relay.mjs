@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {
   S,
   api,
@@ -75,10 +76,10 @@ const iconButton = (id, key, label, icon, off = false) =>
   '</button>'
 const localNote = (plate, rolls, plan, commands) =>
   [
-    'Restrollen · Handwechsel, ' + commands.join(' / ') + ' · Bestand nach dem Druck prüfen.',
+    (lx('Restrollen · Handwechsel,')+' ') + commands.join(' / ') + (' '+lx('· Bestand nach dem Druck prüfen.')),
     ...plan.steps.map(
       (s) =>
-        'Schicht ' +
+        (lx('Schicht')+' ') +
         s.from +
         '–' +
         s.to +
@@ -86,9 +87,9 @@ const localNote = (plate, rolls, plan, commands) =>
         rolls[s.index].color +
         ' · ' +
         grams(s.required) +
-        ' inkl. Puffer'
+        (' '+lx('inkl. Puffer'))
     ),
-    'Reserve ' + fmt(plan.reserve, 3) + ' % · je Wechsel zusätzlich ' + grams(plan.prime),
+    (lx('Reserve')+' ') + fmt(plan.reserve, 3) + (' '+lx('% · je Wechsel zusätzlich')+' ') + grams(plan.prime),
     plate.note || '',
   ]
     .join('\n')
@@ -106,11 +107,11 @@ export function relayAllowed(p, groups) {
 }
 export function spoolRelay(p, input = {}) {
   if (p !== S.preview || S.view !== 'preview' || !p?.layerFlow?.length)
-    throw Error('Zuerst eine Platte mit einem Filament slicen und die Vorschau öffnen.')
+    throw Error(lx('Zuerst eine Platte mit einem Filament slicen und die Vorschau öffnen.'))
   call('stopPreview')
   const groups = feedCurves(p, S.inventory.spools)
   if (!relayAllowed(p, groups))
-    throw Error('Restrollen lassen sich für einen Druck mit genau einem verwendeten Filament planen.')
+    throw Error(lx('Restrollen lassen sich für einen Druck mit genau einem verwendeten Filament planen.'))
   const group = groups[0],
     profile = relayProfile(p, group),
     plate = S.plate,
@@ -132,7 +133,7 @@ export function spoolRelay(p, input = {}) {
   function manualRoll(stock, tone) {
     const n = ++manual
     return {
-      name: 'Rolle ' + n,
+      name: (lx('Rolle')+' ') + n,
       color: color(tone, colors[(n - 1) % colors.length]),
       stock: stock ?? NaN,
       raw: decimal(stock),
@@ -142,45 +143,45 @@ export function spoolRelay(p, input = {}) {
   else rolls.push(manualRoll(input.stock, profile.color))
 
   const d = modal({
-    title: 'Restrollen kombinieren',
-    subtitle: shortMat(profile.material) || profile.type || 'Vorschau',
+    title: lx('Restrollen kombinieren'),
+    subtitle: shortMat(profile.material) || profile.type || lx('Vorschau'),
     icon: 'spool',
     cls: 'rr-modal',
     width: 1074,
     body:
       '<div class="rr-grid"><section class="rr-plan">' +
-      '<div class="rr-stage"><div class="rr-model"></div><div class="rr-head"><strong>Farben je Schicht</strong>' +
-      iconButton(0, 'home', 'Ansicht zurücksetzen', 'rotate-ccw') +
+      ('<div class="rr-stage"><div class="rr-model"></div><div class="rr-head"><strong>'+lx('Farben je Schicht')+'</strong>') +
+      iconButton(0, 'home', lx('Ansicht zurücksetzen'), 'rotate-ccw') +
       '</div><div class="rr-scale"><input type="range" min="1" value="' +
       p.layers.length +
       '" max="' +
       p.layers.length +
-      '" id="rr-through" aria-label="Bis Schicht anzeigen"><output id="rr-layer"></output></div></div>' +
+      ('" id="rr-through" aria-label="'+lx('Bis Schicht anzeigen')+'"><output id="rr-layer"></output></div></div>') +
       '<div id="rr-banner" aria-live="polite"></div><div id="rr-steps"></div></section>' +
-      '<section class="rr-options"><div class="line"><h3>Verfügbare Rollen</h3>' +
-      tag(grams(group.mass) + ' Bedarf') +
+      ('<section class="rr-options"><div class="line"><h3>'+lx('Verfügbare Rollen')+'</h3>') +
+      tag(grams(group.mass) + (' '+lx('Bedarf'))) +
       '</div>' +
-      '<p class="rr-copy">Nur gleiches Material für dasselbe Druckprofil verwenden. Netto wiegen, ohne Spulenkörper.</p>' +
+      ('<p class="rr-copy">'+lx('Nur gleiches Material für dasselbe Druckprofil verwenden. Netto wiegen, ohne Spulenkörper.')+'</p>') +
       '<div id="rr-list"></div><div class="rr-add">' +
-      button('add', 'Eigene Rolle', 'plus') +
-      '<select id="rr-inventory" aria-label="Restrolle aus Bestand übernehmen"></select></div>' +
+      button('add', lx('Eigene Rolle'), 'plus') +
+      ('<select id="rr-inventory" aria-label="'+lx('Restrolle aus Bestand übernehmen')+'"></select></div>') +
       '<p class="rr-info" id="rr-match"></p>' +
       '<div class="rr-settings">' +
-      amount('reserve', 'Reserve in %', reserve) +
-      amount('prime', 'Extra je Wechsel in g', 0) +
+      amount('reserve', lx('Reserve in %'), reserve) +
+      amount('prime', lx('Extra je Wechsel in g'), 0) +
       '</div>' +
-      '<label class="rr-choice"><input type="checkbox" id="rr-order" checked> Möglichst wenige Wechsel</label>' +
+      ('<label class="rr-choice"><input type="checkbox" id="rr-order" checked> '+lx('Möglichst wenige Wechsel')+'</label>') +
       '<label class="rr-choice"><input type="checkbox" id="rr-first" ' +
       (linked || Number.isFinite(input.stock) ? 'checked' : '') +
-      '> Mit der obersten Rolle beginnen</label>' +
+      ('> '+lx('Mit der obersten Rolle beginnen')+'</label>') +
       '<div id="rr-proof" role="status"></div><label class="rr-choice rr-confirm" hidden><input type="checkbox" id="rr-ok"><span></span></label>' +
-      '<details><summary>Wie wird geplant?</summary><p>Die Vorschau zählt nur ganze Schichten. Grau markiert ungedeckte Bereiche. Die Reserve ist ein Aufschlag auf den Bedarf. Für das Einlegen jeder weiteren Rolle kannst du zusätzliches Material in Gramm einrechnen.</p><p>Bei fester Reihenfolge überspringt Kite Rollen, die die nächste Schicht nicht schaffen. Mit der ersten Rolle als Pflicht bleibt der Plan dann offen. Bei wenigen Wechseln bevorzugt Kite unter gleich guten Lösungen die kleinste Summe geladener Restmengen.</p><p>Die 3D-Ansicht zeigt Wunschfarben. Pausen ändern weder Materialprofil noch Temperatur. Wartezeiten sind unbekannt. Keine Reservierung oder Abbuchung. Bei einem Druck mit automatischer Verbrauchserfassung die Zuordnung vor jedem Wechsel prüfen.</p></details></section></div>',
+      ('<details><summary>'+lx('Wie wird geplant?')+'</summary><p>'+lx('Die Vorschau zählt nur ganze Schichten. Grau markiert ungedeckte Bereiche. Die Reserve ist ein Aufschlag auf den Bedarf. Für das Einlegen jeder weiteren Rolle kannst du zusätzliches Material in Gramm einrechnen.')+'</p><p>'+lx('Bei fester Reihenfolge überspringt Kite Rollen, die die nächste Schicht nicht schaffen. Mit der ersten Rolle als Pflicht bleibt der Plan dann offen. Bei wenigen Wechseln bevorzugt Kite unter gleich guten Lösungen die kleinste Summe geladener Restmengen.')+'</p><p>'+lx('Die 3D-Ansicht zeigt Wunschfarben. Pausen ändern weder Materialprofil noch Temperatur. Wartezeiten sind unbekannt. Keine Reservierung oder Abbuchung. Bei einem Druck mit automatischer Verbrauchserfassung die Zuordnung vor jedem Wechsel prüfen.')+'</p></details></section></div>'),
     foot:
       button('csv', 'CSV', 'download', 'ghost') +
-      '<span class="rr-foot grow">Nur Planung · Bestand bleibt unverändert</span>' +
-      btn('dismiss', 'Schließen', '', 'ghost') +
-      button('test', 'Pausen testen', 'play', 'primary') +
-      button('create', 'Kopie anlegen', 'copy', 'primary'),
+      ('<span class="rr-foot grow">'+lx('Nur Planung · Bestand bleibt unverändert')+'</span>') +
+      btn('dismiss', lx('Schließen'), '', 'ghost') +
+      button('test', lx('Pausen testen'), 'play', 'primary') +
+      button('create', lx('Kopie anlegen'), 'copy', 'primary'),
     onClose: () => {
       cancelAnimationFrame(scheduled)
       view?.dispose()
@@ -197,13 +198,13 @@ export function spoolRelay(p, input = {}) {
     through = el('through')
   function draw() {
     cancelAnimationFrame(scheduled)
-    el('layer').value = 'Schicht ' + through.value + ' / ' + p.layers.length
+    el('layer').value = (lx('Schicht')+' ') + through.value + ' / ' + p.layers.length
     scheduled = requestAnimationFrame(() => {
       if (d.open) view?.show(plan, rolls, +through.value)
     })
   }
   function stable() {
-    if (!curr()) throw Error('Das Projekt hat sich geändert. Die aktuelle Platte neu slicen.')
+    if (!curr()) throw Error(lx('Das Projekt hat sich geändert. Die aktuelle Platte neu slicen.'))
     const eligible = candidates()
     for (const r of rolls)
       if (
@@ -212,7 +213,7 @@ export function spoolRelay(p, input = {}) {
           (v) => v.id === r.id && v.stock === r.stock && v.color === r.color && v.name === r.name
         )
       )
-        throw Error('Der Bestand hat sich geändert. Die Restrollen bitte neu öffnen.')
+        throw Error(lx('Der Bestand hat sich geändert. Die Restrollen bitte neu öffnen.'))
   }
   function row(r, i) {
     const label = h(r.name),
@@ -247,9 +248,9 @@ export function spoolRelay(p, input = {}) {
       '"' +
       flag +
       '>g</label>' +
-      iconButton(i, 'up', 'Nach oben', 'chevron-up', !i) +
-      iconButton(i, 'down', 'Nach unten', 'chevron-down', i === rolls.length - 1) +
-      iconButton(i, 'remove', 'Rolle entfernen', 'x') +
+      iconButton(i, 'up', lx('Nach oben'), 'chevron-up', !i) +
+      iconButton(i, 'down', lx('Nach unten'), 'chevron-down', i === rolls.length - 1) +
+      iconButton(i, 'remove', lx('Rolle entfernen'), 'x') +
       '</div>'
     )
   }
@@ -258,14 +259,14 @@ export function spoolRelay(p, input = {}) {
     const remaining = all.map((r, i) => ({ r, i })).filter(({ r }) => !rolls.some((s) => s.id === r.id))
     const menu = el('inventory')
     menu.innerHTML =
-      opt('', 'Aus Bestand · ' + remaining.length) +
+      opt('', (lx('Aus Bestand ·')+' ') + remaining.length) +
       remaining.map(({ r, i }) => opt(i, r.name + ' · ' + grams(r.stock))).join('')
     menu.disabled = rolls.length >= maxRolls || !remaining.length
     el('add').disabled = rolls.length >= maxRolls
     el('match').textContent = p.external
-      ? 'Externe Datei · nur manuelle Testmengen.'
+      ? lx('Externe Datei · nur manuelle Testmengen.')
       : !all.length
-        ? 'Keine freie Rolle mit passenden Profildaten.'
+        ? lx('Keine freie Rolle mit passenden Profildaten.')
         : profile.type + ' · ' + fmt(profile.diameter, 3) + ' mm · ' + fmt(profile.density, 3) + ' g/cm³'
     update()
   }
@@ -280,23 +281,23 @@ export function spoolRelay(p, input = {}) {
     el('csv').disabled = busy || !plan
     info.className = problem ? 'rr-failed' : proof ? 'rr-good' : ''
     info.textContent = busy
-      ? 'Pausen und Verbrauch mit dem Druckerprofil nachrechnen …'
+      ? lx('Pausen und Verbrauch mit dem Druckerprofil nachrechnen …')
       : problem ||
         limit ||
         (proof
           ? proof.commands.join(' / ') +
             ' · ' +
             plan.events.length +
-            (plan.events.length === 1 ? ' Pausenbefehl gefunden.' : ' Pausenbefehle gefunden.') +
-            ' Der Materialauftrag der jeweiligen Schicht beginnt danach.'
+            (plan.events.length === 1 ? (' '+lx('Pausenbefehl gefunden.')) : (' '+lx('Pausenbefehle gefunden.'))) +
+            (' '+lx('Der Materialauftrag der jeweiligen Schicht beginnt danach.'))
           : enough
-            ? 'Pausen vor den markierten Schichten am gewählten Profil prüfen.'
+            ? lx('Pausen vor den markierten Schichten am gewählten Profil prüfen.')
             : '')
     if (proof)
       $('span', confirm.closest('label')).textContent =
-        'Ich kann mit ' +
+        (lx('Ich kann mit')+' ') +
         proof.commands.join(' / ') +
-        ' am Gerät von Hand wechseln und habe die Materialzuordnung geprüft.'
+        (' '+lx('am Gerät von Hand wechseln und habe die Materialzuordnung geprüft.'))
   }
   function update() {
     proof = null
@@ -316,15 +317,15 @@ export function spoolRelay(p, input = {}) {
       const n = plan.steps.length
       banner.className = plan.complete ? 'rr-good' : 'rr-warn'
       const why = plan.complete
-        ? 'Alle ' + p.layers.length + ' Schichten · ' + (n - 1) + ' Wechsel'
+        ? (lx('Alle')+' ') + p.layers.length + (' '+lx('Schichten ·')+' ') + (n - 1) + (' '+lx('Wechsel'))
         : plan.firstBlocked
-          ? 'Erste Rolle zu knapp'
-          : 'Offen ab Schicht ' + (plan.missing.i + 1)
+          ? lx('Erste Rolle zu knapp')
+          : (lx('Offen ab Schicht')+' ') + (plan.missing.i + 1)
       const extra = plan.complete
-        ? grams(plan.required) + ' inkl. Puffer'
-        : (n ? 'Weitere Rolle mit ' : 'Eine Rolle mit ') +
+        ? grams(plan.required) + (' '+lx('inkl. Puffer'))
+        : (n ? (lx('Weitere Rolle mit')+' ') : (lx('Eine Rolle mit')+' ')) +
           fmt(Math.ceil((plan.additional - 1e-8) * 100) / 100, 2) +
-          ' g für den Rest'
+          (' '+lx('g für den Rest'))
       banner.innerHTML = '<div class="line"><b>' + why + '</b><span>' + extra + '</span></div>'
       const end = p.layers.length
       banner.innerHTML +=
@@ -352,17 +353,17 @@ export function spoolRelay(p, input = {}) {
               '">' +
               chip(roll.color, i + 1) +
               '<span><b class="clip">' +
-              h(roll.name || 'Rolle ' + (s.index + 1)) +
-              '</b><small>Schicht ' +
+              h(roll.name || (lx('Rolle')+' ') + (s.index + 1)) +
+              ('</b><small>'+lx('Schicht')+' ') +
               s.from +
               '–' +
               s.to +
               '</small></span><span><b>' +
-              (i ? 'Pause vor ' + s.from : 'Druckbeginn') +
+              (i ? (lx('Pause vor')+' ') + s.from : lx('Druckbeginn')) +
               '</b><small>Z ' +
               fmt(s.z, 3) +
               ' mm' +
-              (s.start ? ' · ca. ' + time(s.start) : '') +
+              (s.start ? (' '+lx('· ca.')+' ') + time(s.start) : '') +
               '</small></span><span><b>' +
               grams(s.required) +
               '</b><small>' +
@@ -372,8 +373,8 @@ export function spoolRelay(p, input = {}) {
           })
           .join('') +
         (plan.unused.length
-          ? '<p class="rr-info">Nicht eingeplant · ' +
-            h(plan.unused.map((i) => rolls[i].name || 'Rolle ' + (i + 1)).join(', ')) +
+          ? ('<p class="rr-info">'+lx('Nicht eingeplant ·')+' ') +
+            h(plan.unused.map((i) => rolls[i].name || (lx('Rolle')+' ') + (i + 1)).join(', ')) +
             '</p>'
           : '')
     } catch (e) {
@@ -384,7 +385,7 @@ export function spoolRelay(p, input = {}) {
     draw()
   }
   function draft() {
-    const copy = newPlate(('Restrollen · ' + plate.name).slice(0, 78))
+    const copy = newPlate(((lx('Restrollen ·')+' ') + plate.name).slice(0, 78))
     copy.models = copyModels(plate.models, true)
     copy.tower = clone(plate.tower)
     copy.processProfile = copyProcess()
@@ -403,7 +404,7 @@ export function spoolRelay(p, input = {}) {
         delete el.dataset.resume
       }
     }
-    test.innerHTML = on ? 'Abbrechen' : ic('play', 15) + 'Pausen testen'
+    test.innerHTML = on ? lx('Abbrechen') : ic('play', 15) + lx('Pausen testen')
     actions()
   }
   function cancel() {
@@ -434,7 +435,7 @@ export function spoolRelay(p, input = {}) {
     } catch (e) {
       problem = err(e)
     } finally {
-      if (aborted) problem = 'Test abgebrochen.'
+      if (aborted) problem = lx('Test abgebrochen.')
       if (d.open) {
         lock(false)
         if (proof) confirm.closest('label').scrollIntoView({ block: 'nearest' })
@@ -444,15 +445,15 @@ export function spoolRelay(p, input = {}) {
   async function accept() {
     if (busy || !confirm.checked || !proof || !plan?.complete || !plan.events.length || limit) return
     stable()
-    if (S.plates.length >= 96) throw Error('Für die Kopie ist keine Druckplatte mehr frei.')
+    if (S.plates.length >= 96) throw Error(lx('Für die Kopie ist keine Druckplatte mehr frei.'))
     const copy = proof.copy
     copy.note = localNote(plate, rolls, plan, proof.commands)
     const remembered=rememberRelay(copy,p,rolls,plan)
     d.close()
     await navigate('prepare')
-    if (S.serial !== serial || S.plate !== plate) throw Error('Das Projekt hat sich geändert.')
+    if (S.serial !== serial || S.plate !== plate) throw Error(lx('Das Projekt hat sich geändert.'))
     edit(
-      'Restrollen kombinieren',
+      lx('Restrollen kombinieren'),
       () => {
         S.plates.push(copy)
         S.current = S.plates.length - 1
@@ -464,17 +465,17 @@ export function spoolRelay(p, input = {}) {
     )
     S.renderer.view('focus')
     toast(
-      'Kopie mit ' +
+      (lx('Kopie mit')+' ') +
         copy.events.length +
-        ' Pausen angelegt. ' + (remembered?'Für einen Spulenbeleg jetzt neu slicen und auf Datenträger kopieren.':'Wechselplan in der Plattennotiz. Vor dem Drucken neu slicen und prüfen.'),
+        (' '+lx('Pausen angelegt.')+' ') + (remembered?lx('Für einen Spulenbeleg jetzt neu slicen und auf Datenträger kopieren.'):lx('Wechselplan in der Plattennotiz. Vor dem Drucken neu slicen und prüfen.')),
       'info',
       6600
     )
   }
   async function report() {
     if (!plan || busy) return
-    if (await api.saveFile({ name: 'Restrollen', format: 'csv', data: relayReport(group, rolls, plan) }))
-      toast('Wechselplan gespeichert.')
+    if (await api.saveFile({ name: lx('Restrollen'), format: 'csv', data: relayReport(group, rolls, plan) }))
+      toast(lx('Wechselplan gespeichert.'))
   }
   const fail = (e) => {
     if (d.open) {
@@ -558,7 +559,7 @@ export function spoolRelay(p, input = {}) {
   } catch {
     view?.dispose()
     view = null
-    host.textContent = 'Für diese Vorschau steht der Schichtplan ohne zusätzliche 3D-Ansicht zur Verfügung.'
+    host.textContent = lx('Für diese Vorschau steht der Schichtplan ohne zusätzliche 3D-Ansicht zur Verfügung.')
     $('.rr-stage', d).classList.add('rr-lite')
   }
   rows()

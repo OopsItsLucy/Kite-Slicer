@@ -1,10 +1,11 @@
+import {lx} from './language.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,tag,field,hint,numberInput,chip,submitBtn,ask,modal,toast,err,call,clone,saveSoon,opt,fmt,grams,time,shortProcess,shortMat} from './base.mjs'
 import {defaultSetup,meta} from './document.mjs'
 import {displayPrinter,printerImage} from './sidebar.mjs'
 import {customBed,exclusions} from '../core/bed.mjs'
 import {driveOptions,operatingLimits,editableArea,normalizeMachine,sequences,script,testCube,checkCube,machineCard,importCard} from '../core/machine.mjs'
 
-const templateLabel=x=>x.machine.replace(/\s+[\d.]+\s+nozzle$/i,'').replace(/^MyKlipper/,'Klipper').replace(/^MyMarlin/,'Marlin').replace(/^MyRepetier/,'Repetier').replace(/^MyRRF/,'RepRapFirmware').replace(/^MyToolChanger/,'Klipper · Werkzeugwechsler')
+const templateLabel=x=>x.machine.replace(/\s+[\d.]+\s+nozzle$/i,'').replace(/^MyKlipper/,'Klipper').replace(/^MyMarlin/,'Marlin').replace(/^MyRepetier/,'Repetier').replace(/^MyRRF/,'RepRapFirmware').replace(/^MyToolChanger/,lx('Klipper · Werkzeugwechsler'))
 const dims=e=>[e.W,e.D,e.H].map(v=>fmt(v,2)).join(' × ')+' mm'
 const button=(id,label,icon,cls='')=>'<button type="button" class="btn '+cls+'" id="machine-'+id+'">'+ic(icon,16)+h(label)+'</button>'
 const text=(name,value,n=90)=>'<input name="'+name+'" value="'+h(value)+'" maxlength="'+n+'" required>'
@@ -21,13 +22,13 @@ function mapDrawing(e,multi){
  for(let n=Math.ceil(e.minY/step)*step;n<e.maxY;n+=step)grid+='M0 '+y(n)+' H'+width
  const origin=x(0)>=0&&x(0)<=width&&y(0)>=0&&y(0)<=height
  const loc=origin?'<g transform="translate('+x(0)+','+y(0)+')"><path d="M0 0 H22 M18 -3 L22 0 L18 3" stroke="#f08979" stroke-width="2" fill="none"/><path d="M0 0 V-22 M-3 -18 L0 -22 L3 -18" stroke="#76cc8c" stroke-width="2" fill="none"/><circle cx="0" cy="0" r="3" fill="var(--text)"/></g>':''
- return '<svg viewBox="0 0 260 194" class="bed-map" role="img" aria-label="Druckfläche mit Sperrflächen"><defs><clipPath id="machine-area-clip"><polygon points="'+poly(e.area)+'"/></clipPath></defs>'+
+ return ('<svg viewBox="0 0 260 194" class="bed-map" role="img" aria-label="'+lx('Druckfläche mit Sperrflächen')+'"><defs><clipPath id="machine-area-clip"><polygon points="')+poly(e.area)+'"/></clipPath></defs>'+
  '<polygon points="'+poly(e.area)+'" fill="var(--ctrl)" stroke="var(--accent)" stroke-width="1.3"/><g clip-path="url(#machine-area-clip)"><path d="'+grid+'" stroke="var(--muted)" stroke-opacity=".22" stroke-width=".8" fill="none"/>'+
  exclusions(e,multi?2:1).map(z=>'<polygon points="'+poly(z)+'" stroke="var(--warm)" fill="var(--warm)" fill-opacity=".52"/>').join('')+'</g>'+loc+'</svg>'
 }
 function zoneLine(z,i){
- const input=(key,label,v,min,max)=>'<input type="number" step="any" name="zone'+i+key+'" aria-label="'+label+' der Sperrfläche '+(i+1)+'" value="'+h(v)+'" min="'+min+'" max="'+max+'" required>'
- return '<div class="zone-line">'+input('x','X',z.x,-2000,2000)+input('y','Y',z.y,-2000,2000)+input('w','Breite',z.w,.1,2000)+input('d','Tiefe',z.d,.1,2000)+'<button type="button" class="ib tiny" data-remove-zone="'+i+'" aria-label="Sperrfläche entfernen">'+ic('x',15)+'</button></div>'
+ const input=(key,label,v,min,max)=>'<input type="number" step="any" name="zone'+i+key+'" aria-label="'+label+(' '+lx('der Sperrfläche')+' ')+(i+1)+'" value="'+h(v)+'" min="'+min+'" max="'+max+'" required>'
+ return '<div class="zone-line">'+input('x','X',z.x,-2000,2000)+input('y','Y',z.y,-2000,2000)+input('w',lx('Breite'),z.w,.1,2000)+input('d',lx('Tiefe'),z.d,.1,2000)+'<button type="button" class="ib tiny" data-remove-zone="'+i+('" aria-label="'+lx('Sperrfläche entfernen')+'">')+ic('x',15)+'</button></div>'
 }
 function formParts(e,setup,stored,name,canPick){
  const a=setup.machine||{},m=e.machineData,active=customBed(e,a)
@@ -37,24 +38,24 @@ function formParts(e,setup,stored,name,canPick){
  const family=x=>x.nozzles.length>1?'Toolchanger':x.firmware
  const list=templates.filter(x=>family(x)===initial).sort((a,b)=>a.nozzle-b.nozzle)
  const options=[...new Map(templates.map(x=>[family(x),templateLabel(x)])).entries()]
- let form='<div class="machine-top">'+field('Name deiner Variante',text('name',name))+(canPick?field('Vorlage','<select name="family">'+options.map(([k,label])=>opt(k,label,initial)).join('')+'</select>')+field('Düse','<select name="base">'+list.map(x=>opt(x.id,fmt(x.nozzle,2)+' mm',e.id)).join('')+'</select>'):'<div class="machine-fixed"><small>Vorlage und Düse</small><b class="clip">'+h(displayPrinter(e))+' · '+fmt(e.nozzle,2)+' mm</b></div>')+'</div>'
- form+='<div class="machine-tabs">'+tabs.map(([k,v,icon])=>'<button type="button" data-section="'+k+'">'+ic(icon,16)+h(v)+'</button>').join('')+'</div>'
+ let form='<div class="machine-top">'+field(lx('Name deiner Variante'),text('name',name))+(canPick?field(lx('Vorlage'),'<select name="family">'+options.map(([k,label])=>opt(k,label,initial)).join('')+'</select>')+field(lx('Düse'),'<select name="base">'+list.map(x=>opt(x.id,fmt(x.nozzle,2)+' mm',e.id)).join('')+'</select>'):('<div class="machine-fixed"><small>'+lx('Vorlage und Düse')+'</small><b class="clip">')+h(displayPrinter(e))+' · '+fmt(e.nozzle,2)+' mm</b></div>')+'</div>'
+ form+='<div class="machine-tabs">'+tabs.map(([k,v,icon])=>'<button type="button" data-section="'+k+'">'+ic(icon,16)+h(lx(v))+'</button>').join('')+'</div>'
  let area=''
  if(resize){
-  if(custom)area+='<div class="grid2 mb">'+field('Bettform','<select name="kind">'+opt('rect','Rechteck',a.size?.kind)+opt('circle','Rund',a.size?.kind)+'</select>')+field('Koordinatenursprung','<select name="origin">'+opt('corner','Vorn links',a.size?.origin)+opt('center','Mitte',a.size?.origin)+'</select>')+'</div>'
-  area+='<div class="grid3 mb" id="size-params">'+number('width','Breite',active.W,20,custom?2000:e.W)+number('depth','Tiefe',active.D,20,custom?2000:e.D)+number('height','Höhe',active.H,5,custom?2000:e.H)+'</div>'
-  if(!custom)area+='<p class="small mt6">Du kannst den Bauraum innerhalb der Herstellervorgabe begrenzen. Start- und Parkpositionen bleiben erhalten.</p>'
- }else area+='<p class="small">Die Bettgeometrie ist durch das Geräteprofil vorgegeben.</p>'
- area+='<div class="line mt"><h3>Zusätzliche Sperrflächen</h3>'+button('new-zone','Hinzufügen','plus','small ghost')+'</div><p class="small mt6">X und Y bezeichnen die Ecke vorn links in mm. Auch Fahrten ohne Extrusion und Startmakros auf Hindernisse prüfen.</p><div id="zones" class="mt"></div>'
+  if(custom)area+='<div class="grid2 mb">'+field(lx('Bettform'),'<select name="kind">'+opt('rect',lx('Rechteck'),a.size?.kind)+opt('circle',lx('Rund'),a.size?.kind)+'</select>')+field(lx('Koordinatenursprung'),'<select name="origin">'+opt('corner',lx('Vorn links'),a.size?.origin)+opt('center',lx('Mitte'),a.size?.origin)+'</select>')+'</div>'
+  area+='<div class="grid3 mb" id="size-params">'+number('width',lx('Breite'),active.W,20,custom?2000:e.W)+number('depth',lx('Tiefe'),active.D,20,custom?2000:e.D)+number('height',lx('Höhe'),active.H,5,custom?2000:e.H)+'</div>'
+  if(!custom)area+=('<p class="small mt6">'+lx('Du kannst den Bauraum innerhalb der Herstellervorgabe begrenzen. Start- und Parkpositionen bleiben erhalten.')+'</p>')
+ }else area+=('<p class="small">'+lx('Die Bettgeometrie ist durch das Geräteprofil vorgegeben.')+'</p>')
+ area+=('<div class="line mt"><h3>'+lx('Zusätzliche Sperrflächen')+'</h3>')+button('new-zone',lx('Hinzufügen'),'plus','small ghost')+('</div><p class="small mt6">'+lx('X und Y bezeichnen die Ecke vorn links in mm. Auch Fahrten ohne Extrusion und Startmakros auf Hindernisse prüfen.')+'</p><div id="zones" class="mt"></div>')
  form+='<section data-part="area">'+area+'</section>'
- let drive='<div class="grid3">'+driveOptions.map(([k,l,min,max,u,base])=>number(k,l,a[k]??(base==='offset'?e.offset:m[base]),k.includes('speed')?0:min,max,u)).join('')
- if(custom)drive+=field('Filament','<select name="feed">'+[1.75,2.85,3].map(v=>opt(v,fmt(v,2)+' mm',a.feed||1.75)).join('')+'</select>')
- form+='<section data-part="drive">'+drive+'</div><div class="mt20">'+hint('Übernimm nur einen gemessenen Z-Versatz. Prüfe, welche Korrektur die Firmware bereits anwendet.','triangle-alert','warn')+'</div></section>'
- form+='<section data-part="limits"><div class="grid3">'+operatingLimits.map(([k,label,low,high,u])=>number(k,label,a.operation?.[k],low,k==='maxTemp'&&e.maxTemp?Math.min(high,e.maxTemp):high,u,false)).join('')+'</div>'+
- '<div class="mt20">'+hint('Leere Felder lassen die Profilvorgaben bestehen. Das Drucktempo und der Volumenstrom begrenzen die berechneten Bahnen. Bei überschrittenen Temperaturen stoppt die Ausgabe. Die Firmware und ihre Makros haben eigene Grenzen.')+'</div></section>'
+ let drive='<div class="grid3">'+driveOptions.map(([k,l,min,max,u,base])=>number(k,lx(l),a[k]??(base==='offset'?e.offset:m[base]),k.includes('speed')?0:min,max,u)).join('')
+ if(custom)drive+=field(lx('Filament'),'<select name="feed">'+[1.75,2.85,3].map(v=>opt(v,fmt(v,2)+' mm',a.feed||1.75)).join('')+'</select>')
+ form+='<section data-part="drive">'+drive+'</div><div class="mt20">'+hint(lx('Übernimm nur einen gemessenen Z-Versatz. Prüfe, welche Korrektur die Firmware bereits anwendet.'),'triangle-alert','warn')+'</div></section>'
+ form+='<section data-part="limits"><div class="grid3">'+operatingLimits.map(([k,label,low,high,u])=>number(k,lx(label),a.operation?.[k],low,k==='maxTemp'&&e.maxTemp?Math.min(high,e.maxTemp):high,u,false)).join('')+'</div>'+
+ '<div class="mt20">'+hint(lx('Leere Felder lassen die Profilvorgaben bestehen. Das Drucktempo und der Volumenstrom begrenzen die berechneten Bahnen. Bei überschrittenen Temperaturen stoppt die Ausgabe. Die Firmware und ihre Makros haben eigene Grenzen.'))+'</div></section>'
  const seq=sequences(e)
- form+='<section data-part="start">'+(seq.length?field('Startvariante','<select name="sequence">'+seq.map(([k,label])=>opt(k,label,a.sequence||seq[0][0])).join('')+'</select>'):'')+
- '<div class="mt" id="machine-macros"></div><details class="fold mt"><summary>Start- und Endsequenz ansehen</summary><h4>Start</h4><pre id="start-script"></pre><h4>Ende</h4><pre id="end-script"></pre></details></section>'
+ form+='<section data-part="start">'+(seq.length?field(lx('Startvariante'),'<select name="sequence">'+seq.map(([k,label])=>opt(k,lx(label),a.sequence||seq[0][0])).join('')+'</select>'):'')+
+ ('<div class="mt" id="machine-macros"></div><details class="fold mt"><summary>'+lx('Start- und Endsequenz ansehen')+'</summary><h4>'+lx('Start')+'</h4><pre id="start-script"></pre><h4>'+lx('Ende')+'</h4><pre id="end-script"></pre></details></section>')
  return form
 }
 
@@ -83,13 +84,13 @@ function readZones(form){
  })
 }
 function footer(e,stored,fresh){
- return (stored?btn('forgetMachine','Löschen','trash-2','red ghost',stored.id):'')+
+ return (stored?btn('forgetMachine',lx('Löschen'),'trash-2','red ghost',stored.id):'')+
  (!fresh?btn('machineReset','Original','rotate-ccw','ghost'):'')+
- '<span class="grow"></span>'+(e.personal?'<span class="muted small" title="Persönliche Vorlagen bleiben auf diesem Computer">Nur lokal</span>':button('export','Profil exportieren','download','ghost'))+
- btn('dismiss','Zurück')+submitBtn('Variante speichern','bookmark-plus')
+ '<span class="grow"></span>'+(e.personal?('<span class="muted small" title="'+lx('Persönliche Vorlagen bleiben auf diesem Computer')+'">'+lx('Nur lokal')+'</span>'):button('export',lx('Profil exportieren'),'download','ghost'))+
+ btn('dismiss',lx('Zurück'))+submitBtn(lx('Variante speichern'),'bookmark-plus')
 }
 function zoneSheet(d,zones){
- $('#zones',d).innerHTML=zones.length?'<div class="zone-line"><small>X</small><small>Y</small><small>Breite</small><small>Tiefe</small></div>'+zones.map(zoneLine).join(''):''
+ $('#zones',d).innerHTML=zones.length?('<div class="zone-line"><small>X</small><small>Y</small><small>'+lx('Breite')+'</small><small>'+lx('Tiefe')+'</small></div>')+zones.map(zoneLine).join(''):''
  $('#machine-new-zone',d).disabled=zones.length>=12
 }
 const baseProfile='Custom/MyKlipper 0.4 nozzle'
@@ -99,11 +100,11 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
  const canPick=fresh&&!input
  const stored=!fresh&&S.profiles.machines?.find(x=>x.id===S.setup.preset)
  let setup=clone(input?.setup||(fresh?defaultSetup(e):S.setup))
- let name=input?.name||stored?.name||(fresh?'Mein Drucker':displayPrinter(e)+' · '+fmt(e.nozzle,2)+' mm')
+ let name=input?.name||stored?.name||(fresh?lx('Mein Drucker'):displayPrinter(e)+' · '+fmt(e.nozzle,2)+' mm')
  let serial=0,pending=false,last=''
- const d=modal({title:input?'Druckerprofil importieren':fresh?'Eigenen Drucker einrichten':'Druckerprofil anpassen',
- subtitle:input?'Prüfe Druckfläche, Grenzwerte und Startsequenz vor dem Übernehmen.':'Die Vorlage bleibt erhalten. Du findest die Variante später unter „Meine Drucker“.',
- icon:'printer',width:952,cls:'machine-dialog',body:'<div class="machine-grid"><div class="machine-editor"></div><aside class="machine-readout"><div class="map-box"></div>'+button('check','Profil testen','scan-line','soft')+'<div class="result" aria-live="polite"></div></aside></div>',
+ const d=modal({title:input?lx('Druckerprofil importieren'):fresh?lx('Eigenen Drucker einrichten'):lx('Druckerprofil anpassen'),
+ subtitle:input?lx('Prüfe Druckfläche, Grenzwerte und Startsequenz vor dem Übernehmen.'):lx('Die Vorlage bleibt erhalten. Du findest die Variante später unter „Meine Drucker“.'),
+ icon:'printer',width:952,cls:'machine-dialog',body:'<div class="machine-grid"><div class="machine-editor"></div><aside class="machine-readout"><div class="map-box"></div>'+button('check',lx('Profil testen'),'scan-line','soft')+'<div class="result" aria-live="polite"></div></aside></div>',
  foot:footer(e,stored,fresh),
  onClose:()=>{serial++;if(pending)api.cancel().catch(()=>{})},
  submit:async()=>{
@@ -111,7 +112,7 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
   const draft=valid()
   if(!draft)return false
   const offset=draft.machine.zOffset,orig=!fresh?S.setup.machine?.zOffset:undefined
-  if(offset!=null&&offset!==orig&&!await ask('Z-Versatz bestätigen','Du änderst den Versatz auf '+fmt(offset,4)+' mm. Prüfe, ob der Drucker bereits einen Versatz verwendet.','Übernehmen'))return false
+  if(offset!=null&&offset!==orig&&!await ask(lx('Z-Versatz bestätigen'),(lx('Du änderst den Versatz auf')+' ')+fmt(offset,4)+(' '+lx('mm. Prüfe, ob der Drucker bereits einen Versatz verwendet.')),lx('Übernehmen')))return false
   const id=stored&&name===stored.name?stored.id:uid()
   const variant={name,id,setup:{...draft,preset:id}}
   const list=S.profiles.machines??=[]
@@ -139,7 +140,7 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
  }
  function valid(){
   name=$('[name=name]',editor).value.trim()
-  if(!name)throw Error('Gib der Variante einen Namen.')
+  if(!name)throw Error(lx('Gib der Variante einen Namen.'))
   const invalid=$(':invalid',editor)
   if(invalid){goto(invalid.closest('[data-part]')?.dataset.part||'area');invalid.reportValidity();return null}
   return readValues(form,e,setup)
@@ -150,21 +151,21 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
    const depth=$('[name=depth]',editor)
    depth.closest('.field').hidden=ring;depth.disabled=ring
    $('#size-params',editor).className=(ring?'grid2':'grid3')+' mb'
-   $('[name=width]',editor).closest('label').firstChild.textContent=ring?'Durchmesser':'Breite'
+   $('[name=width]',editor).closest('label').firstChild.textContent=ring?lx('Durchmesser'):lx('Breite')
   }
   const seq=$('[name=sequence]',editor)?.value
   const macro=script(e,{sequence:seq},e.machineData)||e.machineData
-  $('#start-script',editor).textContent=macro.start||'Keine Vorgabe'
-  $('#end-script',editor).textContent=macro.end||'Keine Vorgabe'
-  $('#machine-macros',editor).innerHTML=hint(seq==='basic'?'Diese Folge fährt die Referenzpunkte an und heizt. Prüfe die Reihenfolge, Nivellierung, Reinigung und Parkposition für deine Mechanik.':'Vergleiche die vorgesehenen Start- und Endbefehle mit der Firmware. Bewegungen in Makros lassen sich in der Vorschau nicht kontrollieren.','file-check-2')
+  $('#start-script',editor).textContent=macro.start||lx('Keine Vorgabe')
+  $('#end-script',editor).textContent=macro.end||lx('Keine Vorgabe')
+  $('#machine-macros',editor).innerHTML=hint(seq==='basic'?lx('Diese Folge fährt die Referenzpunkte an und heizt. Prüfe die Reihenfolge, Nivellierung, Reinigung und Parkposition für deine Mechanik.'):lx('Vergleiche die vorgesehenen Start- und Endbefehle mit der Firmware. Bewegungen in Makros lassen sich in der Vorschau nicht kontrollieren.'),'file-check-2')
   let status
   try{
    const draft=readValues(form,e,setup),eff=customBed(e,draft.machine)
    const z=exclusions(eff,draft.tools.length).length
-   map.innerHTML='<div class="line"><b>Bauraum</b>'+tag(fmt(e.nozzle,2)+' mm Düse')+'</div>'+mapDrawing(eff,draft.tools.length>1)+
-   '<strong>'+dims(eff)+'</strong><p class="small">'+(eff.cx===0&&eff.cy===0?'Ursprung in der Mitte':'X '+fmt(eff.minX)+' bis '+fmt(eff.maxX)+' · Y '+fmt(eff.minY)+' bis '+fmt(eff.maxY))+'</p>'+
+   map.innerHTML=('<div class="line"><b>'+lx('Bauraum')+'</b>')+tag(fmt(e.nozzle,2)+(' '+lx('mm Düse')))+'</div>'+mapDrawing(eff,draft.tools.length>1)+
+   '<strong>'+dims(eff)+'</strong><p class="small">'+(eff.cx===0&&eff.cy===0?lx('Ursprung in der Mitte'):'X '+fmt(eff.minX)+' '+lx('bis')+' '+fmt(eff.maxX)+' · Y '+fmt(eff.minY)+' '+lx('bis')+' '+fmt(eff.maxY))+'</p>'+
    '<div class="machine-material">'+chip(draft.tools[0].color)+'<span class="clip">'+h(shortMat(draft.tools[0].material))+' · '+h(shortProcess(draft.process))+'</span></div>'+
-   (z?'<small class="machine-zones">'+ic('square-dashed',13)+z+(z===1?' Sperrfläche':' Sperrflächen')+'</small>':'')
+   (z?'<small class="machine-zones">'+ic('square-dashed',13)+z+(z===1?(' '+lx('Sperrfläche')):(' '+lx('Sperrflächen')))+'</small>':'')
    status=JSON.stringify(draft)
    test.disabled=false
   }catch(error){
@@ -172,7 +173,7 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
    test.disabled=true
    status=''
   }
-  if(!last||last!==status)result.innerHTML='<p class="small">'+emptyInfo+'</p>'
+  if(!last||last!==status)result.innerHTML='<p class="small">'+lx(emptyInfo)+'</p>'
   last=status
  }
  function render(){
@@ -234,7 +235,7 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
  function lock(value){
   pending=value;editor.inert=value
   for(const b of $$('.dialog-foot button',d))b.disabled=value
-  test.innerHTML=value?ic('square',16)+'Test abbrechen':ic('scan-line',16)+'Profil testen'
+  test.innerHTML=value?ic('square',16)+lx('Test abbrechen'):ic('scan-line',16)+lx('Profil testen')
  }
  test.onclick=async()=>{
   if(pending){await api.cancel().catch(()=>{});return}
@@ -245,14 +246,14 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
    if(!draft)return
    const area=customBed(e,draft.machine),cube=testCube(area)
    lock(true)
-   result.innerHTML='<p class="small">Druckbahnen werden berechnet und geprüft …</p>'
+   result.innerHTML=('<p class="small">'+lx('Druckbahnen werden berechnet und geprüft …')+'</p>')
    const {stats,warnings}=await api.estimate({...draft,tools:draft.tools.map(({color,material,overrides})=>({color,material,overrides})),models:[cube.model]})
    if(serial!==key)return
    const v=checkCube(area,cube,stats)
-   result.innerHTML='<div class="line"><b class="good">'+ic('circle-check',15)+' Digital geprüft</b><small>'+v.layers+' Schichten</small></div><p class="small">'+
-    [time(v.seconds),grams(v.grams),fmt(v.maxSpeed,2)+' mm/s'].join(' · ')+'</p><p class="small">Versatz der Würfelmitte '+fmt(v.error,3)+' mm</p>'+
-    '<small>Prüft die berechneten Wände. Vor dem Drucken Hardware und Startbefehle abgleichen.</small>'+
-    (warnings?.length?'<details><summary>Hinweise</summary>'+warnings.map(x=>'<p class="small">'+h(x)+'</p>').join('')+'</details>':'')
+   result.innerHTML='<div class="line"><b class="good">'+ic('circle-check',15)+(' '+lx('Digital geprüft')+'</b><small>')+v.layers+(' '+lx('Schichten')+'</small></div><p class="small">')+
+    [time(v.seconds),grams(v.grams),fmt(v.maxSpeed,2)+' mm/s'].join(' · ')+('</p><p class="small">'+lx('Versatz der Würfelmitte')+' ')+fmt(v.error,3)+' mm</p>'+
+    ('<small>'+lx('Prüft die berechneten Wände. Vor dem Drucken Hardware und Startbefehle abgleichen.')+'</small>')+
+    (warnings?.length?('<details><summary>'+lx('Hinweise')+'</summary>')+warnings.map(x=>'<p class="small">'+h(x)+'</p>').join('')+'</details>':'')
   }catch(error){if(serial===key)result.innerHTML=hint(err(error),'triangle-alert','warn')}
   finally{if(serial===key)lock(false)}
  }
@@ -261,7 +262,7 @@ export async function machineDialog({base,fresh=false,input,parent,choose}={}){
    const draft=valid()
    if(!draft)return
    const card=machineCard(e,name,draft)
-   if(await api.saveFile({name:name+'-Drucker',format:'json',data:JSON.stringify(card,null,2)}))toast('Druckerprofil exportiert.')
+   if(await api.saveFile({name:name+lx('-Drucker'),format:'json',data:JSON.stringify(card,null,2)}))toast(lx('Druckerprofil exportiert.'))
   }catch(error){toast(err(error),'error')}
  }
  render()
@@ -271,12 +272,12 @@ export async function loadMachine({parent,choose}={}){
  const files=await api.chooseFiles('backup')
  if(!files?.files?.length)return
  const {data}=files.files[0]
- if(!data?.byteLength||data.byteLength>1024*1024)throw Error('Profil ist leer oder größer als 1 MB.')
+ if(!data?.byteLength||data.byteLength>1024*1024)throw Error(lx('Profil ist leer oder größer als 1 MB.'))
  let raw
  try{
   raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data).replace(/^\uFEFF/,''),(k,v)=>['prototype','constructor','__proto__'].includes(k)?undefined:v)
- }catch{throw Error('Ein Druckerprofil im JSON-Format wählen.')}
- if(raw?.format!=='Slicer machine'||!S.boot.catalog.some(e=>e.id===raw.setup?.id&&!e.personal&&!e.block))throw Error('Druckerprofil oder Vorlage ist nicht verfügbar.')
+ }catch{throw Error(lx('Ein Druckerprofil im JSON-Format wählen.'))}
+ if(raw?.format!=='Slicer machine'||!S.boot.catalog.some(e=>e.id===raw.setup?.id&&!e.personal&&!e.block))throw Error(lx('Druckerprofil oder Vorlage ist nicht verfügbar.'))
  const e=await meta(raw.setup.id),input=importCard(e,raw)
  return machineDialog({fresh:true,input,parent,choose})
 }

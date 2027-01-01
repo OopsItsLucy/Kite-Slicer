@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import * as T from 'three'
 import {S,$,clamp,color,fmt} from './base.mjs'
 import {bounds,makeMatrix,world} from './document.mjs'
@@ -22,10 +23,10 @@ export function markColor(kind,n,base=1){
  return n===1?'#38d7a4':n===2?'#fc4958':'#8ba3b9'
 }
 export function markLabel(kind,n){
- if(n===0)return kind==='color'?'Grundfarbe':'Löschen'
- if(n===KEEP)return 'Unverändert'
- if(kind==='color')return 'Platz '+n
- return n===1?kind==='support'?'Erzwingen':'Bevorzugen':'Sperren'
+ if(n===0)return kind==='color'?lx('Grundfarbe'):lx('Löschen')
+ if(n===KEEP)return lx('Unverändert')
+ if(kind==='color')return (lx('Platz')+' ')+n
+ return n===1?kind==='support'?lx('Erzwingen'):lx('Bevorzugen'):lx('Sperren')
 }
 export function pickValue(hit){
  const {m,faceIndex:i}=hit,k=S.brush.type
@@ -43,7 +44,7 @@ function surface(hit,c){
   if(c.facet?.face!==i)c.facet={face:i,indices:[i],area:0}
   return c.facet
  }
- if(c.p.length>600000*9)throw Error('Für Füllungen das Netz auf höchstens 600.000 Dreiecke vereinfachen.')
+ if(c.p.length>600000*9)throw Error(lx('Für Füllungen das Netz auf höchstens 600.000 Dreiecke vereinfachen.'))
  c.faces??=facets(c.p);c.mesh??=topology(c.p,true)
  if(b.mode==='island'||b.same){
   const angle=b.mode==='island'?null:b.angle
@@ -225,7 +226,7 @@ export function previewPaint(hit,stage,stroke,deferred=false){
  }
  const flood=b.mode==='fill'||b.mode==='island'
  if(flood&&!deferred&&!c.mesh&&c.p.length>80000*9){
-  showHint('Auswahl wird ermittelt …')
+  showHint(lx('Auswahl wird ermittelt …'))
   delay=setTimeout(()=>{if(S.tool==='paint'&&S.view==='prepare')previewPaint(hit,stage,null,true)},95)
   return false
  }
@@ -245,7 +246,7 @@ export function previewPaint(hit,stage,stroke,deferred=false){
    u.count.value=b.precision?all.length:0;u.front.value=b.front;u.radius.value=b.radius
    all.forEach(({end,normal},i)=>{u.centers.value[i].fromArray(end);u.directions.value[i].fromArray(normal)})
    showHint(name+' · Ø '+fmt(b.radius*2,2)+' mm'+(all.length>1?' · '+all.length+'-fach':''))
-  }else if(b.mode==='facet')showHint('Dreieck '+fmt(hit.faceIndex+1,0)+' · '+name)
+  }else if(b.mode==='facet')showHint((lx('Dreieck')+' ')+fmt(hit.faceIndex+1,0)+' · '+name)
   else showHint((area.g?markLabel(b.type,area.g.values[area.id])+' → '+name:name)+' · '+fmt(area.area,2)+' mm²')
   stage.request()
   return b.mode!=='brush'

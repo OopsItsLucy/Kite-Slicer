@@ -3,6 +3,7 @@ import {select,activeProcess,process,edit,canUndo,canRedo} from './document.mjs'
 import {navigate,modeLabels} from './shell.mjs'
 import {displayPrinter} from './sidebar.mjs'
 import {groups,options,localName} from '../core/options.mjs'
+import {lx,isEnglish} from './language.mjs'
 import {commandText} from '../core/command-english.mjs'
 import {trials} from '../core/calibration.mjs'
 const mac=/Mac/.test(navigator.platform)
@@ -25,7 +26,7 @@ const shortcuts=[
  ]]
 ]
 const labels={Ctrl:mod,Shift:mac?'⇧':'Umschalt',Alt:mac?'⌥':'Alt',Space:'Leertaste',Delete:'Entf',Escape:'Esc',Home:'Pos1',End:'Ende',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PageUp:'Bild ↑',PageDown:'Bild ↓'}
-const binding=(key,split=false)=>key.split('+').map(k=>split?'<kbd>'+h(labels[k]||k)+'</kbd>':labels[k]||k).join(split||mac?'':'+')
+const binding=(key,split=false)=>key.split('+').map(k=>split?'<kbd>'+h(lx(labels[k]||k))+'</kbd>':lx(labels[k]||k)).join(split||mac?'':'+')
 const records=shortcuts.flatMap(([section,items])=>items.map(([key,id,title,icon,value])=>({section,key,id,title,icon,value})))
 const any=new Set(['Projekt','Seiten','Allgemein'])
 const selected=new Set(['copy','duplicate','group','ungroup','delete','renameModel','ground','pattern','inspectMesh','objectSettings','boolean','toCenter','movePlate','orient','fit','joints','precision'])
@@ -87,6 +88,11 @@ const extra=[
  newCommand('ears','Haftohren testen','box','Vorbereiten','sample','Haftung erste Schicht Mausohr Rand Lasche Probe'),
  newCommand('braces','Abreißstützen setzen','git-fork','Vorbereiten',undefined,'Überhang Stützpunkt Brücke Steg manuell'),
  newCommand('braces','Abreißstützen testen','box','Vorbereiten','sample','Brücken Überhänge Probe Stütze'),
+ newCommand('bridges','Brücken optimieren','move-diagonal-2','Vorbereiten',undefined,'Richtung Winkel Brückenwinkel Brückenrichtung Stützen Spannweite Fäden Auflage'),
+ newCommand('bridges','Brücken testen','move-diagonal-2','Vorbereiten','corner','L-Kanal Winkelkanal Kreuzkanal Drei Fenster Probe ohne Stützen'),
+ newCommand('bridges','Brücken je Bauteil','layers','Vorbereiten','parts','Unabhängig eigene Winkel Brückenwinkel getrennt mehrere Teile parallel Kanäle'),
+ newCommand('bridgeSample','Brückenprobe','ruler','Allgemein',undefined,'Fünf Spannweiten drucken messen Werkstatt Durchhang Messbuch Winkel kalibrieren'),
+ newCommand('bridges','Zwei Winkelkanäle testen','layers','Vorbereiten','pair','Brücken je Bauteil Probe Winkel gedreht'),
  newCommand('ledges','Selbsttragende Schrägen','triangle-right','Vorbereiten',undefined,'Überhang ohne Stützen Stützmaterial Rippen Fase Ausleger Flansch'),
  newCommand('ledges','Schrägen testen','triangle-right','Vorbereiten','shelf','Probe Ausleger Überhänge supportfrei Halter'),
  newCommand('ledges','Flansch testen','circle-dot','Vorbereiten','flange','Schräge runde Kante Probe Überhang ohne Stützen'),
@@ -167,8 +173,8 @@ function search(type=''){
   item.text=norm(item.title)
   item.match=norm(item.section+' '+(item.key||call('toolKeyText',item)||'')+' '+(item.keywords||''))
  }
- let english=S.config.commandEnglish===true
- const dialog=modal({title:type==='settings'?'Einstellung finden':'Suche',icon:'search',width:702,cls:'palette',body:'<div class="palette-find">'+ic('search',21)+'<input autofocus type="search" aria-label="Suche" autocomplete="off" spellcheck="false"><div class="command-lang" role="group" aria-label="Sprache der Suche · Search language"><button type="button" data-search-lang="de" title="Befehle auf Deutsch">DE</button><button type="button" data-search-lang="en" title="English search with German menu labels">EN</button></div>'+ib('dismiss','x','Schließen')+'</div><div class="palette-list" role="listbox" aria-label="Ergebnisse"></div><div class="palette-guide"><kbd>↑</kbd><kbd>↓</kbd><span data-search-select></span><kbd>↵</kbd><span data-search-open></span><span class="grow"></span><small></small></div>'})
+ let english=S.config.commandEnglish??S.config.language==='en'
+ const dialog=modal({title:type==='settings'?(english?'Search settings':'Einstellung finden'):(english?'Search':'Suche'),icon:'search',width:702,cls:'palette',body:'<div class="palette-find">'+ic('search',21)+'<input autofocus type="search" aria-label="Suche" autocomplete="off" spellcheck="false"><div class="command-lang" role="group" aria-label="Sprache der Suche · Search language"><button type="button" data-search-lang="de" title="Befehle auf Deutsch">DE</button><button type="button" data-search-lang="en" title="Search in English">EN</button></div>'+ib('dismiss','x',lx('Schließen'))+'</div><div class="palette-list" role="listbox" aria-label="Ergebnisse"></div><div class="palette-guide"><kbd>↑</kbd><kbd>↓</kbd><span data-search-select></span><kbd>↵</kbd><span data-search-open></span><span class="grow"></span><small></small></div>'})
  const input=$('.palette-find input',dialog),list=$('.palette-list',dialog)
  let result=[],index=0
  const describe=r=>{
@@ -242,8 +248,8 @@ function search(type=''){
  update()
 }
 function keyHelp(){
- const cards=(call('toolKeys')||'')+shortcuts.map(([title,items])=>'<section><h3>'+title+'</h3>'+items.map(([key,_,label])=>'<div class="line"><span>'+label+'</span><span class="row gap4">'+binding(key,true)+'</span></div>').join('')+'</section>').join('')
- modal({title:'Tastenkürzel',icon:'keyboard',subtitle:'In Textfeldern gelten die gewohnten Eingabebefehle.',body:'<div class="key-guide">'+cards+'</div>',width:815,foot:btn('dismiss','Schließen','','primary')})
+ const cards=(call('toolKeys')||'')+shortcuts.map(([title,items])=>'<section><h3>'+lx(title)+'</h3>'+items.map(([key,id,label,icon,value])=>'<div class="line"><span>'+h(isEnglish()?commandText({id,value}).title||lx(label):label)+'</span><span class="row gap4">'+binding(key,true)+'</span></div>').join('')+'</section>').join('')
+ modal({title:lx('Tastenkürzel'),icon:'keyboard',subtitle:lx('In Textfeldern gelten die gewohnten Eingabebefehle.'),body:'<div class="key-guide">'+cards+'</div>',width:815,foot:btn('dismiss',lx('Schließen'),'','primary')})
 }
 function keydown(e){
  if(!S.meta||e.defaultPrevented||e.isComposing||$('dialog[open]')||$('.pop-menu'))return

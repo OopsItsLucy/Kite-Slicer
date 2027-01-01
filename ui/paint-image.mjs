@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,$,h,ic,fmt,chip,toast} from './base.mjs'
 import {button,selectField,picker,colorPickers} from './paint-form.mjs'
 import {pictureButton,connectPicture} from './image-source.mjs'
@@ -5,14 +6,14 @@ import {reduceImage,matchPalette} from '../core/image-palette.mjs'
 
 export function imageEditor(root,{kind,selected,change}){
  const count=kind==='color'?Math.min(8,Math.max(2,S.tools.length)):2
- root.innerHTML=pictureButton('Eigenes Bild oder Logo')+
+ root.innerHTML=pictureButton(lx('Eigenes Bild oder Logo'))+
  '<div class="paint-picture-data" hidden><div class="grid2">'+
- selectField('inkCount','Bildfarben',Array.from({length:8},(_,i)=>[i+1,i+1===1?'Einfarbig':'Bis zu '+(i+1)]),count)+
- selectField('pitch','Bildraster',[[.2,'0,20 mm'],[.3,'0,30 mm'],[.4,'0,40 mm'],[.6,'0,60 mm'],[.8,'0,80 mm'],[1.2,'1,20 mm']],.4)+'</div>'+
- '<div class="paint-map"></div><div class="line">'+button('automatic','wand-sparkles','Zuordnen','ghost small')+
- button('skip','eye-off','Rand auslassen','ghost small')+'</div>'+
- selectField('alpha','Minimale Deckkraft',[[1,'Jeder sichtbare Pixel'],[64,'25 %'],[128,'50 %'],[192,'75 %'],[250,'98 %']],128)+
- '<small>„Unverändert“ lässt die vorhandene Bemalung stehen. Transparente Bereiche bleiben immer frei.</small></div>'
+ selectField('inkCount',lx('Bildfarben'),Array.from({length:8},(_,i)=>[i+1,i+1===1?lx('Einfarbig'):(lx('Bis zu')+' ')+(i+1)]),count)+
+ selectField('pitch',lx('Bildraster'),[[.2,lx('0,20 mm')],[.3,lx('0,30 mm')],[.4,lx('0,40 mm')],[.6,lx('0,60 mm')],[.8,lx('0,80 mm')],[1.2,lx('1,20 mm')]],.4)+'</div>'+
+ '<div class="paint-map"></div><div class="line">'+button('automatic','wand-sparkles',lx('Zuordnen'),'ghost small')+
+ button('skip','eye-off',lx('Rand auslassen'),'ghost small')+'</div>'+
+ selectField('alpha',lx('Minimale Deckkraft'),[[1,lx('Jeder sichtbare Pixel')],[64,'25 %'],[128,'50 %'],[192,'75 %'],[250,'98 %']],128)+
+ ('<small>'+lx('„Unverändert“ lässt die vorhandene Bemalung stehen. Transparente Bereiche bleiben immer frei.')+'</small></div>')
  const by=name=>$('[name="'+name+'"]',root)
  const map=$('.paint-map',root),buttonEl=$('[data-picture]',root)
  let picture,indexed,error=''
@@ -39,7 +40,7 @@ export function imageEditor(root,{kind,selected,change}){
   picture=image
   $('.paint-picture-data',root).hidden=false
   $('b',buttonEl).textContent=image.name
-  $('small',buttonEl).textContent=image.sourceWidth+' × '+image.sourceHeight+' px · Bild wechseln'
+  $('small',buttonEl).textContent=image.sourceWidth+' × '+image.sourceHeight+(' '+lx('px · Bild wechseln'))
   reduce();change(true)
  }})
  root.addEventListener('click',e=>{
@@ -54,10 +55,10 @@ export function imageEditor(root,{kind,selected,change}){
   dispose,
   ratio:()=>picture?picture.width/picture.height:1,
   options(){
-   if(!indexed)throw Error(error||'Ein Bild öffnen oder auf die Bildauswahl ziehen.')
+   if(!indexed)throw Error(error||lx('Ein Bild öffnen oder auf die Bildauswahl ziehen.'))
    const {indices,width,height,palette}=indexed
    const mapping=palette.map((_,i)=>+by('ink'+i).value)
-   if(mapping.every(n=>n<0))throw Error('Mindestens eine Bildfarbe zuordnen.')
+   if(mapping.every(n=>n<0))throw Error(lx('Mindestens eine Bildfarbe zuordnen.'))
    return {indexed:{indices,width,height},mapping,pitch:+by('pitch').value}
   }
  }

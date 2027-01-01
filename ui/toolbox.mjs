@@ -1,3 +1,5 @@
+import {lx,isEnglish} from './language.mjs'
+import {commandText} from '../core/command-english.mjs'
 import {S,$,$$,use,run,call,on,ic,ib,btn,act,h,toast,modal,saveSoon,ask} from './base.mjs'
 import {plates,modeLabels} from './shell.mjs'
 import {displayPrinter} from './sidebar.mjs'
@@ -5,6 +7,7 @@ import {linkedDevice} from './document.mjs'
 import {toolKey,makeCatalog,normalizeTools,rememberTool,filterCatalog,moveTool,keyIssue,groups,recommendations,maxRecent,maxPins} from '../core/toolkit.mjs'
 const mac=/Mac/.test(navigator.platform)
 let catalog,directory,defaultKeys
+const toolTitle=entry=>isEnglish()?(entry.cmd.id==='trial'?lx(entry.title):commandText(entry.cmd).title||lx(entry.title)):entry.title
 function state(){
  return normalizeTools(S.config?.toolbox,directory.keys(),defaultKeys)
 }
@@ -23,32 +26,32 @@ function recentTool(cmd){
 function toolKeys(){
  const keys=Object.entries(state().bindings)
  if(!keys.length)return ''
- return '<section><h3>Eigene Kürzel</h3>'+keys.map(([id,key])=>'<div class="line"><span>'+h(directory.get(id).title)+'</span><span class="row gap4">'+call('bindingText',key,true)+'</span></div>').join('')+'</section>'
+ return ('<section><h3>'+lx('Eigene Kürzel')+'</h3>')+keys.map(([id,key])=>'<div class="line"><span>'+h(toolTitle(directory.get(id)))+'</span><span class="row gap4">'+call('bindingText',key,true)+'</span></div>').join('')+'</section>'
 }
 function reason(x){
  const r=x.cmd,devices=S.devices
- if(S.working)return 'Laufende Berechnung abschließen'
- if(r.section==='Vorschau'&&S.view!=='preview')return 'Zuerst die Vorschau öffnen'
- if(r.id==='layerActions'&&S.preview?.external)return 'Ein eigenes Modell slicen'
+ if(S.working)return lx('Laufende Berechnung abschließen')
+ if(r.section==='Vorschau'&&S.view!=='preview')return lx('Zuerst die Vorschau öffnen')
+ if(r.id==='layerActions'&&S.preview?.external)return lx('Ein eigenes Modell slicen')
  if(r.id==='syncColors'){
   const d=linkedDevice()
-  if(!d?.status?.online||!(d.status.cfs||d.status.canvas)||!d.status.slots?.some(t=>t.loaded))return 'Einen belegten CFS- oder CANVAS-Platz verbinden'
+  if(!d?.status?.online||!(d.status.cfs||d.status.canvas)||!d.status.slots?.some(t=>t.loaded))return lx('Einen belegten CFS- oder CANVAS-Platz verbinden')
  }
- if(['channels','flushDialog','towerDialog','reassign'].includes(r.id)&&S.meta.cap<2)return 'Ein Profil mit mehreren Plätzen wählen'
- if(['flushDialog','towerDialog','reassign'].includes(r.id)&&S.tools.length<2)return 'Zuerst ein zweites Filament anlegen'
- if(['addNetwork','addStation'].includes(r.id)&&devices.length>=24)return 'Alle 24 Verbindungen belegt'
- if(['openDesk','cameraPin','deviceShelf'].includes(r.id)&&!S.currentDevice)return 'Zuerst einen Drucker einrichten'
- if(r.id==='deviceShelf'&&['storage','elegoo'].includes(S.currentDevice?.type))return 'Anderen Drucker mit Dateiliste wählen'
- if(r.id==='cameraPin'&&!S.currentDevice?.cameraPath)return 'Zuerst eine Kamera einrichten'
- if(['storageRound','stocktake'].includes(r.id)&&!S.inventory?.spools?.some(x=>!x.archived))return 'Zuerst eine Spule erfassen'
- if(['braces','ears','lattice','bores','ledges'].includes(r.id)&&!r.value&&!S.models.length)return 'Ein Modell öffnen oder eine Probe wählen'
- if(['preflight','studyOverhang','optimizeMaterial'].includes(r.id)&&!S.models.length)return 'Zuerst ein Modell einfügen'
+ if(['channels','flushDialog','towerDialog','reassign'].includes(r.id)&&S.meta.cap<2)return lx('Ein Profil mit mehreren Plätzen wählen')
+ if(['flushDialog','towerDialog','reassign'].includes(r.id)&&S.tools.length<2)return lx('Zuerst ein zweites Filament anlegen')
+ if(['addNetwork','addStation'].includes(r.id)&&devices.length>=24)return lx('Alle 24 Verbindungen belegt')
+ if(['openDesk','cameraPin','deviceShelf'].includes(r.id)&&!S.currentDevice)return lx('Zuerst einen Drucker einrichten')
+ if(r.id==='deviceShelf'&&['storage','elegoo'].includes(S.currentDevice?.type))return lx('Anderen Drucker mit Dateiliste wählen')
+ if(r.id==='cameraPin'&&!S.currentDevice?.cameraPath)return lx('Zuerst eine Kamera einrichten')
+ if(['storageRound','stocktake'].includes(r.id)&&!S.inventory?.spools?.some(x=>!x.archived))return lx('Zuerst eine Spule erfassen')
+ if(['braces','ears','lattice','bores','ledges'].includes(r.id)&&!r.value&&!S.models.length)return lx('Ein Modell öffnen oder eine Probe wählen')
+ if(['preflight','studyOverhang','optimizeMaterial'].includes(r.id)&&!S.models.length)return lx('Zuerst ein Modell einfügen')
  if(call('canCommand',r))return ''
- if(['printMedia','export'].includes(r.id))return 'Zuerst eine Platte slicen'
- if(r.id==='boolean')return 'Mindestens zwei Modelle auswählen'
- if(['bores','lattice'].includes(r.id))return 'Genau ein Modell auswählen'
- if(['nest','export3MFOptions','librarySave'].includes(r.id)||!S.models.length)return 'Zuerst ein Modell einfügen'
- return 'Zuerst ein passendes Teil auswählen'
+ if(['printMedia','export'].includes(r.id))return lx('Zuerst eine Platte slicen')
+ if(r.id==='boolean')return lx('Mindestens zwei Modelle auswählen')
+ if(['bores','lattice'].includes(r.id))return lx('Genau ein Modell auswählen')
+ if(['nest','export3MFOptions','librarySave'].includes(r.id)||!S.models.length)return lx('Zuerst ein Modell einfügen')
+ return lx('Zuerst ein passendes Teil auswählen')
 }
 function fire(id,d){
  const entry=directory.get(id)
@@ -61,10 +64,10 @@ function fire(id,d){
 function quickTools(){
  const c=state()
  if(!c.show||!c.pins.length)return ''
- return '<div class="quick-tools" role="group" aria-label="Meine Werkzeuge">'+c.pins.slice(0,6).map(id=>{
+ return ('<div class="quick-tools" role="group" aria-label="'+lx('Meine Werkzeuge')+'">')+c.pins.slice(0,6).map(id=>{
   const x=directory.get(id),key=c.bindings[id]||x.cmd.key,why=reason(x)
-  return '<button type="button" class="ib'+(why?' waiting':'')+'"'+act('quickTool',id,x.title+(key?' · '+label(key):'')+(why?' · '+why:''))+'>'+ic(x.cmd.icon,17)+'</button>'
- }).join('')+ib('toolbox','ellipsis','Werkzeuge auswählen und sortieren','pins')+'</div>'
+  return '<button type="button" class="ib'+(why?' waiting':'')+'"'+act('quickTool',id,toolTitle(x)+(key?' · '+label(key):'')+(why?' · '+why:''))+'>'+ic(x.cmd.icon,17)+'</button>'
+ }).join('')+ib('toolbox','ellipsis',lx('Werkzeuge auswählen und sortieren'),'pins')+'</div>'
 }
 // Isometric illustrations for the three guided geometry samples.
 function sketch(id){
@@ -90,11 +93,11 @@ function localButton(action,id,icon,text,attr=''){
 function keyEditor(entry,refresh){
  const id=entry.id
  let current=state().bindings[id]||''
- const info=mac?'Drücke ⌘ mit einer Ziffer oder ⌘ und ⇧ mit einem Buchstaben.':'Drücke Strg mit einer Ziffer oder Strg und Umschalt mit einem Buchstaben.'
- const d=modal({title:'Tastenkürzel',subtitle:entry.title,icon:'keyboard',cls:'tk-keys',width:445,
+ const info=mac?lx('Drücke ⌘ mit einer Ziffer oder ⌘ und ⇧ mit einem Buchstaben.'):lx('Drücke Strg mit einer Ziffer oder Strg und Umschalt mit einem Buchstaben.')
+ const d=modal({title:lx('Tastenkürzel'),subtitle:toolTitle(entry),icon:'keyboard',cls:'tk-keys',width:445,
  body:'<p class="copy">'+info+'</p><button class="tk-capture" type="button" autofocus></button><div class="tk-key-hint" role="status"></div>'+
- (entry.cmd.key?'<div class="line"><small>Standard bleibt aktiv</small><kbd>'+h(label(entry.cmd.key))+'</kbd></div>':''),
- foot:'<button type="button" class="btn ghost" data-clear-key>Lösen</button><div class="grow"></div>'+btn('dismiss','Abbrechen','','ghost')+'<button type="submit" class="btn primary">Speichern</button>',
+ (entry.cmd.key?('<div class="line"><small>'+lx('Standard bleibt aktiv')+'</small><kbd>')+h(label(entry.cmd.key))+'</kbd></div>':''),
+ foot:('<button type="button" class="btn ghost" data-clear-key>'+lx('Lösen')+'</button><div class="grow"></div>')+btn('dismiss',lx('Abbrechen'),'','ghost')+('<button type="submit" class="btn primary">'+lx('Speichern')+'</button>'),
  submit:()=>{
   const next=state()
   if(current&&keyIssue(current,defaultKeys,next,id))return false
@@ -104,11 +107,11 @@ function keyEditor(entry,refresh){
  }})
  const message=$('.tk-key-hint',d)
  function draw(key,changed){
-  const c=state(),issue=key?keyIssue(key,defaultKeys,c,id):''
+  const c=state(),issue=key?lx(keyIssue(key,defaultKeys,c,id)):''
   current=key
-  $('.tk-capture',d).innerHTML=key&&key.length<26?call('bindingText',key,true):'Kombination drücken'
+  $('.tk-capture',d).innerHTML=key&&key.length<26?call('bindingText',key,true):lx('Kombination drücken')
   const other=key&&Object.entries(c.bindings).find(([who,k])=>who!==id&&k===key)
-  message.textContent=other?'Schon vergeben an „'+directory.get(other[0]).title+'“.':issue?(mac?issue.replaceAll('Strg','⌘').replaceAll('Umschalt','⇧'):issue):changed?(key?'Kombination verfügbar.':'Eigenes Kürzel wird entfernt.'):''
+  message.textContent=other?lx('Schon vergeben an „')+toolTitle(directory.get(other[0]))+'“.':issue?(mac?issue.replaceAll(/Strg|Ctrl/g,'⌘').replaceAll(/Umschalt|Shift/g,'⇧'):issue):changed?(key?lx('Kombination verfügbar.'):lx('Eigenes Kürzel wird entfernt.')):''
   message.classList.toggle('warn',!!issue)
   $('[data-clear-key]',d).disabled=!key
   $('[type=submit]',d).disabled=!!issue||!changed
@@ -127,14 +130,14 @@ function toolbox(initial='home'){
  if(S.working||$('dialog.tk-modal[open]'))return
  let category=['home','pins','all','recent','keys',...groups.map(g=>g.key)].includes(initial)?initial:'home'
  let readyOnly=false,dragging=null,first=''
- const tabs=[{key:'home',title:'Für dich',icon:'sparkles'},{key:'all',title:'Alle Werkzeuge',icon:'layout-grid'},{key:'pins',title:'Favoriten',icon:'star'},{key:'recent',title:'Zuletzt benutzt',icon:'history'},{key:'keys',title:'Eigene Kürzel',icon:'keyboard'},...groups]
+ const tabs=[{key:'home',title:lx('Für dich'),icon:'sparkles'},{key:'all',title:lx('Alle Werkzeuge'),icon:'layout-grid'},{key:'pins',title:lx('Favoriten'),icon:'star'},{key:'recent',title:lx('Zuletzt benutzt'),icon:'history'},{key:'keys',title:lx('Eigene Kürzel'),icon:'keyboard'},...groups.map(g=>({...g,title:lx(g.title)}))]
  const nav=t=>'<button type="button" data-tab="'+t.key+'">'+ic(t.icon,16)+'<span>'+t.title+'</span><small></small></button>'
- const body='<div class="tk-wrap"><aside aria-label="Kategorien">'+tabs.slice(0,5).map(nav).join('')+'<h4>Themen</h4>'+tabs.slice(5).map(nav).join('')+'</aside>'+
+ const body=('<div class="tk-wrap"><aside aria-label="'+lx('Kategorien')+'">')+tabs.slice(0,5).map(nav).join('')+('<h4>'+lx('Themen')+'</h4>')+tabs.slice(5).map(nav).join('')+'</aside>'+
  '<section class="tk-main"><div class="tk-list"></div></section></div>'
- const d=modal({title:'Werkzeugkasten',subtitle:displayPrinter()+' · '+modeLabels[S.mode],icon:'layout-grid',width:1160,cls:'tk-modal',body,
- foot:'<label class="tk-option"><input type="checkbox" name="toolBar">Favoriten an der Platte zeigen</label><div class="grow"></div><small role="status" class="tk-status"></small><button type="button" class="btn ghost small" data-open-workspace>'+ic('panels-top-left',16)+'Arbeitsplätze</button><button type="button" class="btn ghost small" data-all-keys>'+ic('keyboard',16)+'Tastenkürzel</button>'+btn('dismiss','Fertig','','primary')})
+ const d=modal({title:lx('Werkzeugkasten'),subtitle:displayPrinter()+' · '+modeLabels[S.mode],icon:'layout-grid',width:1160,cls:'tk-modal',body,
+ foot:('<label class="tk-option"><input type="checkbox" name="toolBar">'+lx('Favoriten an der Platte zeigen')+'</label><div class="grow"></div><small role="status" class="tk-status"></small><button type="button" class="btn ghost small" data-open-workspace>')+ic('panels-top-left',16)+(lx('Arbeitsplätze')+'</button><button type="button" class="btn ghost small" data-all-keys>')+ic('keyboard',16)+(lx('Tastenkürzel')+'</button>')+btn('dismiss',lx('Fertig'),'','primary')})
  $('.dialog-head .grow',d).insertAdjacentHTML('afterend',
-  '<label class="tk-search">'+ic('search',18)+'<input type="search" placeholder="Werkzeug oder Stichwort suchen" aria-label="Alle Werkzeuge durchsuchen" maxlength="120"><kbd>/</kbd></label><button type="button" class="tk-ready" aria-pressed="false" data-tip="Nur jetzt nutzbare Werkzeuge zeigen">'+ic('list-filter',16)+'Jetzt nutzbar</button>')
+  '<label class="tk-search">'+ic('search',18)+('<input type="search" placeholder="'+lx('Werkzeug oder Stichwort suchen')+'" aria-label="'+lx('Alle Werkzeuge durchsuchen')+'" maxlength="120"><kbd>/</kbd></label><button type="button" class="tk-ready" aria-pressed="false" data-tip="'+lx('Nur jetzt nutzbare Werkzeuge zeigen')+'">')+ic('list-filter',16)+(lx('Jetzt nutzbar')+'</button>'))
  const q=$('.tk-search input',d),list=$('.tk-list',d),area=$('.tk-main',d),note=$('.tk-status',d),show=$('[name=toolBar]',d)
  const can=()=>new Map(catalog.map(x=>[x.id,reason(x)]))
  function byIds(ids){return ids.map(id=>directory.get(id)).filter(Boolean)}
@@ -145,51 +148,51 @@ function toolbox(initial='home'){
  let config,reasons,seen
  function tilePin(x){
   const starred=config.pins.includes(x.id)
-  return localButton('pin',x.id,'star',starred?'Aus Favoriten lösen':'Als Favorit merken','class="tk-star" aria-pressed="'+starred+'"')
+  return localButton('pin',x.id,'star',starred?lx('Aus Favoriten lösen'):lx('Als Favorit merken'),'class="tk-star" aria-pressed="'+starred+'"')
  }
  function card(x,manage=false){
   const blocked=reasons.get(x.id),index=config.pins.indexOf(x.id),key=config.bindings[x.id]||x.cmd.key
-  const tip=(blocked?blocked+' · ':'')+x.title+(key?' · '+label(key):'')
+  const tip=(blocked?blocked+' · ':'')+toolTitle(x)+(key?' · '+label(key):'')
   const user=!!config.bindings[x.id]
   if(!first&&!blocked)first=x.id
   seen.add(x.id)
   const controls=manage?
-   '<div class="tk-reorder"><span>'+ic('grip-vertical',14)+(index+1)+'</span>'+localButton('prev',x.id,'arrow-left','Nach vorn',index===0?'disabled':'')+localButton('next',x.id,'arrow-right','Nach hinten',index===config.pins.length-1?'disabled':'')+'</div>':''
-  const desc=blocked&&!manage?'<small class="tk-why">'+ic('info',13)+h(blocked)+'</small>':'<small>'+h(x.detail)+'</small>'
+   '<div class="tk-reorder"><span>'+ic('grip-vertical',14)+(index+1)+'</span>'+localButton('prev',x.id,'arrow-left',lx('Nach vorn'),index===0?'disabled':'')+localButton('next',x.id,'arrow-right',lx('Nach hinten'),index===config.pins.length-1?'disabled':'')+'</div>':''
+  const desc=blocked&&!manage?'<small class="tk-why">'+ic('info',13)+h(blocked)+'</small>':'<small>'+h(lx(x.detail))+'</small>'
   return '<article class="tk-card tk-'+x.group.tone+(blocked?' blocked':'')+'"'+(manage?' draggable="true" data-order="'+h(x.id)+'"':'')+'>'+
-   '<button type="button" data-launch="'+h(x.id)+'" aria-label="'+h(tip)+'" aria-disabled="'+!!blocked+'"><span class="tk-ico">'+ic(x.cmd.icon,19)+'</span><b>'+h(x.title)+'</b>'+desc+'</button>'+
-   '<div class="tk-card-act">'+localButton('keys',x.id,'keyboard',user?'Kürzel ändern · '+label(key):'Kürzel zuweisen','class="tk-key '+(user?'has-key':'')+'"')+tilePin(x)+'</div>'+
+   '<button type="button" data-launch="'+h(x.id)+'" aria-label="'+h(tip)+'" aria-disabled="'+!!blocked+'"><span class="tk-ico">'+ic(x.cmd.icon,19)+'</span><b>'+h(toolTitle(x))+'</b>'+desc+'</button>'+
+   '<div class="tk-card-act">'+localButton('keys',x.id,'keyboard',user?(lx('Kürzel ändern ·')+' ')+label(key):lx('Kürzel zuweisen'),'class="tk-key '+(user?'has-key':'')+'"')+tilePin(x)+'</div>'+
    (key?'<kbd data-tip="'+h(label(key))+'">'+h(label(key).replace('Umschalt','⇧'))+'</kbd>':'')+controls+'</article>'
  }
  function intro(){
   const examples=byIds(recommendations.slice(0,3)).filter(x=>!readyOnly||!reasons.get(x.id))
   if(!examples.length)return ''
-  const titles=['Bohrung ohne Stützen','Ecken am Bett halten','Brücken abstützen']
-  return '<div class="tk-title"><h3>Mit einem Beispiel starten</h3><span>Eigene Modelle bleiben erhalten</span></div><div class="tk-examples">'+examples.map((x,i)=>{
+  const titles=[lx('Bohrung ohne Stützen'),lx('Ecken am Bett halten'),lx('Brücken abstützen')]
+  return ('<div class="tk-title"><h3>'+lx('Mit einem Beispiel starten')+'</h3><span>'+lx('Eigene Modelle bleiben erhalten')+'</span></div><div class="tk-examples">')+examples.map((x,i)=>{
    seen.add(x.id)
    if(!first&&!reasons.get(x.id))first=x.id
-   return '<div class="tk-sample tk-'+['accent','sky','warm'][i]+'"><button type="button" data-launch="'+x.id+'"><small>'+ic('box',13)+'Probe '+(i+1)+'</small><b>'+h(titles[i])+'</b><span>Ausprobieren '+ic('arrow-up-right',14)+'</span>'+sketch(x.id)+'</button>'+tilePin(x)+'</div>'
+   return '<div class="tk-sample tk-'+['accent','sky','warm'][i]+'"><button type="button" data-launch="'+x.id+'"><small>'+ic('box',13)+(lx('Probe')+' ')+(i+1)+'</small><b>'+h(titles[i])+('</b><span>'+lx('Ausprobieren')+' ')+ic('arrow-up-right',14)+'</span>'+sketch(x.id)+'</button>'+tilePin(x)+'</div>'
   }).join('')+'</div>'
  }
  function home(rows){
   const recent=byIds(config.recent).filter(x=>rows.includes(x)&&!config.pins.includes(x.id)&&!recommendations.slice(0,3).includes(x.id)).slice(0,3)
   const main=byIds(config.pins).filter(x=>rows.includes(x)).slice(0,6)
-  const favorites=(main.length?'<div class="tk-title"><h3>Deine Favoriten</h3><button type="button" data-tab="pins">Sortieren'+ic('arrow-right',14)+'</button></div>'+listArea(main):'')
+  const favorites=(main.length?('<div class="tk-title"><h3>'+lx('Deine Favoriten')+'</h3><button type="button" data-tab="pins">'+lx('Sortieren'))+ic('arrow-right',14)+'</button></div>'+listArea(main):'')
   const examples=intro()
-  const activity=listArea(recent,'Zuletzt benutzt')
+  const activity=listArea(recent,lx('Zuletzt benutzt'))
   const more=byIds(['shape/gear','plaque/qr','photoRelief','materialBook','lattice/sample','diagnosis','stockTab/supply','hardware','newMachine']).filter(x=>!seen.has(x.id)&&rows.includes(x))
-  return examples+favorites+activity+listArea(more.slice(0,6),'Mehr entdecken')
+  return examples+favorites+activity+listArea(more.slice(0,6),lx('Mehr entdecken'))
  }
  function content(title,rows,manage){
-  const headline='<div class="tk-title"><h3>'+h(title)+'</h3><span>'+rows.length+(rows.length===1?' Werkzeug':' Werkzeuge')+'</span>'+
-   (category==='recent'&&!q.value&&rows.length?'<button type="button" data-clear-recent>Verlauf leeren</button>':'')+'</div>'
+  const headline='<div class="tk-title"><h3>'+h(title)+'</h3><span>'+rows.length+(rows.length===1?(' '+lx('Werkzeug')):(' '+lx('Werkzeuge')))+'</span>'+
+   (category==='recent'&&!q.value&&rows.length?('<button type="button" data-clear-recent>'+lx('Verlauf leeren')+'</button>'):'')+'</div>'
   if(!rows.length){
    const search=q.value.trim()
-   const [heading,text]=search?['Kein Treffer','Versuche „Überhang“, „Farbe“ oder „Material“.']:readyOnly?['Hier ist gerade kein Werkzeug verfügbar.','Zeige alle Einträge, um die Voraussetzungen zu sehen.']:category==='keys'?['Kürzel selbst festlegen','Klicke auf die kleine Tastatur am Werkzeug. Vergebene Kombinationen erscheinen hier.']:category==='pins'?['Dein erster Favorit','Markiere Werkzeuge mit dem Stern. Die ersten sechs stehen direkt an der Platte zur Verfügung.']:['Noch keine Einträge','Hier erscheinen die letzten '+maxRecent+' über den Werkzeugkasten oder die Befehlssuche verwendeten Werkzeuge.']
-   return '<div class="tk-empty">'+ic(search?'search':'layout-grid',36)+'<h3>'+heading+'</h3><p>'+text+'</p><button type="button" data-tab="all" class="btn">Alle Werkzeuge zeigen</button></div>'
+   const [heading,text]=search?[lx('Kein Treffer'),lx('Versuche „Überhang“, „Farbe“ oder „Material“.')]:readyOnly?[lx('Hier ist gerade kein Werkzeug verfügbar.'),lx('Zeige alle Einträge, um die Voraussetzungen zu sehen.')]:category==='keys'?[lx('Kürzel selbst festlegen'),lx('Klicke auf die kleine Tastatur am Werkzeug. Vergebene Kombinationen erscheinen hier.')]:category==='pins'?[lx('Dein erster Favorit'),lx('Markiere Werkzeuge mit dem Stern. Die ersten sechs stehen direkt an der Platte zur Verfügung.')]:[lx('Noch keine Einträge'),(lx('Hier erscheinen die letzten')+' ')+maxRecent+(' '+lx('über den Werkzeugkasten oder die Befehlssuche verwendeten Werkzeuge.'))]
+   return '<div class="tk-empty">'+ic(search?'search':'layout-grid',36)+'<h3>'+heading+'</h3><p>'+text+('</p><button type="button" data-tab="all" class="btn">'+lx('Alle Werkzeuge zeigen')+'</button></div>')
   }
-  if(category==='all'&&!q.value.trim())return groups.map(g=>listArea(rows.filter(x=>x.group.key===g.key),g.title)).join('')
-  return headline+(manage?'<p class="tk-tip">Mit der Maus ziehen oder die Pfeile nutzen. Je nach Fensterbreite siehst du bis zu sechs Favoriten neben „Platte slicen“.</p>':'')+listArea(rows,'',manage)
+  if(category==='all'&&!q.value.trim())return groups.map(g=>listArea(rows.filter(x=>x.group.key===g.key),lx(g.title))).join('')
+  return headline+(manage?('<p class="tk-tip">'+lx('Mit der Maus ziehen oder die Pfeile nutzen. Je nach Fensterbreite siehst du bis zu sechs Favoriten neben „Platte slicen“.')+'</p>'):'')+listArea(rows,'',manage)
  }
  function render(reset=false){
   config=state();seen=new Set();first='';reasons=can()
@@ -203,9 +206,9 @@ function toolbox(initial='home'){
   $('button.tk-ready',d).setAttribute('aria-pressed',String(readyOnly))
   show.checked=config.show
   const filtered=search?filterCatalog(rows,search,'',config.pins):pop(category).filter(x=>rows.includes(x))
-  const title=search?'Suchergebnisse':tabs.find(x=>x.key===category).title
+  const title=search?lx('Suchergebnisse'):tabs.find(x=>x.key===category).title
   list.innerHTML=category==='home'&&!search?home(rows):content(title,filtered,!search&&category==='pins')
-  note.textContent=search?filtered.length+' Treffer':config.pins.length+' von '+maxPins+' Favoriten'
+  note.textContent=search?filtered.length+(' '+lx('Treffer')):config.pins.length+' '+lx('von')+' '+maxPins+(' '+lx('Favoriten'))
   if(reset)area.scrollTop=0
  }
  function categoryTo(k){
@@ -231,7 +234,7 @@ function toolbox(initial='home'){
   if(b.hasAttribute('data-open-workspace')){d.close();run('workspaces');return}
   if(b.hasAttribute('data-all-keys')){run('keyHelp');return}
   if(b.hasAttribute('data-clear-recent')){
-   if(await ask('Verlauf leeren?','Die Liste der zuletzt verwendeten Werkzeuge wird geleert. Deine Druckhistorie bleibt erhalten.','Leeren')){
+   if(await ask(lx('Verlauf leeren?'),lx('Die Liste der zuletzt verwendeten Werkzeuge wird geleert. Deine Druckhistorie bleibt erhalten.'),lx('Leeren'))){
     update({...state(),recent:[]},false);render()
    }
    return
@@ -241,7 +244,7 @@ function toolbox(initial='home'){
   if(pin){
    const c=state()
    if(c.pins.includes(pin))c.pins=c.pins.filter(x=>x!==pin)
-   else if(c.pins.length>=maxPins){note.textContent='Zuerst einen der '+maxPins+' Favoriten lösen.';return}
+   else if(c.pins.length>=maxPins){note.textContent=(lx('Zuerst einen der')+' ')+maxPins+(' '+lx('Favoriten lösen.'));return}
    else c.pins.push(pin)
    update(c);refresh(pin,'pin')
   }else if(keys)keyEditor(directory.get(keys),()=>refresh(keys,'keys'))
@@ -314,7 +317,7 @@ export function registerToolbox(){
    const id=Object.entries(state().bindings).find(([,combo])=>combo===key)?.[0]
    if(!id)return
    const x=directory.get(id)
-   if(reason(x)){toast(reason(x),'info');return {id:'blockedTool',section:'Allgemein'}}
+   if(reason(x)){toast(reason(x),'info');return {id:'blockedTool',section:lx('Allgemein')}}
    return x.cmd
   },
   blockedTool:()=>{}

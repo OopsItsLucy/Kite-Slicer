@@ -1,3 +1,4 @@
+import {lx,isEnglish} from './language.mjs'
 import {S,$,$$,h,ic,opt,fmt,field,numberInput,toggle,clamp} from './base.mjs'
 import {markColor,markLabel} from './paint-brush.mjs'
 import {button,selectField,numeric,round,picker,colorPickers,resolutionChoice} from './paint-form.mjs'
@@ -9,16 +10,16 @@ export function bandEditor({fields,models,kind,queue}){
  const marks=kind==='color'?S.tools.slice(0,4).map((_,i)=>i+1):[1,2]
  if(marks.length===1)marks.push(0)
  const rows=marks.map(value=>({width:1,value}))
- fields.innerHTML='<div class="grid2">'+selectField('direction','Ausrichtung',directions,2)+numeric('repeat','Wiederholungen',2,1,128,'×',1)+'</div>'+
- '<div class="paint-slant" hidden>'+numeric('slant','Neigung',30,-89,89,'°')+'</div>'+
- '<div class="paint-bounds">'+numeric('lo','Von',0,-100000,100000)+numeric('hi','Bis',1,-100000,100000)+button('extent','expand','','outline','Gesamte Auswahl abdecken')+'</div>'+
+ fields.innerHTML='<div class="grid2">'+selectField('direction',lx('Ausrichtung'),directions,2)+numeric('repeat',lx('Wiederholungen'),2,1,128,'×',1)+'</div>'+
+ '<div class="paint-slant" hidden>'+numeric('slant',lx('Neigung'),30,-89,89,'°')+'</div>'+
+ '<div class="paint-bounds">'+numeric('lo',lx('Von'),0,-100000,100000)+numeric('hi',lx('Bis'),1,-100000,100000)+button('extent','expand','','outline',lx('Gesamte Auswahl abdecken'))+'</div>'+
  '<div class="paint-strip-box"><div class="paint-strip"></div><small class="paint-widths"></small></div>'+
- '<div class="line"><strong>Muster</strong><span class="grow"></span>'+button('equal','equal','Gleich breit','small ghost')+button('add','plus','Band','small outline')+'</div>'+
+ ('<div class="line"><strong>'+lx('Muster')+'</strong><span class="grow"></span>')+button('equal','equal',lx('Gleich breit'),'small ghost')+button('add','plus',lx('Band'),'small outline')+'</div>'+
  '<div class="paint-band-list"></div>'+
- '<div class="line">'+toggle('fit',true,'Einpassen','','Skaliert die Bandbreiten im gleichen Verhältnis auf den gewählten Bereich.')+
- toggle('reverse',false,'Umkehren','','Beginnt am oberen Ende des Bereichs.')+'</div>'+
+ '<div class="line">'+toggle('fit',true,isEnglish()?'Fit to range':'Einpassen','',lx('Skaliert die Bandbreiten im gleichen Verhältnis auf den gewählten Bereich.'))+
+ toggle('reverse',false,lx('Umkehren'),'',lx('Beginnt am oberen Ende des Bereichs.'))+'</div>'+
  '<p class="paint-explain"></p>'+resolutionChoice()+
- '<p class="paint-note">Die Bänder färben die Oberfläche. Für einen durchgehenden Filamentwechsel auf einer ganzen Schicht die Druckvorschau verwenden.</p>'
+ ('<p class="paint-note">'+lx('Die Bänder färben die Oberfläche. Für einen durchgehenden Filamentwechsel auf einer ganzen Schicht die Druckvorschau verwenden.')+'</p>')
  const by=name=>$('[name="'+name+'"]',fields)
  const strip=$('.paint-strip',fields),label=$('.paint-widths',fields)
  const list=$('.paint-band-list',fields)
@@ -56,14 +57,14 @@ export function bandEditor({fields,models,kind,queue}){
   list.innerHTML=rows.map(({value,width},i)=>
    '<div class="paint-band-row" data-pos="'+i+'">'+picker(kind,'mark'+i,value,{keep:true})+
    numberInput('width'+i,width,.001,100000,'any',fit?'×':'mm','required aria-label="Breite von Band '+(i+1)+'"')+
-   button('up','arrow-up','','tiny','Band nach oben verschieben')+
-   button('remove','x','','tiny','Band entfernen')+'</div>').join('')
+   button('up','arrow-up','','tiny',lx('Band nach oben verschieben'))+
+   button('remove','x','','tiny',lx('Band entfernen'))+'</div>').join('')
   $('[data-paint-cmd=up]',list).disabled=true
   $('[data-paint-cmd=add]',fields).disabled=rows.length>=32
   for(const b of $$('[data-paint-cmd=remove]',list))b.disabled=rows.length===1
   $('.paint-explain',fields).textContent=fit?
-   'Die Werte geben das Verhältnis der Breiten an. Ziehe die Trennlinien im Muster, um es anzupassen.':
-   'Feste Breiten in Millimetern. Das letzte Band endet spätestens an der Obergrenze. Freie Bereiche bleiben unverändert.'
+   lx('Die Werte geben das Verhältnis der Breiten an. Ziehe die Trennlinien im Muster, um es anzupassen.'):
+   lx('Feste Breiten in Millimetern. Das letzte Band endet spätestens an der Obergrenze. Freie Bereiche bleiben unverändert.')
   colorPickers(list,kind)
  }
  function showStrip(){
@@ -72,7 +73,7 @@ export function bandEditor({fields,models,kind,queue}){
    const schedule=bandLayout(settings),span=settings.hi-settings.lo
    const smallest=Math.min(...schedule.map(b=>b.hi-b.lo))
    const range=schedule.reduce((sum,b)=>sum+b.hi-b.lo,0)
-   label.textContent=schedule.length+' '+(schedule.length===1?'Band':'Bänder')+' · '+fmt(range,2)+' mm · min. '+fmt(smallest,3)+' mm'
+   label.textContent=schedule.length+' '+(schedule.length===1?lx('Band'):lx('Bänder'))+' · '+fmt(range,2)+' mm · min. '+fmt(smallest,3)+' mm'
    label.classList.toggle('paint-warning',smallest<settings.resolution*1.5)
    const scale=widths()
    strip.innerHTML=schedule.map(({lo,hi,value})=>{
@@ -88,7 +89,7 @@ export function bandEditor({fields,models,kind,queue}){
     const handle=document.createElement('i')
     handle.dataset.boundary=String(i)
     handle.style.left=(settings.reverse?1-part:part)*100+'%'
-    handle.title='Bandbreiten ziehen'
+    handle.title=lx('Bandbreiten ziehen')
     strip.append(handle)
    }
   }catch(error){strip.replaceChildren();label.textContent=error.message}

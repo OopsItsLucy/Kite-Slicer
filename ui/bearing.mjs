@@ -7,7 +7,7 @@ const measure=v=>v<1000?fmt(v,1)+' mm':fmt(v/1000,2)+' m'
 function userSpan(p){
  if(p.external||p.stats.used.length!==1)return 0
  const t=p.tools[p.stats.used[0]]
- const l=(S.profiles.measurements||[]).find(x=>x.printer===p.id&&x.test==='bridge'&&x.material===t?.material&&x.nozzle===S.meta.nozzle&&x.process===p.process)
+ const l=(S.profiles.measurements||[]).find(x=>!x.bridgeSample&&x.printer===p.id&&x.test==='bridge'&&x.material===t?.material&&x.nozzle===S.meta.nozzle&&x.process===p.process)
  return +l?.values?.best||0
 }
 export async function bearingData(p,settings={}){

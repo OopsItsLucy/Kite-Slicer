@@ -20,6 +20,14 @@ Mit **Strg+K → Drucker vergleichen** kannst du dasselbe Modell auf zwei bis vi
 - Auf 479 Serienprofilen mit 0,4-mm-Düse wurden außerdem ein T-Profil und ein Flansch mit und ohne [Schrägen](SCHRAEGEN.md) geprüft. Das Gewicht vergleicht automatische Stützen mit einer bleibenden Schräge. Die freie Bahn vergleicht das ungestützte Ausgangsteil mit der Schräge. Die lokale Messung bezieht sich auf die bearbeiteten Höhen. Die Gesamtmessung kann ein Problem an einer anderen Stelle zeigen.
 - Bei den [Restrollen](REICHWEITE.md) fand Kite für 406 dieser Profile an beiden Wechselstellen passende Pausenbefehle. Die übrigen 73 bieten hier nur die Planung. Ein Strich im Pausentest bedeutet, dass es für diese Düse keinen Datensatz gibt. Eine erfolgreiche Softwareprüfung belegt weder das Pausieren am Gerät noch den sicheren Wiederanlauf.
 
+Öffne ein 0,4-mm-Profil, um zusätzlich die **Brückenprobe** zu sehen. Für den Profilvergleich werden fünf Öffnungen von 14, 17, 20, 23 und 26 mm mit 46° berechnet. Die Zahlen zu den Bahnen stammen vom erzeugten Druckcode. Der Wert für 3MF ist die größte Änderung der freien Länge nach Speichern, Öffnen und erneutem Slicen. Wie stark ein Faden durchhängt, lässt sich an diesen Zahlen nicht ablesen.
+
+In der App speichert **Probe als 3MF speichern** die fünf Teile mit dem Serienprofil der gewählten Zeile. Die aktive Platte und ihre Filamente bleiben erhalten. Im eigenständigen Bericht kannst du alle Werte als CSV speichern. Für ein eigenes Filament und eine persönliche Messung öffne in Kite die **Brückenprobe** über Strg+K.
+
+Unter **Nachweis → Brückenwinkel** kannst du den [Winkelkanal](BRUECKEN.md) für alle 479 freigegebenen 0,4-mm-Profile einsehen. Die Version 0.22 berechnete dafür 5.143 Varianten einschließlich der Ausgangslagen. Die erste Suche verkürzte die längste Strecke bei 351 Profilen. Mit Feinsuche waren es 377. Für 102 Profile blieb die Automatik bestehen. Die Ergebnisse gelten für einen Winkelkanal mit den Standardeinstellungen der jeweiligen Druckervorlage.
+
+Öffne eine Zeile, um die längste freie Strecke und die unsicheren Enden getrennt zu vergleichen. Bei 462 Profilen erkannte das Raster mit der gewählten Einstellung für jede geprüfte freie Strecke der äußeren Brückenfüllung Auflage an beiden Enden. Andere Bahntypen können weiterhin frei liegen. Das Material kann auch zwischen zwei erkannten Auflagen durchhängen.
+
 ## Vier Profile in wenigen Minuten vergleichen
 
 Wähle **Kite-Anhänger**, **PLA**, **Standard je Profil** und **Nach Profil**. Mit **Vergleich starten** berechnet Kite eine eigene Druckdatei je Profil. Ein Fehler oder eine fehlende Materialvorlage bei einem Kandidaten stoppt die übrigen Berechnungen nicht.

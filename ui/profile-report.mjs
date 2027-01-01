@@ -1,7 +1,11 @@
 // Same offline renderer in the desktop app and in the self-contained public
 // test file. All dependencies enter via arguments. Only trusted messages and
 // escaped text go into the markup.
-export function mountTests(root, data, { csv, printerQuery, save, compare, query = '', language = 'de' }) {
+export function mountTests(
+  root,
+  data,
+  { csv, printerQuery, save, compare, probe, query = '', language = 'de' }
+) {
   const { rows } = data,
     $ = (s) => root.querySelector(s),
     $$ = (s) => [...root.querySelectorAll(s)]
@@ -73,6 +77,35 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
     brand(a.r.brand).localeCompare(brand(b.r.brand), 'en') ||
     a.r.model.localeCompare(b.r.model, 'en', { numeric: true }) ||
     a.r.nozzles[0] - b.r.nozzles[0]
+  const showingBridges = () =>
+    ['bridge', 'better', 'auto', 'anchored'].includes(mode) || ['span', 'shorter', 'missing'].includes(sort)
+  const angle = (v) => (v == null ? '–' : v ? f(v, 0) + '°' : t('Auto', 'Auto'))
+  function includesTest(r) {
+    switch (mode) {
+      case 'pass':
+        return !!r.badge
+      case 'blocked':
+        return !!r.reason
+      case 'colour':
+        return !!r.colour
+      case 'pause':
+        return !!r.pause && r.pause !== '-'
+      case 'plan':
+        return r.pause === '-'
+      case 'ramp':
+        return !!r.shelf
+      case 'bridge':
+        return !!r.bridge
+      case 'better':
+        return !!r.bridge && r.bridge.fine.peak < r.bridge.start.peak
+      case 'auto':
+        return r.bridge?.fine.angle === 0
+      case 'anchored':
+        return r.bridge?.fine.partial === 0
+      default:
+        return true
+    }
+  }
   function visible() {
     const q = printerQuery(query)
     const rows = index.filter(({ r, i, values }) =>
@@ -81,22 +114,18 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
         : (!brandFilter || r.brand === brandFilter) &&
           (!diameter || r.nozzles.includes(+diameter)) &&
           (q(values, r.system) || (r.pause && r.pause !== '-' && q([r.pause]))) &&
-          (!mode ||
-            (mode === 'pass'
-              ? r.badge
-              : mode === 'blocked'
-                ? r.reason
-                : mode === 'colour'
-                  ? r.colour
-                  : mode === 'pause'
-                    ? r.pause && r.pause !== '-'
-                    : mode === 'plan'
-                      ? r.pause === '-'
-                      : r.shelf))
+          includesTest(r)
     )
     const metric = (r) =>
-      ({ time: r.badge?.sec, grams: r.badge?.g, colour: r.colour?.g, changes: r.colour?.swap })[sort] ??
-      Infinity
+      ({
+        time: r.badge?.sec,
+        grams: r.badge?.g,
+        colour: r.colour?.g,
+        changes: r.colour?.swap,
+        span: r.bridge?.fine.peak,
+        shorter: r.bridge ? r.bridge.fine.peak - r.bridge.start.peak : undefined,
+        missing: r.bridge?.fine.partial,
+      })[sort] ?? Infinity
     return rows.sort((a, b) => metric(a.r) - metric(b.r) || sortName(a, b))
   }
   function draw() {
@@ -120,7 +149,7 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
       '<div class="vr-summary">' +
       stat(rows.filter((r) => r.badge).length, t('Drucker & Düse', 'Printer + nozzle pairs')) +
       stat(rows.filter((r) => r.colour).length, t('Vierfarbtests', 'Four-colour tests')) +
-      stat(rows.filter((r) => r.shelf).length, t('Schrägenvergleiche', 'Ramp comparisons')) +
+      stat(rows.filter((r) => r.shelf).length, t('Schrägen und Brücken', 'Ramps and bridges')) +
       stat(
         rows.filter((r) => r.pause && r.pause !== '-').length,
         t('Profile mit Pausenbeleg', 'Confirmed pause codes')
@@ -150,6 +179,10 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           ['', t('Alle Profile', 'All profiles')],
           ['pass', t('Einfarbig', 'Single colour')],
           ['colour', t('Vierfarbig', 'Four colours')],
+          ['bridge', t('Brückenwinkel', 'Bridge angles')],
+          ['better', t('Kürzere Brücke', 'Shorter bridge')],
+          ['anchored', t('Beidseitige Auflage', 'Both ends supported')],
+          ['auto', t('Automatik behalten', 'Automatic retained')],
           ['ramp', t('Schrägen', 'Ramps')],
           ['pause', t('Pause belegt', 'Pause confirmed')],
           ['plan', t('Nur Planung', 'Planning only')],
@@ -167,6 +200,9 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           ['grams', t('Gewicht · 1 Farbe', 'Mass · 1 colour')],
           ['colour', t('Gewicht · 4 Farben', 'Mass · 4 colours')],
           ['changes', t('Werkzeugwechsel', 'Tool changes')],
+          ['span', t('Kürzeste Brücke', 'Shortest bridge')],
+          ['shorter', t('Größte Verkürzung', 'Largest reduction')],
+          ['missing', t('Auflage unklar', 'Uncertain contact')],
         ]
           .map((v) => option(...v, sort))
           .join('')
@@ -189,6 +225,11 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
       t(
         'Vier Farben setzen die passende Zusatzausstattung oder vier Werkzeuge voraus. Die Profile sagen nichts darüber aus, welches Zubehör an deinem Drucker montiert ist. Ein Strich bedeutet, dass es für diese Kombination keine Messung gibt. Die Pausen- und Schrägenversuche umfassen die freigegebenen 0,4-mm-Profile. Der Pausenbeleg prüft Befehle vor zwei geplanten Spulenwechseln an einem anderen Modell. Die Reaktion des Druckers und das Wiederanfahren sind davon unabhängig.',
         'Four colours require the appropriate accessory or four tools. Profiles cannot tell you what accessories are installed on your printer. A dash means no measurement. The pause and overhang trials cover enabled 0.4 mm profiles. The pause check verifies the commands before two scheduled spool changes on a separate model. Actual pause and resume behaviour depends on the device.'
+      ) +
+      '</p><p>' +
+      t(
+        'Der Brückentest vergleicht dieselbe L-förmige Öffnung ohne zusätzliche Stützen. Die Automatik, vier erste Richtungen und die Feinsuche werden jeweils neu geslict. Öffne ein Profil, um die freien Strecken zu vergleichen. Auch bei erkannten Auflagen können Fäden durchhängen.',
+        'The bridge test compares the same L-shaped opening without added supports. Automatic mode, four initial angles and the fine search are sliced separately. Open a profile to inspect spans. Actual strands may sag even when contact was detected.'
       ) +
       '</p></details>'
     $(attr('lang')).onclick = () => {
@@ -254,6 +295,8 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           pair(t('Davon Spülturm, geschätzt', 'Includes tower, estimated'), grams(r.colour.tower))
         : '') +
       '</dl>' +
+      (r.bridge ? bridgeDetails(r.bridge) : '') +
+      (r.probe ? probeDetails(r.probe) : '') +
       (r.shelf
         ? '<h3>' +
           t('Überhänge im Vergleich', 'Overhang comparisons') +
@@ -267,6 +310,139 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           ) +
           '</p>'
         : '')
+    )
+  }
+  function probeDetails(m) {
+    const pieces = m.gaps
+      .map(({ span, peak, paths, z }, i) => {
+        const w = Math.min(100, (span / 26) * 94)
+        return (
+          '<div class="vr-beam"><div class="vr-shape" aria-hidden="true"><i style="width:' +
+          w +
+          '%"></i></div>' +
+          '<div><b>' +
+          (i + 1) +
+          '</b><strong>' +
+          mm(span) +
+          '</strong></div>' +
+          '<div><span>' +
+          t('Bahn', 'Path') +
+          '</span><b>' +
+          mm(peak) +
+          '</b></div>' +
+          '<div><span>' +
+          t('Linien', 'Lines') +
+          '</span>' +
+          paths +
+          '</div>' +
+          '<div><span>Z</span>' +
+          mm(z) +
+          '</div></div>'
+        )
+      })
+      .join('')
+    return (
+      '<section class="vr-probe"><h3>' +
+      t('Brückenprobe', 'Bridge test') +
+      ' · ' +
+      m.angle +
+      '°' +
+      '<span>' +
+      [grams(m.g), duration(m.sec), m.n + ' ' + t('Schichten', 'layers')].join(' · ') +
+      '</span></h3>' +
+      '<div class="vr-beams">' +
+      pieces +
+      '</div><p>' +
+      t(
+        'Die Zahlen 1 bis 5 entsprechen den Punkten auf den Teilen. Verglichen werden die Öffnung im Modell und die längste freie Bahn. Nach dem Öffnen und erneuten Slicen der 3MF-Datei änderte sich die freie Länge um höchstens ',
+        'Numbers 1 to 5 match the raised dots. Compare the model opening with the longest unsupported path. After reopening and slicing the 3MF file again, the maximum change in free span was '
+      ) +
+      mm(m.deviation) +
+      '. ' +
+      t(
+        'Durchhang lässt sich erst am gedruckten Teil prüfen.',
+        'Inspect the printed pieces to check for sag.'
+      ) +
+      '</p>' +
+      (probe ? button('probe', t('Probe als 3MF speichern', 'Save test as 3MF')) : '') +
+      '</section>'
+    )
+  }
+  function bridgeDetails(m) {
+    const shift = m.start.peak - m.fine.peak
+    const steps = [
+      [t('Automatik', 'Automatic'), m.start],
+      [t('Erste Suche', 'First pass'), m.fast],
+      [t('Feinsuche', 'Fine search'), m.fine],
+    ]
+    const step = ([title, p], i) => {
+      const width = Math.min(100, (p.peak / m.start.peak) * 100)
+      const bar =
+        '<div class="vr-track" aria-hidden="true"><i style="width:' + width.toFixed(2) + '%"></i></div>'
+      return (
+        '<section><div class="vr-state"><strong>' +
+        title +
+        '</strong><b>' +
+        angle(p.angle) +
+        '</b></div>' +
+        bar +
+        '<div><span>' +
+        t('Längste Strecke', 'Longest span') +
+        '</span><b>' +
+        mm(p.peak) +
+        '</b></div>' +
+        '<div><span>' +
+        t('Auflage unklar', 'Uncertain contact') +
+        '</span><b>' +
+        mm(p.partial) +
+        '</b></div>' +
+        '<div><span>' +
+        t('Summe unklar', 'Total uncertain') +
+        '</span><b>' +
+        mm(p.loss) +
+        '</b></div></section>'
+      )
+    }
+    const result =
+      m.fine.angle === 0
+        ? t('Automatik beibehalten', 'Automatic retained')
+        : shift > 0
+          ? mm(shift) + ' ' + t('kürzer', 'shorter')
+          : t('Bessere Auflage', 'Improved contact')
+    return (
+      '<div class="vr-bridges"><h3>' +
+      t('Brückentest · Winkelkanal', 'Bridge test · L-shaped channel') +
+      '<span>' +
+      result +
+      '</span></h3>' +
+      '<div class="vr-trio">' +
+      steps.map(step).join('') +
+      '</div><p>' +
+      f(m.tests, 0) +
+      ' ' +
+      t(
+        'Winkel und Automatik. Die Balken zeigen die längste freie Strecke der äußeren Brückenfüllung. „Auflage unklar“ misst die längste Bahn ohne erkannten Halt an beiden Enden. „Summe unklar“ addiert alle solchen Strecken. Dies gilt nur für diese Probe.',
+        'angles plus automatic. Bars show the longest free span in external bridge fill. Uncertain contact is the longest span without detected support at both ends. Total uncertain sums these spans. Results apply only to this sample.'
+      ) +
+      '</p></div>'
+    )
+  }
+  function bridgeMetrics(m, head) {
+    const value = (k, v, sub) =>
+      '<div class="vr-measure"><span>' +
+      head[k] +
+      '</span><b>' +
+      mm(v) +
+      '</b><small>' +
+      sub +
+      '</small></div>'
+    return (
+      value(1, m?.start.peak, t('Automatik', 'Automatic')) +
+      value(2, m?.fine.peak, t('Feinsuche', 'Fine search')) +
+      value(3, m?.fine.partial, t('Feinsuche', 'Fine search')) +
+      '<div class="vr-proof">' +
+      (m ? chip(angle(m.fine.angle), m.fine.angle ? 'vr-ok' : 'vr-amber') : '–') +
+      '</div>'
     )
   }
   function ledge(m, ring) {
@@ -311,13 +487,22 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
       ? t('Gemerkte Profile', 'Pinned profiles')
       : f(view.length, 0) + ' ' + t('von', 'of') + ' ' + f(rows.length, 0)
     $(attr('csv')).disabled = !view.length
-    const head = [
-      t('Drucker & Düse', 'Printer & nozzle'),
-      t('Schichthöhe', 'Layer height'),
-      t('Eine Farbe', 'One colour'),
-      t('Vier Farben', 'Four colours'),
-      t('Pausentest', 'Pause test'),
-    ]
+    const showBridges = showingBridges()
+    const head = showBridges
+      ? [
+          t('Drucker & Düse', 'Printer & nozzle'),
+          t('Ausgang', 'Initial span'),
+          t('Längste Strecke', 'Longest span'),
+          t('Auflage unklar', 'Uncertain contact'),
+          t('Winkel', 'Angle'),
+        ]
+      : [
+          t('Drucker & Düse', 'Printer & nozzle'),
+          t('Schichthöhe', 'Layer height'),
+          t('Eine Farbe', 'One colour'),
+          t('Vier Farben', 'Four colours'),
+          t('Pausentest', 'Pause test'),
+        ]
     const metric = (label, v) =>
       '<div class="vr-measure"><span>' +
       label +
@@ -349,22 +534,24 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
         '</small></span></button>' +
         (r.reason
           ? '<div class="vr-disabled">' + flag(r) + esc(why(r)) + '</div>'
-          : '<div class="vr-measure"><span>' +
-            head[1] +
-            '</span><b>' +
-            mm(r.layer) +
-            '</b><small>' +
-            r.badge.n +
-            ' ' +
-            t('Schichten', 'layers') +
-            '</small></div>' +
-            metric(head[2], r.badge) +
-            metric(head[3], r.colour) +
-            '<div class="vr-proof">' +
-            (r.pause
-              ? chip(pause(r), r.pause === '-' ? 'vr-amber' : 'vr-ok')
-              : '<span class="vr-dash">–</span>') +
-            '</div>' +
+          : (showBridges
+              ? bridgeMetrics(r.bridge, head)
+              : '<div class="vr-measure"><span>' +
+                head[1] +
+                '</span><b>' +
+                mm(r.layer) +
+                '</b><small>' +
+                r.badge.n +
+                ' ' +
+                t('Schichten', 'layers') +
+                '</small></div>' +
+                metric(head[2], r.badge) +
+                metric(head[3], r.colour) +
+                '<div class="vr-proof">' +
+                (r.pause
+                  ? chip(pause(r), r.pause === '-' ? 'vr-amber' : 'vr-ok')
+                  : '<span class="vr-dash">–</span>') +
+                '</div>') +
             '<button type="button" class="vr-mark" data-mark="' +
             i +
             '" aria-label="' +
@@ -456,6 +643,19 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           $('.vr-device')?.focus({ preventScroll: true })
         }
     }
+    const exportProbe = $(attr('probe'))
+    if (exportProbe && probe && focus != null) {
+      const record = rows[focus]
+      exportProbe.onclick = async () => {
+        if (exportProbe.disabled || !record.probe) return
+        exportProbe.disabled = true
+        try {
+          await probe(record, en())
+        } finally {
+          exportProbe.disabled = false
+        }
+      }
+    }
     const go = $(attr('compare'))
     if (go) go.onclick = () => compare([...selected].map((i) => rows[i].id))
   }
@@ -495,6 +695,36 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
         ].map((y) => x + '_' + y)
       )
     }
+    columns.push(t('Brücken_Testwinkel', 'Bridge_angles_tested'))
+    for (const trial of [
+      t('Automatik', 'Auto'),
+      t('Erste_Suche', 'First_pass'),
+      t('Feinsuche', 'Fine_search'),
+    ])
+      for (const field of [
+        t('Winkel_Grad', 'angle_deg'),
+        t('Spannweite_mm', 'span_mm'),
+        t('Auflage_unklar_mm', 'uncertain_mm'),
+        t('Summe_unklar_mm', 'total_uncertain_mm'),
+      ])
+        columns.push(t('Brücke', 'Bridge') + '_' + trial + '_' + field)
+    const key = t('Probe', 'Test')
+    columns.push(
+      key + '_g',
+      key + '_s',
+      key + t('_Schichten', '_layers'),
+      key + t('_Winkel_Grad', '_angle_deg'),
+      key + '_3MF_mm'
+    )
+    for (let i = 1; i <= 5; i++) {
+      const tag = key + '_' + i
+      columns.push(
+        tag + t('_Öffnung_mm', '_opening_mm'),
+        tag + t('_Bahn_mm', '_path_mm'),
+        tag + t('_Linien', '_lines'),
+        tag + '_Z_mm'
+      )
+    }
     const body = view.map(({ r }) => {
       const cells = [
         brand(r.brand),
@@ -528,6 +758,17 @@ export function mountTests(root, data, { csv, printerQuery, save, compare, query
           v?.base.local,
           v?.full.local
         )
+      cells.push(r.bridge?.tests)
+      for (const k of ['start', 'fast', 'fine']) {
+        const p = r.bridge?.[k]
+        cells.push(p?.angle, p?.peak, p?.partial, p?.loss)
+      }
+      const sample = r.probe
+      cells.push(sample?.g, sample?.sec, sample?.n, sample?.angle, sample?.deviation)
+      for (let i = 0; i < 5; i++) {
+        const reading = sample?.gaps[i]
+        cells.push(reading?.span, reading?.peak, reading?.paths, reading?.z)
+      }
       return cells
     })
     const file = csv([columns, ...body])

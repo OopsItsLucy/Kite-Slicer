@@ -2,6 +2,8 @@
 
 Die [Arbeitsplätze](ARBEITSPLAETZE.md) lassen sich speichern und teilen. Mit **Strg+J** gelangst du zu den Werkzeugen. Drei Beispiele zeigen direkt, wie sich Überhänge, Haftung und Brücken auswirken. Für eine eigene Spulensammlung öffne das [Materialbuch](MATERIALBUCH.md). Auf dem Mac verwende die Befehlstaste anstelle von Strg.
 
+Im Begrüßungsfenster kannst du oben rechts **English** oder **Deutsch** wählen. Später geht das unter **Einstellungen → Sprache**. Die Auswahl wechselt unter anderem die Arbeitsfläche, Druckerauswahl, Bedienung, Rundgänge und Schichtvorschau. Einzelne Werkzeuge, Gerätehinweise und die meisten Handbuchkapitel bleiben deutsch. Eigene Druckernamen, Dateiinhalte und Profilwerte bleiben erhalten.
+
 Mit **Strg+K** öffnest du die Befehlssuche. Wähle **EN** für englische Befehlsnamen neben den deutschen Bezeichnungen. Mit **DE** wechselst du zurück. Die Auswahl gilt für die Suche. Der [englische Einstieg](ENGLISH.md) erklärt die ersten Schritte auch direkt im Programm.
 
 ## Im Handbuch nachschlagen
@@ -66,6 +68,8 @@ Wähle die tatsächlich eingelegte Platte und ein zur Spule passendes Profil. Di
 Richte das Objekt zunächst auf einer tragfähigen Fläche aus. Die Analyse markiert kritische Neigungen. Über den Variantenvergleich kannst du eine feinere, lokal angepasste Schichthöhe ausprobieren. In der Vorschau zeigt **Auflage** die geschätzte Überdeckung mit früheren Bahnen. Wähle eine auffällige Stelle aus, um zur zugehörigen Schicht zu springen.
 
 Eine Brücke kann an beiden Enden verankert sein. Ein freies Ende braucht Halt auf einer vorherigen Schicht. Der Vergleich berücksichtigt die berechneten Bahnen. Abkühlung, Materialfeuchte, tatsächliche Haftung und Schwingungen lassen sich daraus nicht zuverlässig vorhersagen. Miss die erreichbaren Grenzen mit Winkel- und Brückenproben. Bei kritischen Stellen stehen auch Drehen, Teilen und gezielt gemalte Stützen zur Verfügung.
+
+Für eine Öffnung mit Auflage an zwei Seiten öffne **Strg+K → Brücken testen**. Vergleiche die freien Strecken und die orange markierten unsicheren Enden. Bei getrennten Teilen auf einer Platte kannst du auch [die Brückenrichtung für jedes Teil einzeln wählen](BRUECKEN.md).
 
 Für einen freien Rand an einer senkrechten Wand kannst du [Selbsttragende Schrägen](SCHRAEGEN.md) ausprobieren. Eine volle Schräge oder mehrere Rippen bleiben am Bauteil. Kontrolliere den Platz unter der Kante.
 

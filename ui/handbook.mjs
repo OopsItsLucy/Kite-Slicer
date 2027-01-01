@@ -1,3 +1,4 @@
+import {lx,isEnglish} from './language.mjs'
 import { S, $, $$, ic, btn, modal, call, run, saveSoon, toast, h } from './base.mjs'
 import { commandText } from '../core/command-english.mjs'
 import { chapters, makeBook, bookState, searchBook } from '../core/handbook.mjs'
@@ -8,7 +9,7 @@ async function loadBook() {
     cache = Promise.all(
       chapters.map(async (c) => {
         const page = await fetch('/docs/' + c.id + '.md')
-        if (!page.ok) throw Error('Handbuch unvollständig · ' + c.title)
+        if (!page.ok) throw Error((lx('Handbuch unvollständig ·')+' ') + c.title)
         return [c.id, await page.text()]
       })
     )
@@ -64,20 +65,20 @@ function bookShell() {
     '<div class="hb-wrap"><aside class="hb-side">' +
     '<label class="hb-find">' +
     ic('search', 16) +
-    '<input type="search" spellcheck="false" maxlength="130" autocomplete="off" placeholder="Im Handbuch suchen" aria-label="Im Handbuch suchen" autofocus></label>' +
-    '<div class="hb-tabs"><button type="button" data-hb="index">Inhalt</button><button type="button" data-hb="starred">' +
+    ('<input type="search" spellcheck="false" maxlength="130" autocomplete="off" placeholder="'+lx('Im Handbuch suchen')+'" aria-label="'+lx('Im Handbuch suchen')+'" autofocus></label>') +
+    ('<div class="hb-tabs"><button type="button" data-hb="index">'+lx('Inhalt')+'</button><button type="button" data-hb="starred">') +
     ic('bookmark', 14) +
-    'Lesezeichen</button></div>' +
+    (lx('Lesezeichen')+'</button></div>') +
     '<small class="hb-count" role="status"></small><nav class="hb-nav"></nav></aside>' +
     '<section class="hb-main"><div class="hb-toolbar">' +
-    tool('back', 'arrow-left', 'Zurück', true) +
-    tool('forth', 'arrow-right', 'Vorwärts', true) +
+    tool('back', 'arrow-left', lx('Zurück'), true) +
+    tool('forth', 'arrow-right', lx('Vorwärts'), true) +
     '<div class="hb-place"></div>' +
-    tool('shrink', 'minus', 'Kleinere Schrift') +
-    tool('grow', 'plus', 'Größere Schrift') +
-    tool('home', 'arrow-up', 'Zum Kapitelanfang') +
+    tool('shrink', 'minus', lx('Kleinere Schrift')) +
+    tool('grow', 'plus', lx('Größere Schrift')) +
+    tool('home', 'arrow-up', lx('Zum Kapitelanfang')) +
     '</div>' +
-    '<article class="hb-page" tabindex="0" aria-label="Anleitung"></article></section></div>'
+    ('<article class="hb-page" tabindex="0" aria-label="'+lx('Anleitung')+'"></article></section></div>')
   )
 }
 export async function handbook(start) {
@@ -94,10 +95,10 @@ export async function handbook(start) {
     index = -1
   const commands = new Map((call('toolCommands') || []).map((r) => [keyOf(r), r]))
   const d = modal({
-    title: welcome ? 'Kite Slicer · Handbook' : 'Handbuch',
+    title: welcome ? 'Kite Slicer · Handbook' : lx('Handbuch'),
     subtitle: welcome
       ? 'Close this guide to finish setup.'
-      : book.pages.length + ' Kapitel · auch ohne Internet verfügbar',
+      : book.pages.length + (' '+lx('Kapitel · auch ohne Internet verfügbar')),
     icon: 'book-open',
     width: 1120,
     cls: 'handbook',
@@ -106,9 +107,9 @@ export async function handbook(start) {
       '<span class="hb-location grow"></span>' +
       (welcome
         ? ''
-        : btn('guideJump', 'Rundgänge', 'compass', 'ghost', 'tours') +
-          btn('guideJump', 'Kurzanleitung', 'circle-help', 'ghost', 'help')) +
-      btn('dismiss', welcome ? 'Back to setup' : 'Fertig', '', 'primary'),
+        : btn('guideJump', lx('Rundgänge'), 'compass', 'ghost', 'tours') +
+          btn('guideJump', lx('Kurzanleitung'), 'circle-help', 'ghost', 'help')) +
+      btn('dismiss', welcome ? 'Back to setup' : lx('Fertig'), '', 'primary'),
     onClose: () => clearTimeout(nextTimer),
   })
   const el = (q) => $(q, d),
@@ -125,7 +126,7 @@ export async function handbook(start) {
     for (const b of $$('[data-star]', d)) {
       const active = state.marked.includes(b.dataset.star)
       b.setAttribute('aria-pressed', String(active))
-      const name = active ? 'Lesezeichen entfernen' : 'Lesezeichen setzen'
+      const name = active ? lx('Lesezeichen entfernen') : lx('Lesezeichen setzen')
       b.setAttribute('aria-label', name)
       b.dataset.tip = name
     }
@@ -148,27 +149,27 @@ export async function handbook(start) {
       const hits = searchBook(book, q)
       count.textContent = hits.length
         ? hits.length === 45
-          ? 'Erste 45 Treffer'
-          : hits.length + ' Treffer'
-        : 'Keine Treffer'
+          ? lx('Erste 45 Treffer')
+          : hits.length + (' '+lx('Treffer'))
+        : lx('Keine Treffer')
       nav.innerHTML =
         hits.map((r) => navEntry(r.key, r.title, r.snippet)).join('') ||
-        '<p class="hb-empty">Versuche ein einzelnes Wort wie „Spule“, „Kamera“ oder „Überhang“.</p>'
+        ('<p class="hb-empty">'+lx('Versuche ein einzelnes Wort wie „Spule“, „Kamera“ oder „Überhang“.')+'</p>')
     } else if (mode === 'starred') {
       const pins = state.marked.map((k) => book.entries.get(k))
       nav.innerHTML =
         pins.map((s) => navEntry(s.id, s.label, s.depth === 1 ? '' : s.parent)).join('') ||
-        '<p class="hb-empty">Setze neben einer Überschrift ein Lesezeichen. So findest du wichtige Schritte hier schnell wieder.</p>'
+        ('<p class="hb-empty">'+lx('Setze neben einer Überschrift ein Lesezeichen. So findest du wichtige Schritte hier schnell wieder.')+'</p>')
     } else {
       let last = '',
         menu = ''
       if (initial) {
         const sec = book.entries.get(initial)
-        menu = '<h3>Zuletzt gelesen</h3>' + navEntry(sec.id, sec.label)
+        menu = ('<h3>'+lx('Zuletzt gelesen')+'</h3>') + navEntry(sec.id, sec.label)
       }
       for (const p of book.pages) {
         if (p.group !== last) {
-          menu += '<h3>' + h(p.group) + '</h3>'
+          menu += '<h3>' + h(lx(p.group)) + '</h3>'
           last = p.group
         }
         menu += navEntry(p.id, p.title)
@@ -194,7 +195,7 @@ export async function handbook(start) {
         const cmd = commands.get(key)
         if (!cmd) return ''
         const ok = call('canCommand', cmd) !== false
-        const label = (section.doc === 'ENGLISH' && commandText(cmd).title) || launchNames[key] || cmd.title
+        const label = ((section.doc === 'ENGLISH'||isEnglish()) && commandText(cmd).title) || lx(launchNames[key]) || cmd.title
         return (
           '<button type="button" class="btn small" data-hb-tool="' +
           key +
@@ -266,7 +267,7 @@ export async function handbook(start) {
       '</div>'
     page.lang = doc.id === 'ENGLISH' ? 'en' : 'de'
     page.innerHTML = out
-    el('.hb-place').textContent = doc.group + '   /   ' + doc.title
+    el('.hb-place').textContent = lx(doc.group) + '   /   ' + doc.title
   }
   function scale() {
     page.dataset.size = String(state.size)
@@ -288,7 +289,7 @@ export async function handbook(start) {
     button('back').disabled = index <= 0
     button('forth').disabled = index >= history.length - 1
     el('.hb-location').textContent =
-      'Kapitel ' + (book.pages.indexOf(doc) + 1) + ' von ' + book.pages.length + ' · ' + doc.title
+      (lx('Kapitel')+' ') + (book.pages.indexOf(doc) + 1) + ' '+lx('von')+' ' + book.pages.length + ' · ' + doc.title
     for (const row of $$('[data-section]', d))
       row.classList.toggle('hb-focus', row.dataset.section === key && section.depth !== 1)
     mark()
@@ -322,7 +323,7 @@ export async function handbook(start) {
     if (!book.entries.has(id)) return
     const on = state.marked.includes(id)
     if (!on && state.marked.length >= 60) {
-      toast('Du kannst bis zu 60 Lesezeichen setzen.', 'info')
+      toast(lx('Du kannst bis zu 60 Lesezeichen setzen.'), 'info')
       return
     }
     state.marked = on ? state.marked.filter((k) => k !== id) : [id, ...state.marked]
@@ -400,7 +401,7 @@ export async function handbook(start) {
   })
   scale()
   renderIndex()
-  const initialDoc = book.entries.has(start) ? start : initial || 'EINSTIEG'
+  const initialDoc = book.entries.has(start) ? start : isEnglish()?'ENGLISH':initial||'EINSTIEG'
   navigate(initialDoc)
   return d
 }

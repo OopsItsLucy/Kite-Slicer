@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {exportPlates} from './plate-exchange.mjs'
 import {api,$,$$,S,use,h,fmt,uid,err,field,btn,ic,hint,ask,modal,toast,call,run,emit,on,saveSoon,clone,confirmFoot,opt} from './base.mjs'
 import {startDoc,changed,record,putSetup,defaultSetup,resetHistory,snapshot,activeProcess} from './document.mjs'
@@ -15,7 +16,7 @@ async function autoSave(){
  try{
   const bytes=await checkpointJob
   if(S.dirty&&S.serial===serial){await api.checkpoint(bytes);S.checkpointTime=Date.now()}
- }catch(e){toast('Automatische Sicherung fehlgeschlagen · '+err(e),'warn')}
+ }catch(e){toast((lx('Automatische Sicherung fehlgeschlagen ·')+' ')+err(e),'warn')}
  finally{checkpointJob=null}
 }
 function schedule(){
@@ -32,23 +33,23 @@ async function clearSave(){
 async function save(){
  if(S.working)return false
  const serial=S.serial
- const result=await working('Projekt packen',async check=>{
+ const result=await working(lx('Projekt packen'),async check=>{
   const data=await task('pack',{doc:projectData(),level:5})
-  check();progress('Projekt speichern')
+  check();progress(lx('Projekt speichern'))
   return api.saveFile({name:S.name,format:'slicer',data})
  })
  if(!result)return false
  S.boot.recent=result.recent
  if(S.serial===serial){await clearSave();header()}
- toast('Gespeichert · '+result.name)
+ toast((lx('Gespeichert ·')+' ')+result.name)
  return true
 }
 function confirmReplace(){
  if(!S.dirty)return Promise.resolve(true)
  return new Promise(resolve=>{
   let done=false
-  const d=modal({title:'Änderungen speichern?',icon:'save',body:'<p class="copy">„'+h(S.name)+'“ enthält ungespeicherte Änderungen. Möchtest du sie als bearbeitbares Projekt sichern?</p>',width:515,
-   foot:'<div class="grow"><button class="btn red ghost" type="button" id="discard">Verwerfen</button></div>'+confirmFoot('Speichern','save'),submit:async()=>{if(!await save())return false;done=true},onClose:()=>resolve(done)})
+  const d=modal({title:lx('Änderungen speichern?'),icon:'save',body:'<p class="copy">„'+h(S.name)+(lx('“ enthält ungespeicherte Änderungen. Möchtest du sie als bearbeitbares Projekt sichern?')+'</p>'),width:515,
+   foot:('<div class="grow"><button class="btn red ghost" type="button" id="discard">'+lx('Verwerfen')+'</button></div>')+confirmFoot(lx('Speichern'),'save'),submit:async()=>{if(!await save())return false;done=true},onClose:()=>resolve(done)})
   $('#discard',d).onclick=()=>{done=true;d.close()}
  })
 }
@@ -57,10 +58,10 @@ async function closeApp(){
  lockClose=true
  try{
   if(S.working){
-   if(!await ask('Berechnung beenden?','Die aktuelle Aufgabe wird abgebrochen.','Abbrechen und schließen'))return false
+   if(!await ask(lx('Berechnung beenden?'),lx('Die aktuelle Aufgabe wird abgebrochen.'),lx('Abbrechen und schließen')))return false
    await call('abortWork')
    for(let i=0;i<60&&S.working;i++)await new Promise(r=>setTimeout(r,80))
-   if(S.working){toast('Bitte warten, bis der Abbruch abgeschlossen ist.','warn');return false}
+   if(S.working){toast(lx('Bitte warten, bis der Abbruch abgeschlossen ist.'),'warn');return false}
   }
   if(!await confirmReplace())return false
   if(await call('beforeShutdown')===false)return false
@@ -73,7 +74,7 @@ async function closeApp(){
 async function recover(){
  if(!S.boot.recovery)return
  let action=await new Promise(resolve=>{
-  let d=modal({title:'Automatische Sicherung gefunden',subtitle:new Date(S.boot.recovery.when).toLocaleString('de-DE'),icon:'history',body:'<p>Beim letzten Beenden ist eine Arbeitskopie erhalten geblieben.</p>',foot:'<button type="button" class="btn ghost red" id="discard-old">Verwerfen</button><button type="button" class="btn" id="defer">Später</button><button class="btn primary" type="submit">Wiederherstellen</button>',onClose:ret=>resolve(ret)})
+  let d=modal({title:lx('Automatische Sicherung gefunden'),subtitle:new Date(S.boot.recovery.when).toLocaleString('de-DE'),icon:'history',body:('<p>'+lx('Beim letzten Beenden ist eine Arbeitskopie erhalten geblieben.')+'</p>'),foot:('<button type="button" class="btn ghost red" id="discard-old">'+lx('Verwerfen')+'</button><button type="button" class="btn" id="defer">'+lx('Später')+'</button><button class="btn primary" type="submit">'+lx('Wiederherstellen')+'</button>'),onClose:ret=>resolve(ret)})
   $('#discard-old',d).onclick=()=>d.close('discard')
   $('#defer',d).onclick=()=>d.close()
   $('form',d).onsubmit=e=>{e.preventDefault();d.close('yes')}
@@ -81,9 +82,9 @@ async function recover(){
  if(action==='yes'){
   const bytes=await api.recover()
   if(bytes){
-   const doc=await working('Sicherung lesen',()=>task('unpack',bytes))
+   const doc=await working(lx('Sicherung lesen'),()=>task('unpack',bytes))
    if(await restoreDoc(doc,{recovered:true})){
-    resetHistory();header();toast('Arbeitskopie wiederhergestellt.');S.deferredRecovery=false;schedule()
+    resetHistory();header();toast(lx('Arbeitskopie wiederhergestellt.'));S.deferredRecovery=false;schedule()
    }
   }
  }else if(action==='discard'){await clearSave();S.boot.recovery=null;S.deferredRecovery=false}
@@ -96,7 +97,7 @@ async function afterWelcome(tour=false){
 }
 function exportSettings(){
  const p={format:'Slicer preset',version:2,printer:S.meta.machine,id:S.meta.id,process:activeProcess().process,settings:activeProcess().settings}
- return api.saveFile({name:S.name+'-Profil',format:'json',data:JSON.stringify(p,null,2)}).then(r=>r&&toast('Profil gespeichert.'))
+ return api.saveFile({name:S.name+'-Profil',format:'json',data:JSON.stringify(p,null,2)}).then(r=>r&&toast(lx('Profil gespeichert.')))
 }
 export async function fileOf(kind='backup'){
  const r=await api.chooseFiles(kind)
@@ -114,7 +115,7 @@ async function backup(){
  delete workspace.config.device
  delete workspace.config.printerPictures
  const result=await api.saveFile({name:'Kite-Sicherung-'+new Date().toISOString().slice(0,10),format:'json',data:JSON.stringify({format:'Slicer backup',at:Date.now(),workspace},null,2)})
- if(result)toast('Sicherung gespeichert · '+result.name)
+ if(result)toast((lx('Sicherung gespeichert ·')+' ')+result.name)
 }
 function containsField(x){
  return x&&typeof x==='object'&&!Array.isArray(x)
@@ -123,15 +124,15 @@ async function restoreBackup(){
  const file=await fileOf()
  if(!file)return
  const raw=parseObject(file.text),ws=raw.workspace
- if(raw.format!=='Slicer backup'||ws?.version!==2||!['profiles','inventory','config'].every(k=>containsField(ws[k])))throw Error('Keine passende Sicherung für Kite Slicer.')
- for(let f of ['spools','jobs','entries','plans'])if(ws.inventory[f]!=null&&!Array.isArray(ws.inventory[f]))throw Error('Materialbestand hat ein ungültiges Format.')
+ if(raw.format!=='Slicer backup'||ws?.version!==2||!['profiles','inventory','config'].every(k=>containsField(ws[k])))throw Error(lx('Keine passende Sicherung für Kite Slicer.'))
+ for(let f of ['spools','jobs','entries','plans'])if(ws.inventory[f]!=null&&!Array.isArray(ws.inventory[f]))throw Error(lx('Materialbestand hat ein ungültiges Format.'))
  const {assertMaterialBook}=await import('../core/material-book.mjs')
  assertMaterialBook(ws.inventory)
  for(const p of ws.inventory.plans||[])p.auto=false
  if(ws.config.notices)ws.config.notices.desktop=false
  delete ws.config.cameraTurn
- for(let f of ['machines','materials','processes'])if(ws.profiles[f]!=null&&!Array.isArray(ws.profiles[f]))throw Error('Profilbibliothek hat ein ungültiges Format.')
- if(!await ask('Sicherung wiederherstellen?','Eigene Profile, Materialbestand und Verlauf werden ersetzt. Die Geräteverbindungen und die aktuelle Platte bleiben erhalten.','Wiederherstellen',true))return
+ for(let f of ['machines','materials','processes'])if(ws.profiles[f]!=null&&!Array.isArray(ws.profiles[f]))throw Error(lx('Profilbibliothek hat ein ungültiges Format.'))
+ if(!await ask(lx('Sicherung wiederherstellen?'),lx('Eigene Profile, Materialbestand und Verlauf werden ersetzt. Die Geräteverbindungen und die aktuelle Platte bleiben erhalten.'),lx('Wiederherstellen'),true))return
  ws.queue=S.queue
  ws.config.device=S.config.device
  ws.config.printerPictures=S.config.printerPictures
@@ -146,7 +147,7 @@ async function restoreBackup(){
  for(let d of $$('dialog[open]'))d.close()
  repaint('all')
  if(!['prepare','preview'].includes(S.view))call(S.view)
- toast('Sicherung wiederhergestellt.')
+ toast(lx('Sicherung wiederhergestellt.'))
 }
 export function registerIO(){
  use({fromFiles:incoming,confirmReplace,closeApp,save,exportSettings,importSettings,backup,restoreBackup,afterWelcome,recover,resetHistory,
@@ -162,10 +163,10 @@ export function registerIO(){
   export3MFOptions:()=>exportPlates(true),
   exportSTL:async()=>{
    const models=(S.chosen.length?S.chosen:S.models).filter(x=>x.role==='part'&&x.printable)
-   if(!models.length)throw Error('Mindestens ein druckbares Bauteil auswählen.')
-   if(S.models.some(x=>x.role==='negative')&&!await ask('STL ohne Modifikatoren','Die Datei enthält die Ausgangsnetze. Aussparungen erst über eine boolesche Differenz dauerhaft einarbeiten.','Ausgangsnetze speichern'))return
+   if(!models.length)throw Error(lx('Mindestens ein druckbares Bauteil auswählen.'))
+   if(S.models.some(x=>x.role==='negative')&&!await ask(lx('STL ohne Modifikatoren'),lx('Die Datei enthält die Ausgangsnetze. Aussparungen erst über eine boolesche Differenz dauerhaft einarbeiten.'),lx('Ausgangsnetze speichern')))return
    let result=await api.saveFile({name:models.length===1?models[0].name:S.name,format:'stl',data:stl(models)})
-   if(result)toast('STL gespeichert · '+result.name)
+   if(result)toast((lx('STL gespeichert ·')+' ')+result.name)
   }
  })
  let dragCounter=0
@@ -177,7 +178,7 @@ export function registerIO(){
  window.addEventListener('dragleave',()=>{if(--dragCounter<=0){dragCounter=0;$('#drop').hidden=true}})
  const read=async list=>{
   const files=Array.from(list)
-  if(files.reduce((n,f)=>n+f.size,0)>214*1024**2)throw Error('Dateien über 214 MB bitte aufteilen.')
+  if(files.reduce((n,f)=>n+f.size,0)>214*1024**2)throw Error(lx('Dateien über 214 MB bitte aufteilen.'))
   const input=[]
   for(let f of files)input.push({name:f.name,data:new Uint8Array(await f.arrayBuffer())})
   await incoming(input)

@@ -24,6 +24,8 @@ test('offline measurements have exactly one record for each shipped profile and 
     A.equal(!!r.shelf, !e.block && e.nozzle === 0.4)
     A.equal(!!r.flange, !!r.shelf)
     A.equal(!!r.pause, !!r.shelf)
+    A.equal(!!r.bridge, !!r.shelf)
+    A.equal(!!r.probe, !!r.shelf)
     if (e.block) continue
     const meta = stock.meta(e.id)
     A.equal(r.process, meta.proc)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lx} from './language.mjs'
 import {OrbitControls} from '../lib/OrbitControls.js'
 import {TransformControls} from '../lib/controls/TransformControls.js'
 import {MeshBVH,acceleratedRaycast} from '../lib/bvh.js'
@@ -153,7 +154,7 @@ export class Stage{
  }
  gadget(){
   this.cube=document.createElement('canvas');this.cube.id='view-cube';this.cube.width=216;this.cube.height=216
-  this.cube.dataset.tip='Seite für die Ansicht wählen. Doppelklick für die Gesamtansicht.'
+  this.cube.dataset.tip=lx('Seite für die Ansicht wählen. Doppelklick für die Gesamtansicht.')
   this.host.append(this.cube)
   this.cube.onpointerdown=e=>e.stopPropagation()
   this.cube.onclick=e=>{

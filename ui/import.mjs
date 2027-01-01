@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {materialAt} from '../core/variant.mjs'
 import {normalizePreset} from '../core/options.mjs'
 import {planPalette,applyTargets,translateCollection} from './palette.mjs'
@@ -24,15 +25,15 @@ import {bed,makeModel,newPlate,fit,ground,center,shift,combined,grouped,world,al
 const decode=bytes=>new TextDecoder().decode(bytes)
 const binary=b=>b.buffer.byteLength===b.byteLength?b.buffer:b.slice().buffer
 export function geometryPoints(g,matrix=null){
- if(!g?.attributes.position||g.attributes.position.count<3)throw Error('Das Objekt hat keine Dreiecke.')
+ if(!g?.attributes.position||g.attributes.position.count<3)throw Error(lx('Das Objekt hat keine Dreiecke.'))
  const p=g.index?g.toNonIndexed():g,attr=p.getAttribute('position')
- if(attr.count>6000000)throw Error('Höchstens zwei Millionen Dreiecke je Modell.')
+ if(attr.count>6000000)throw Error(lx('Höchstens zwei Millionen Dreiecke je Modell.'))
  let a=attr.array
  if(attr.isInterleavedBufferAttribute||attr.itemSize!==3){
   a=new Float32Array(attr.count*3)
   for(let i=0;i<attr.count;i++){a[i*3]=attr.getX(i);a[i*3+1]=attr.getY(i);a[i*3+2]=attr.getZ(i)}
  }
- if(a.length%9)throw Error('Diese Datei enthält keine Dreiecksflächen.')
+ if(a.length%9)throw Error(lx('Diese Datei enthält keine Dreiecksflächen.'))
  return matrix?transformed(a,matrix):new Float32Array(a)
 }
 function sceneParts(root,scale){
@@ -52,23 +53,23 @@ function sceneParts(root,scale){
 }
 function parseOFF(text){
  const lines=text.split(/\r?\n/).map(x=>x.replace(/#.*/,'').trim()).filter(Boolean)
- if(!/^OFF\b/.test(lines[0]))throw Error('Ungültiger OFF-Kopf.')
+ if(!/^OFF\b/.test(lines[0]))throw Error(lx('Ungültiger OFF-Kopf.'))
  const start=lines[0]==='OFF'?1:0
  const [nv,nf]=lines[start].replace(/^OFF\s*/,'').split(/\s+/).map(Number)
- if(!(nv>0&&nf>0&&nf<2000000&&nv<6000000))throw Error('OFF-Größe prüfen.')
+ if(!(nv>0&&nf>0&&nf<2000000&&nv<6000000))throw Error(lx('OFF-Größe prüfen.'))
  const v=lines.slice(start+1,start+1+nv).map(x=>x.split(/\s+/).slice(0,3).map(Number))
  const p=[]
  for(let line of lines.slice(start+1+nv,start+1+nv+nf)){
   let [n,a,...r]=line.split(/\s+/).map(Number)
   for(let j=0;j<n-2;j++){
-   if(!v[a]||!v[r[j]]||!v[r[j+1]]||p.length>=18000000)throw Error('Ungültige OFF-Fläche.')
+   if(!v[a]||!v[r[j]]||!v[r[j+1]]||p.length>=18000000)throw Error(lx('Ungültige OFF-Fläche.'))
    p.push(...v[a],...v[r[j]],...v[r[j+1]])
   }
  }
  return new Float32Array(p)
 }
 export function vectorModel(text,thickness=2){
- if(/<!DOCTYPE|<!ENTITY|<script|<foreignObject|<image|(?:xlink:)?href\s*=\s*['"](?!#)/i.test(text.replace(/<!DOCTYPE\s+svg\s+PUBLIC[^>]*>/i,'')))throw Error('Nur eigenständige SVG-Pfade ohne Einbettungen sind möglich.')
+ if(/<!DOCTYPE|<!ENTITY|<script|<foreignObject|<image|(?:xlink:)?href\s*=\s*['"](?!#)/i.test(text.replace(/<!DOCTYPE\s+svg\s+PUBLIC[^>]*>/i,'')))throw Error(lx('Nur eigenständige SVG-Pfade ohne Einbettungen sind möglich.'))
  const loader=new SVGLoader()
  loader.defaultDPI=96;loader.defaultUnit='px'
  const {paths,xml}=loader.parse(text)
@@ -110,14 +111,14 @@ async function relief(bytes){
  let bitmap=await createImageBitmap(new Blob([bytes]))
  const a=await new Promise(resolve=>{
   let values=null
-  modal({title:'Bild als Relief',subtitle:'Dunkle Bildbereiche werden dicker. Gut für eine hinterleuchtete Lithophanie.',icon:'image',width:490,body:
-   field('Breite',numberInput('width',100,5,500,'any','mm','required'))+'<div class="grid2 mt">'+field('Dünnste Stelle',numberInput('min',.8,.2,20,.05,'mm','required'))+field('Dickste Stelle',numberInput('max',3.2,.3,100,.05,'mm','required'))+'</div><div class="grid2 mt">'+field('Auflösung','<select name="steps"><option>160</option><option selected>280</option><option>420</option><option>600</option></select>')+'<label class="row"><input type="checkbox" name="invert">Invertieren</label></div>',
-   foot:confirmFoot('Relief erzeugen'),submit:f=>{
-    if(+f.get('min')>=+f.get('max'))throw Error('Die dickste Stelle muss größer sein als die dünnste.')
+  modal({title:lx('Bild als Relief'),subtitle:lx('Dunkle Bildbereiche werden dicker. Gut für eine hinterleuchtete Lithophanie.'),icon:'image',width:490,body:
+   field(lx('Breite'),numberInput('width',100,5,500,'any','mm','required'))+'<div class="grid2 mt">'+field(lx('Dünnste Stelle'),numberInput('min',.8,.2,20,.05,'mm','required'))+field(lx('Dickste Stelle'),numberInput('max',3.2,.3,100,.05,'mm','required'))+'</div><div class="grid2 mt">'+field(lx('Auflösung'),'<select name="steps"><option>160</option><option selected>280</option><option>420</option><option>600</option></select>')+('<label class="row"><input type="checkbox" name="invert">'+lx('Invertieren')+'</label></div>'),
+   foot:confirmFoot(lx('Relief erzeugen')),submit:f=>{
+    if(+f.get('min')>=+f.get('max'))throw Error(lx('Die dickste Stelle muss größer sein als die dünnste.'))
     values={width:+f.get('width'),min:+f.get('min'),max:+f.get('max'),steps:+f.get('steps'),invert:f.has('invert')}
    },onClose:()=>resolve(values)})
  })
- if(!a){bitmap.close();throw Error('Abgebrochen')}
+ if(!a){bitmap.close();throw Error(lx('Abgebrochen'))}
  const scale=a.steps/Math.max(bitmap.width,bitmap.height)
  let w=Math.max(2,Math.round(bitmap.width*scale)),h=Math.max(2,Math.round(bitmap.height*scale)),canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
@@ -144,12 +145,12 @@ export async function decodeFile(file){
  else if(ext==='amf'){
   const files=bytes[0]===0x50&&bytes[1]===0x4b?unpack(bytes,n=>n.toLowerCase().endsWith('.amf')):null
   const body=files?Object.values(files)[0]:bytes
-  if(!body)throw Error('Keine AMF-Datei im Archiv.')
+  if(!body)throw Error(lx('Keine AMF-Datei im Archiv.'))
   parts=sceneParts(new AMFLoader().parse(binary(body)))
  }
  else if(ext==='glb'){
   const manager=new T.LoadingManager()
-  manager.setURLModifier(u=>{if(!/^(?:blob:|data:)/.test(u))throw Error('Externe GLB-Inhalte können nicht geladen werden.');return u})
+  manager.setURLModifier(u=>{if(!/^(?:blob:|data:)/.test(u))throw Error(lx('Externe GLB-Inhalte können nicht geladen werden.'));return u})
   const gltf=await new GLTFLoader(manager).parseAsync(binary(bytes),'')
   parts=sceneParts(gltf.scene,new T.Matrix4().makeRotationX(Math.PI/2).multiply(new T.Matrix4().makeScale(1000,1000,1000)))
  }
@@ -159,8 +160,8 @@ export async function decodeFile(file){
   for(let m of parts)if(m.color)m.color='#'+new T.Color(...m.color).getHexString()
  }
  else if(['jpg','jpeg','png','bmp','webp'].includes(ext))parts=[{points:await relief(bytes)}]
- else throw Error('Unbekanntes Format .'+ext)
- if(!parts?.length)throw Error('Die Datei enthält keine druckbaren Flächen.')
+ else throw Error(lx('Unbekanntes Format .')+ext)
+ if(!parts?.length)throw Error(lx('Die Datei enthält keine druckbaren Flächen.'))
  const colors=[],group=parts.length>1?uid():null
  for(let [i,m] of parts.entries()){
   m.group=group
@@ -174,7 +175,7 @@ export async function decodeFile(file){
 }
 function setupAllowed(e,s){
  const message=[]
- if(!e.processes.some(x=>x.name===s.process))message.push('Druckprofil')
+ if(!e.processes.some(x=>x.name===s.process))message.push(lx('Druckprofil'))
  if(!s.tools.length||s.tools.length>e.cap||s.tools.some(x=>!e.filaments.includes(x.material)))message.push('Filament')
  if(s.machine)s.machine=normalizeMachine(e,s.machine)
  return message
@@ -200,11 +201,11 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  let id=doc.setup.id
  const present=S.boot.catalog.find(x=>x.id===id&&!x.block)
  if(!present){
-  if(!await ask('Druckerprofil fehlt','Mit dem aktiven Profil „'+S.meta.machine+'“ öffnen? Prüfe danach Position, Farben und Prozesse.','Mit aktuellem Profil öffnen'))return false
+  if(!await ask(lx('Druckerprofil fehlt'),lx('Mit dem aktiven Profil „')+S.meta.machine+lx('“ öffnen? Prüfe danach Position, Farben und Prozesse.'),lx('Mit aktuellem Profil öffnen')))return false
   id=S.meta.id
  }
  const e=await meta(id)
- let issues=present?setupAllowed(e,doc.setup):['Druckerprofil']
+ let issues=present?setupAllowed(e,doc.setup):[lx('Druckerprofil')]
  if(exchange){
   for(const [i,tool] of doc.setup.tools.entries()){
    const material=materialAt(e,tool.material,i+1)
@@ -212,28 +213,28 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
    for(const [key,value] of Object.entries(tool.overrides||{})){
     const rule=Object.hasOwn(limits,key)&&limits[key]
     if(!material||!rule||typeof value==='boolean'||String(value).trim()===''||!Number.isFinite(+value)||+value<rule[1]||+value>rule[2]){
-     delete tool.overrides[key];issues.push('Filamentwerte')
+     delete tool.overrides[key];issues.push(lx('Filamentwerte'))
     }
    }
   }
  }
  if(present&&!recovered&&(doc.setup.machine?.size||doc.setup.machine?.sequence||doc.setup.machine?.keepOut?.length)){
   const custom=customBed(e,doc.setup.machine)
-  if(!await ask('Maschinendaten prüfen',e.machine+' · '+custom.W+' × '+custom.D+' × '+custom.H+' mm, Ursprung '+(custom.cx===0&&custom.cy===0?'in der Mitte':'laut Vorlage')+'. Das Projekt enthält eigene Maschineneinstellungen. Vor dem Drucken mit der Hardware abgleichen.','Projekt öffnen'))return false
+  if(!await ask(lx('Maschinendaten prüfen'),e.machine+' · '+custom.W+' × '+custom.D+' × '+custom.H+(' '+lx('mm, Ursprung')+' ')+(custom.cx===0&&custom.cy===0?lx('in der Mitte'):lx('laut Vorlage'))+'. Das Projekt enthält eigene Maschineneinstellungen. Vor dem Drucken mit der Hardware abgleichen.',lx('Projekt öffnen')))return false
  }
- if(doc.setup.machine?.zOffset!=null&&doc.setup.machine.zOffset!==e.offset&&!await ask('Z-Versatz aus dem Projekt?','Das Projekt enthält '+fmtNumber(doc.setup.machine.zOffset)+' mm. Mit „Zurück“ wird der Wert der aktuellen Druckervorlage verwendet.','Projektwert verwenden'))delete doc.setup.machine.zOffset
+ if(doc.setup.machine?.zOffset!=null&&doc.setup.machine.zOffset!==e.offset&&!await ask(lx('Z-Versatz aus dem Projekt?'),(lx('Das Projekt enthält')+' ')+fmtNumber(doc.setup.machine.zOffset)+(' '+lx('mm. Mit „Zurück“ wird der Wert der aktuellen Druckervorlage verwendet.')),lx('Projektwert verwenden')))delete doc.setup.machine.zOffset
  const ignored=putSetup(e,present?doc.setup:{})
  const plates=doc.plates.map(p=>({...p,id:uid(),models:giveIds(p.models)}))
  for(let p of plates)if(p.processProfile){
-  if(!e.processes.some(x=>x.name===p.processProfile.process)){p.processProfile.process=e.proc;issues.push('Plattenprofil')}
+  if(!e.processes.some(x=>x.name===p.processProfile.process)){p.processProfile.process=e.proc;issues.push(lx('Plattenprofil'))}
   const {settings,ignored:unset}=normalizePreset(p.processProfile.settings,e,S.tools.length)
   p.processProfile.settings=settings;ignored.push(...unset)
  }
  const lost=convertSlots(plates.flatMap(p=>p.models))
  if(exchange)for(const p of plates){
-  for(const m of p.models)if(filterObject(m,e,S.tools.length,true,false))issues.push('Objektwerte')
+  for(const m of p.models)if(filterObject(m,e,S.tools.length,true,false))issues.push(lx('Objektwerte'))
   const valid=p.events.filter(ev=>ev.z<=bed().H&&(ev.type!=='tool'||ev.tool<=S.tools.length))
-  if(valid.length!==p.events.length)issues.push('Schichtaktionen')
+  if(valid.length!==p.events.length)issues.push(lx('Schichtaktionen'))
   p.events=valid
  }
  S.plates=plates;S.name=doc.name;S.current=doc.current;S.tool='select';S.showcase=false;S.serial++
@@ -242,7 +243,7 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  await call('navigate','prepare')
  call('prepare')
  S.renderer.view('home',true)
- if(ignored.length||issues.length||lost)toast('Nicht passende Profilwerte wurden zurückgesetzt. Bitte vor dem Slicen prüfen.','warn',7000)
+ if(ignored.length||issues.length||lost)toast(lx('Nicht passende Profilwerte wurden zurückgesetzt. Bitte vor dem Slicen prüfen.'),'warn',7000)
  S.dirty=!!recovered||!!ignored.length||!!issues.length||lost||!present
  return true
 }
@@ -265,21 +266,21 @@ export async function incoming(list,skipPrompt=false){
  if(list?.error)throw Error(list.error)
  if(list?.recent)S.boot.recent=list.recent
  if(!files?.length)return
- if(S.working)throw Error('Eine Berechnung läuft.')
- if(files.length>1&&files.some(f=>/\.(slicer|gcode|gco|g|json|csv|ini|curaprofile)$/i.test(f.name)))throw Error('Projekte und Druckdateien bitte einzeln öffnen.')
+ if(S.working)throw Error(lx('Eine Berechnung läuft.'))
+ if(files.length>1&&files.some(f=>/\.(slicer|gcode|gco|g|json|csv|ini|curaprofile)$/i.test(f.name)))throw Error(lx('Projekte und Druckdateien bitte einzeln öffnen.'))
  if(files.length===1&&/\.(json|ini|curaprofile)$/i.test(files[0].name))return call('importSettings',files[0])
- const decoded=await working('Dateien lesen',async check=>{
+ const decoded=await working(lx('Dateien lesen'),async check=>{
   const result=[]
   for(let f of files){check();progress(f.name);result.push(await decodeFile(f))}
   return result
  })
  const first=decoded[0]
- if(decoded.length>1&&decoded.some(d=>d.external))throw Error('Druckpakete für die Vorschau einzeln öffnen.')
+ if(decoded.length>1&&decoded.some(d=>d.external))throw Error(lx('Druckpakete für die Vorschau einzeln öffnen.'))
  if(first.external)return call('externalCode',first.external,first.name)
  if(first.project){
   if(!skipPrompt&&S.dirty&&!await call('confirmReplace'))return
   const ok=await restoreDoc(first.project)
-  if(ok){call('resetHistory');emit('loaded',true);toast('Projekt geöffnet · '+S.name)}
+  if(ok){call('resetHistory');emit('loaded',true);toast((lx('Projekt geöffnet ·')+' ')+S.name)}
   return
  }
  const native=decoded.length===1&&first.setup
@@ -288,7 +289,7 @@ export async function incoming(list,skipPrompt=false){
  let replace=false
  const collections=[]
  for(let data of decoded){
-  if(data.recommended?.length&&!await ask('Empfohlene 3MF-Erweiterung fehlt','„'+data.name+'“ empfiehlt '+data.recommended.join(', ')+'. Zusätzliche Eigenschaften können verloren gehen. Möchtest du die unterstützten Inhalte öffnen?','Unterstützte Inhalte öffnen'))return
+  if(data.recommended?.length&&!await ask(lx('Empfohlene 3MF-Erweiterung fehlt'),'„'+data.name+(lx('“ empfiehlt')+' ')+data.recommended.join(', ')+'. Zusätzliche Eigenschaften können verloren gehen. Möchtest du die unterstützten Inhalte öffnen?',lx('Unterstützte Inhalte öffnen')))return
   const plates=await resolveParts(data)
   if(!plates.length)continue
   if(separate&&data.sheets){
@@ -298,7 +299,7 @@ export async function incoming(list,skipPrompt=false){
    collections.push({data,...choice,newPlates:!replace})
   }else collections.push({data,plates,newPlates:separate})
  }
- if(!collections.length)throw Error('Keine Modelle gefunden.')
+ if(!collections.length)throw Error(lx('Keine Modelle gefunden.'))
  await call('navigate','prepare')
  if(replace){
   if(!skipPrompt&&S.dirty&&!await call('confirmReplace'))return
@@ -306,7 +307,7 @@ export async function incoming(list,skipPrompt=false){
   const doc={setup:native,plates:plates.map(({index,...p})=>p),name:first.name,current}
   const ok=await restoreDoc(doc,{exchange:true})
   if(ok){
-   call('resetHistory');emit('loaded',true);toast('3MF-Projekt geladen · '+plates.length+(plates.length===1?' Platte':' Platten'))
+   call('resetHistory');emit('loaded',true);toast((lx('3MF-Projekt geladen ·')+' ')+plates.length+(plates.length===1?(' '+lx('Platte')):(' '+lx('Platten'))))
    for(const warning of first.warnings)toast(warning,'warn')
   }
   return
@@ -317,10 +318,10 @@ export async function incoming(list,skipPrompt=false){
  for(let c of collections)translateCollection(c)
  if(!await importProcess(collections,plan))return
  let asGroup=false
- if(!separate&&files.length>1)asGroup=await ask('Gemeinsame Baugruppe?','Bei einer Baugruppe bleiben die relativen Positionen aller Dateien erhalten. „Zurück“ ordnet sie als einzelne Objekte an.','Als Baugruppe')
+ if(!separate&&files.length>1)asGroup=await ask(lx('Gemeinsame Baugruppe?'),lx('Bei einer Baugruppe bleiben die relativen Positionen aller Dateien erhalten. „Zurück“ ordnet sie als einzelne Objekte an.'),lx('Als Baugruppe'))
  const oversized=collections.some(({plates})=>plates.some(p=>{const b=combined(p.models),e=bed();return b.w>e.W||b.d>e.D||b.h>e.H}))
- const scale=oversized&&await ask('Modell größer als Bauraum','Proportional verkleinern, damit es auf das Bett passt? „Zurück“ lässt die Originalmaße unverändert.','Einpassen')
- edit('Dateien öffnen',()=>{
+ const scale=oversized&&await ask(lx('Modell größer als Bauraum'),lx('Proportional verkleinern, damit es auf das Bett passt? „Zurück“ lässt die Originalmaße unverändert.'),lx('Einpassen'))
+ edit(lx('Dateien öffnen'),()=>{
   applyTargets(plan)
   convertSlots(all)
   if(separate){
@@ -328,12 +329,12 @@ export async function incoming(list,skipPrompt=false){
    if(blank){S.plates=[];S.name=first.name.slice(0,170)}
    const firstIndex=S.plates.length
    for(const entry of collections)for(const p of entry.plates){
-    if(S.plates.length>=MAX_PLATES)throw Error('Dieses Projekt hätte mehr als '+MAX_PLATES+' Platten.')
+    if(S.plates.length>=MAX_PLATES)throw Error((lx('Dieses Projekt hätte mehr als')+' ')+MAX_PLATES+(' '+lx('Platten.')))
     let ratio=1
     if(scale){ratio=fit(p.models,bed(),4);scaleLocal(p.models,ratio)}
     else if(!entry.exact)center(p.models)
     const events=(p.events||[]).map(ev=>({...ev,z:ev.z*ratio})).filter(ev=>ev.z>=.01&&ev.z<=bed().H&&(ev.type!=='tool'||S.tools.length>1&&ev.tool<=S.tools.length))
-    if(events.length<(p.events?.length||0))entry.data.warnings.push('Unpassende Schichtaktionen wurden ausgelassen.')
+    if(events.length<(p.events?.length||0))entry.data.warnings.push(lx('Unpassende Schichtaktionen wurden ausgelassen.'))
     S.plates.push({...newPlate(p.name),models:p.models,events,processProfile:p.processProfile||null})
    }
    S.current=firstIndex+(collections[0].current||0)
@@ -363,13 +364,13 @@ export async function incoming(list,skipPrompt=false){
   S.tool='select'
  },'all')
  for(let item of collections)for(let w of item.data.warnings||[])toast(w,'warn')
- if(scale)toast('Proportional eingepasst. Maße vor dem Slicen prüfen.','info')
- if(all.length===1&&Math.max(...Object.values(extent(all[0].points)).map(Math.abs))<2)toast('Sehr kleines Bauteil. Die Einheit dieser Datei könnte Zoll sein.','warn')
+ if(scale)toast(lx('Proportional eingepasst. Maße vor dem Slicen prüfen.'),'info')
+ if(all.length===1&&Math.max(...Object.values(extent(all[0].points)).map(Math.abs))<2)toast(lx('Sehr kleines Bauteil. Die Einheit dieser Datei könnte Zoll sein.'),'warn')
  S.renderer.view('home')
 }
 export function stl(models){
  const p=allPoints(models)
- if(!p.length)throw Error('Keine Geometrie für STL ausgewählt.')
+ if(!p.length)throw Error(lx('Keine Geometrie für STL ausgewählt.'))
  const buf=new ArrayBuffer(84+p.length/9*50),data=new DataView(buf),bytes=new Uint8Array(buf)
  bytes.set(new TextEncoder().encode('Kite Slicer · Binary STL · millimetres'))
  data.setUint32(80,p.length/9,true)

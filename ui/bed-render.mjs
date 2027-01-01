@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import * as T from 'three'
 import {S,clamp,fmt} from './base.mjs'
 import {exclusions,bedCheck,rect} from '../core/bed.mjs'
@@ -152,7 +153,7 @@ export function drawCube(canvas,camera){
  let w=canvas.width,ctx=canvas.getContext('2d')
  const q=camera.quaternion.clone().invert()
  const faces=[
-  [0,1,'R','right'],[0,-1,'L','left'],[1,1,'Hinten','back'],[1,-1,'Vorn','front'],[2,1,'Oben','top'],[2,-1,'Unten','bottom']
+  [0,1,'R','right'],[0,-1,'L','left'],[1,1,lx('Hinten'),'back'],[1,-1,lx('Vorn'),'front'],[2,1,lx('Oben'),'top'],[2,-1,lx('Unten'),'bottom']
  ]
  const scheme=(S.uiTheme||S.config.theme)==='light'?['#c2cfdb','#f2f6fa','#8091a6','#334256']:['#313b49','#475566','#899bb1','#ecf2fa']
  const regions=[]

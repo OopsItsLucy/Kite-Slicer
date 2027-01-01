@@ -19,7 +19,8 @@ const reasons = new Map([
   ['Unterschiedliche Düsen', 'mixed'],
 ])
 const pauses = new Set(['M0', 'M2000', 'M226', 'M25', 'M400 U1', 'M600', 'M601', 'PAUSE'])
-const sources = ['badge', 'colour', 'shelf', 'flange', 'pauses']
+const { preferredBridge } = require('../core/bridge-axis.mjs')
+const sources = ['badge', 'colour', 'shelf', 'flange', 'pauses', 'bridges', 'probes']
 function finite(value, id, min = 0, max = 1e7) {
   check(Number.isFinite(value) && value >= min && value <= max, 'Invalid measurement for ' + id)
   return value
@@ -27,6 +28,93 @@ function finite(value, id, min = 0, max = 1e7) {
 function count(value, id, min = 0) {
   check(Number.isInteger(value), 'Not a count for ' + id)
   return finite(value, id, min)
+}
+// This fixed specimen has four initial trials. The second pass extends
+// exactly the same sequence. Publish measurements only, never raw notes,
+// host paths, error strings or free-form metadata from an input report.
+function bridgeRecord(row) {
+  const { id, pattern, base, profiles, choice } = row
+  check(!row.limit && !row.error && pattern === 'corner' && base?.angle === 0, 'Wrong bridge setup for ' + id)
+  check(
+    Array.isArray(profiles) && profiles.length >= 5 && profiles.length <= 10,
+    'Expected a fine bridge search for ' + id
+  )
+  const seen = new Set()
+  const select = (v) => {
+    check(count(v.angle, id) <= 180 && !seen.has(v.angle), 'Duplicate or invalid bridge angle for ' + id)
+    seen.add(v.angle)
+    const peak = finite(v.peak, id, 1, 75),
+      partial = finite(v.partial, id, 0, peak)
+    const result = { angle: v.angle, peak, partial, loss: finite(v.loss, id, partial, 100000) }
+    finite(v.free, id, 0, partial)
+    finite(v.mean, id, 0.01, peak + 0.001)
+    count(v.count, id, 1)
+    finite(v.area, id, 1, 2600)
+    finite(v.mass, id, 0.001)
+    count(v.seconds, id, 1)
+    check(
+      count(v.layerCount, id, 2) === base.layerCount && count(v.planes, id, 1) === base.planes,
+      'Inconsistent bridge layers for ' + id
+    )
+    finite(v.wholeSpan, id)
+    finite(v.wholeLoose, id)
+    if (v.angle) {
+      const test = v.check
+      check(
+        !!test && (test.issue || test.warning || typeof test.better === 'boolean'),
+        'Missing bridge verdict for ' + id
+      )
+      if (test.better) {
+        check(!test.issue && !test.warning, 'Conflicting bridge verdict for ' + id)
+        finite(v.confirmed, id, 0.8, 1)
+        check(
+          Math.abs(test.delta - (base.peak - peak)) < 0.0011 &&
+            Math.abs(test.lossDelta - (base.loss - v.loss)) < 0.0011,
+          'Invalid bridge change for ' + id
+        )
+        check(
+          test.delta >= Math.max(0.45, base.peak * 0.025) ||
+            base.partial - partial >= Math.max(0.6, base.partial * 0.1) ||
+            test.lossDelta >= Math.max(1, base.loss * 0.15),
+          'No material bridge improvement for ' + id
+        )
+      }
+    }
+    return result
+  }
+  const start = select(base),
+    values = profiles.map(select)
+  const best = (list) => {
+    const high = preferredBridge(list.filter((p) => p.check.better).map((proof) => ({ proof })))?.proof
+    return high ? values[profiles.indexOf(high)] : start
+  }
+  const fast = best(profiles.slice(0, 4)),
+    fine = best(profiles)
+  check(choice === fine.angle, 'Bridge choice does not match the evidence for ' + id)
+  return { start, fast, fine, tests: profiles.length }
+}
+function probeRecord(row, material) {
+  const { id, angle, readings, deviation, mass, seconds, layers } = row
+  check(
+    row.material === material && !row.error && !row.limit && angle === 46,
+    'Unexpected five-span setup for ' + id
+  )
+  check(Array.isArray(readings) && readings.length === 5, 'Five measured openings required for ' + id)
+  const gaps = readings.map((v, i) => {
+    const span = 14 + i * 3
+    check(v.span === span, 'Wrong opening width for ' + id)
+    const z = finite(v.z, id, 4, 5)
+    check(Math.abs(z - readings[0].z) < 0.011, 'Different bridge layers for ' + id)
+    return { span, peak: finite(v.peak, id, span - 0.65, span + 0.65), paths: count(v.paths, id, 1), z }
+  })
+  return {
+    angle,
+    gaps,
+    deviation: finite(deviation, id, 0, 0.05),
+    g: finite(mass, id, 0.0001),
+    sec: count(seconds, id, 1),
+    n: count(layers, id, 1),
+  }
 }
 function project(catalog, runs) {
   const data = {}
@@ -100,6 +188,8 @@ function project(catalog, runs) {
       out[name] = result
     }
     if (item.nozzle !== 0.4) continue
+    out.bridge = bridgeRecord(take('bridges'))
+    out.probe = probeRecord(take('probes'), meta.fil)
     const pause = take('pauses')
     if (pause.limit) {
       check(!pause.verified, 'Conflicting evidence for ' + id)
@@ -182,7 +272,7 @@ function main() {
   if (rebuild) {
     const runs = {}
     for (const name of sources) {
-      check(flag(name), 'Provide all five source reports')
+      check(flag(name), 'Provide all seven source reports')
       const text = fs.readFileSync(flag(name), 'utf8').trim()
       runs[name] = text.split(/\r?\n/).map((s) => JSON.parse(s))
     }
@@ -203,7 +293,10 @@ function main() {
     colour: data.rows.filter((r) => r.colour).length,
     pauses: data.rows.filter((r) => r.pause && r.pause !== '-').length,
     ledges: data.rows.filter((r) => r.flange).length,
+    bridges: data.rows.filter((r) => r.bridge).length,
+    probes: data.rows.filter((r) => r.probe).length,
+    changed: data.rows.filter((r) => r.bridge?.fine.angle > 0).length,
   })
 }
-module.exports = { project, moduleFile, standalone }
+module.exports = { project, moduleFile, standalone, bridgeRecord, probeRecord }
 if (require.main === module) main()

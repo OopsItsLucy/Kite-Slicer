@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import { S, h, ic, $, $$, readable, clamp } from './base.mjs'
 import { pictureButton, connectPicture } from './image-source.mjs'
 import { printerArt } from './printer-art.mjs'
@@ -76,16 +77,16 @@ function range(id, label, lo, hi, value) {
 export function editorMarkup() {
   return (
     '<div class="pp-box"><div class="pp-preview printer-pic" aria-hidden="true"></div>' +
-    '<div class="pp-options"><div class="pp-switch" role="group" aria-label="Druckerbild">' +
+    ('<div class="pp-options"><div class="pp-switch" role="group" aria-label="'+lx('Druckerbild')+'">') +
     [
-      ['original', 'Modellbild'],
-      ['badge', 'Kürzel'],
-      ['photo', 'Foto'],
+      ['original', lx('Modellbild')],
+      ['badge', lx('Kürzel')],
+      ['photo', lx('Foto')],
     ]
       .map(([value, label]) => '<button type="button" data-portrait="' + value + '">' + label + '</button>')
       .join('') +
-    '</div><div class="pp-hint" data-panel="original">Das Bild aus dem Druckerkatalog verwenden.</div>' +
-    '<div data-panel="badge" hidden><div class="pp-letters"><input id="pp-code" aria-label="Kürzel" placeholder="K1" maxlength="8" autocomplete="off"><input type="color" id="pp-dye" aria-label="Farbe des Kürzels"></div><div class="pp-swatches">' +
+    ('</div><div class="pp-hint" data-panel="original">'+lx('Das Bild aus dem Druckerkatalog verwenden.')+'</div>') +
+    ('<div data-panel="badge" hidden><div class="pp-letters"><input id="pp-code" aria-label="'+lx('Kürzel')+'" placeholder="K1" maxlength="8" autocomplete="off"><input type="color" id="pp-dye" aria-label="'+lx('Farbe des Kürzels')+'"></div><div class="pp-swatches">') +
     swatches
       .map(
         (t) =>
@@ -100,14 +101,14 @@ export function editorMarkup() {
       .join('') +
     '</div></div>' +
     '<div data-panel="photo" hidden>' +
-    pictureButton('Eigenes Foto') +
+    pictureButton(lx('Eigenes Foto')) +
     '</div></div>' +
     '<div class="pp-range" hidden>' +
     range('scale', 'Zoom', 100, 400, 100) +
-    range('x', 'Seitlich', 0, 100, 50) +
-    range('y', 'Vertikal', 0, 100, 50) +
+    range('x', lx('Seitlich'), 0, 100, 50) +
+    range('y', lx('Vertikal'), 0, 100, 50) +
     '</div>' +
-    '<p class="pp-hint pp-private" hidden>Kite speichert nur den sichtbaren Ausschnitt auf diesem Computer. Das Bild bleibt aus Projekten und exportierten Sicherungen heraus.</p></div>'
+    ('<p class="pp-hint pp-private" hidden>'+lx('Kite speichert nur den sichtbaren Ausschnitt auf diesem Computer. Das Bild bleibt aus Projekten und exportierten Sicherungen heraus.')+'</p></div>')
   )
 }
 
@@ -154,13 +155,13 @@ export function linkEditor(d, e, key, name, notify) {
     if (mode === 'badge') return normalizePicture({ kind: 'badge', text: code.value, tint: dye.value })
     if (!source) {
       if (previous?.kind === 'photo') return previous
-      throw Error('Bitte ein Foto wählen oder zurück zum Modellbild wechseln.')
+      throw Error(lx('Bitte ein Foto wählen oder zurück zum Modellbild wechseln.'))
     }
     for (const quality of [0.86, 0.74, 0.56]) {
       const url = cropped.toDataURL('image/webp', quality)
       if (url.length <= 65536) return normalizePicture({ kind: 'photo', url })
     }
-    throw Error('Der Bildausschnitt ist zu groß. Ein anderes Foto wählen.')
+    throw Error(lx('Der Bildausschnitt ist zu groß. Ein anderes Foto wählen.'))
   }
   function render() {
     notify('')

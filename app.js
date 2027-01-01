@@ -1,4 +1,5 @@
 import {api,$,$$,S,events,err,h,run,call,use,emit,on,ic,saveSoon,toast,loadIcons} from './ui/base.mjs'
+import {setLanguage} from './ui/language.mjs'
 import {Stage} from './ui/viewport.mjs'
 import {registerSidebar} from './ui/sidebar.mjs'
 import {registerProfiles} from './ui/profiles.mjs'
@@ -14,6 +15,7 @@ import {registerNest} from './ui/nest.mjs'
 import {registerHeights} from './ui/heights.mjs'
 import {registerPaint} from './ui/paint.mjs'
 import {registerBores} from './ui/bores.mjs'
+import {registerBridges} from './ui/bridges.mjs'
 import {registerLedges} from './ui/ledges.mjs'
 import {registerBraces} from './ui/braces.mjs'
 import {registerLattice} from './ui/lattice.mjs'
@@ -40,7 +42,7 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
+ registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBridges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data
@@ -48,6 +50,7 @@ async function startup(){
  S.workspace=data.workspace
  for(const k of ['config','profiles','inventory','queue'])S[k]=S.workspace[k]
  const c=S.config
+ setLanguage(c.language)
  c.theme||='dark';c.mode||='easy';c.overhangAngle??=48;c.device||=S.devices[0]?.id
  S.mode=c.mode
  theme()

@@ -1,3 +1,4 @@
+import {lx} from './language.mjs'
 import {S,$,$$,field,fmt,clamp} from './base.mjs'
 import {bed,process} from './document.mjs'
 import {button,numeric,picker} from './paint-form.mjs'
@@ -11,22 +12,22 @@ export function overhangEditor({fields,kind,selected,queue,toolbar,caption,view}
  const guide='<svg class="paint-slope" viewBox="0 0 74 61" aria-hidden="true">'+
   '<path d="M17 53 V5" stroke="currentColor" stroke-dasharray="3 3" fill="none"/>'+
   '<path class="paint-slope-wall"/><path class="paint-slope-arc"/></svg>'
- fields.innerHTML=field(kind==='color'?'Filament':'Markierung',picker(kind,'mark',selected))+
-  '<div class="paint-angle">'+guide+numeric('angle','Neigung ab',start,1,90,'°',1)+'</div>'+
-  '<input type="range" min="1" max="90" value="'+start+'" name="tilt" aria-label="Neigung ab der Senkrechten">'+
+ fields.innerHTML=field(kind==='color'?lx('Filament'):lx('Markierung'),picker(kind,'mark',selected))+
+  '<div class="paint-angle">'+guide+numeric('angle',lx('Neigung ab'),start,1,90,'°',1)+'</div>'+
+  '<input type="range" min="1" max="90" value="'+start+('" name="tilt" aria-label="'+lx('Neigung ab der Senkrechten')+'">')+
   '<div class="paint-angles">'+presets.map(n=>button('preset-'+n,'',n+'°','outline small')).join('')+'</div>'+
-  '<p class="paint-explain">Von der Senkrechten gemessen. 90° wählt nur waagerechte Unterseiten.</p>'+
-  '<div class="grid2">'+numeric('lo','Über Z',first,0,height)+numeric('hi','Bis Z',height,0,height)+'</div>'+
-  '<div class="line paint-first">'+button('first','layers-3','Ab zweiter Schicht','ghost small')+
+  ('<p class="paint-explain">'+lx('Von der Senkrechten gemessen. 90° wählt nur waagerechte Unterseiten.')+'</p>')+
+  '<div class="grid2">'+numeric('lo',lx('Über Z'),first,0,height)+numeric('hi',lx('Bis Z'),height,0,height)+'</div>'+
+  '<div class="line paint-first">'+button('first','layers-3',lx('Ab zweiter Schicht'),'ghost small')+
   '<span class="grow"></span><small>'+fmt(first,3)+' mm</small></div>'+
-  numeric('minimum','Mindestfläche je Bereich',0,0,10000000,'mm²')+
-  '<label class="toggle"><input type="checkbox" name="protect" checked><span></span><b>Markierungen schützen</b></label>'+
+  numeric('minimum',lx('Mindestfläche je Bereich'),0,0,10000000,'mm²')+
+  ('<label class="toggle"><input type="checkbox" name="protect" checked><span></span><b>'+lx('Markierungen schützen')+'</b></label>')+
   '<div class="paint-clean-summary paint-slope-summary"></div>'+
-  '<p class="paint-note">Nur zusammenhängende Flächen im gewählten Höhenbereich zählen. Die Draufsicht summiert ihre waagerechten Projektionen. Überlappungen können mehrfach zählen.</p>'+
-  (kind==='support'?'<p class="paint-explain">Die Auswahl bewertet die Geometrie. Brücken und tatsächliche Stützen nach dem Slicen prüfen.</p>':'')
- toolbar.insertAdjacentHTML('beforeend',button('underside','square','Unterseite','outline small'))
+  ('<p class="paint-note">'+lx('Nur zusammenhängende Flächen im gewählten Höhenbereich zählen. Die Draufsicht summiert ihre waagerechten Projektionen. Überlappungen können mehrfach zählen.')+'</p>')+
+  (kind==='support'?('<p class="paint-explain">'+lx('Die Auswahl bewertet die Geometrie. Brücken und tatsächliche Stützen nach dem Slicen prüfen.')+'</p>'):'')
+ toolbar.insertAdjacentHTML('beforeend',button('underside','square',lx('Unterseite'),'outline small'))
  $('[data-paint-cmd=underside]',toolbar).addEventListener('click',()=>view.reset(true))
- caption.textContent='Blick von unten · Ziehen zum Drehen · Mausrad zum Zoomen'
+ caption.textContent=lx('Blick von unten · Ziehen zum Drehen · Mausrad zum Zoomen')
  const by=name=>$('[name="'+name+'"]',fields)
  const box=$('.paint-slope-summary',fields)
  function update(){
@@ -67,8 +68,8 @@ export function overhangEditor({fields,kind,selected,queue,toolbar,caption,view}
   },
   show(r){
    const item=(text,label)=>'<div><strong>'+text+'</strong><span>'+label+'</span></div>'
-   box.innerHTML=item(fmt(r.islands,0)+' / '+fmt(r.found,0),'Bereiche')+
-    item(fmt(r.selectedArea,2),'Fläche mm²')+item(fmt(r.projected,2),'Draufsicht mm²')
+   box.innerHTML=item(fmt(r.islands,0)+' / '+fmt(r.found,0),lx('Bereiche'))+
+    item(fmt(r.selectedArea,2),lx('Fläche mm²'))+item(fmt(r.projected,2),lx('Draufsicht mm²'))
   }
  }
 }

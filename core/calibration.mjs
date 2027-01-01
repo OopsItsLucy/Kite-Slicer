@@ -5,7 +5,6 @@ import {normalizePreset,effective} from './options.mjs'
 
 const round=v=>Math.round(v*1000)/1000
 const bound=(v,a,b)=>Math.max(a,Math.min(v,b))
-const mm=x=>String(round(x)).replace('.',',')
 const sequence=(n,v,f)=>Array.from({length:n},(_,i)=>round(v+i*f))
 const outline=(w,h,x=0,y=0)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]
 const circle=(x,y,r,n=96)=>sequence(n,0,1).map(i=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n)])
@@ -66,12 +65,15 @@ export function suggestedTrial(id,ctx){
  if(id==='bridge')return {start:5,step:10}
  return {}
 }
-function assertRange(n,min,max,integral=false){
- if(!Number.isFinite(n)||n<min||n>max||integral&&!Number.isInteger(n))throw Error('Einen gültigen Wert von '+mm(min)+' bis '+mm(max)+' eingeben.')
-}
-export function generateTrial(id,ctx,values={}){
+// UI text may be localised. Profiles, test settings, event data and vertices
+// always use the same units and machine identifiers.
+export function generateTrial(id,ctx,values={}, {translate=(s)=>s, decimal=','}={}){
+ const mm=x=>String(round(x)).replace('.',decimal)
+ function assertRange(n,min,max,integral=false){
+  if(!Number.isFinite(n)||n<min||n>max||integral&&!Number.isInteger(n))throw Error(translate('Einen gültigen Wert von ')+mm(min)+translate(' bis ')+mm(max)+translate(' eingeben.'))
+ }
  const item=trials.find(x=>x.id===id)
- if(!item)throw Error('Unbekannter Test.')
+ if(!item)throw Error(translate('Unbekannter Test.'))
  const {meta,material,tool,slot=1,tools,printer=meta,process=meta.proc}=ctx
  const countTools=tools.length
  const {start,step,count,width,size}=Object.assign(suggestedTrial(id,ctx),values)
@@ -85,33 +87,33 @@ export function generateTrial(id,ctx,values={}){
   const side=Math.min(27,Math.floor(Math.min(printer.W,printer.D)*.18))
   const v=printer.circle ? .24 : .325
   const d=printer.circle?Math.min(printer.W,printer.D):null
-  add('Mitte',box(0,0,side,side,h))
-  for(let x of [-1,1])for(let y of [-1,1])add((y<0?'Vorne':'Hinten')+(x<0?' links':' rechts'),box(x*(d||printer.W)*v,y*(d||printer.D)*v,side,side,h))
-  legend='Fünf Quadrate mit '+mm(side)+' mm Kantenlänge bei '+mm(h)+' mm erster Schicht.'
+  add(translate('Mitte'),box(0,0,side,side,h))
+  for(let x of [-1,1])for(let y of [-1,1])add((y<0?translate('Vorne'):translate('Hinten'))+(x<0?translate(' links'):translate(' rechts')),box(x*(d||printer.W)*v,y*(d||printer.D)*v,side,side,h))
+  legend=translate('Fünf Quadrate mit ')+mm(side)+translate(' mm Kantenlänge bei ')+mm(h)+translate(' mm erster Schicht.')
  }else if(id==='scale'){
   assertRange(size,10,75)
   const w=size,d=w*.075
-  add('Referenz '+mm(w)+' mm',placed(extrusion([[0,0],[w*.5-d,0],[w*.5,d],[w*.5+d,0],[w,0],[w,w],[0,w]],w)))
-  legend='X, Y und Z je '+mm(size)+' mm. Die Kerbe sitzt vorne in der Mitte.'
+  add(translate('Referenz ')+mm(w)+' mm',placed(extrusion([[0,0],[w*.5-d,0],[w*.5,d],[w*.5+d,0],[w,0],[w,w],[0,w]],w)))
+  legend=translate('X, Y und Z je ')+mm(size)+translate(' mm. Die Kerbe sitzt vorne in der Mitte.')
  }else if(id==='fit'){
   assertRange(start,0,1);assertRange(step,.01,.3)
   marks=sequence(6,start,step)
   const holes=marks.map((v,i)=>circle(7+i*13,8,2.5+v))
-  add('Passleiste',placed(extrusion([[0,0],[79,0],[79,16],[3,16],[0,13]],5,holes)))
-  add('Prüfstift Ø 5 mm',pillar(0,-16,2.5,2.5,16))
-  legend='Radiales Spiel von links nach rechts in mm · '+marks.map(mm).join(' / ')+'. Der Prüfstift hat 5 mm Durchmesser.'
+  add(translate('Passleiste'),placed(extrusion([[0,0],[79,0],[79,16],[3,16],[0,13]],5,holes)))
+  add(translate('Prüfstift Ø 5 mm'),pillar(0,-16,2.5,2.5,16))
+  legend=translate('Radiales Spiel von links nach rechts in mm · ')+marks.map(mm).join(' / ')+translate('. Der Prüfstift hat 5 mm Durchmesser.')
  }else if(id==='flow'){
   assertRange(width,meta.nozzle*.9,meta.nozzle*1.3)
-  add('Einzelwand '+mm(width)+' mm',box(0,0,38,38,18))
+  add(translate('Einzelwand ')+mm(width)+' mm',box(0,0,38,38,18))
   Object.assign(settings,{wall_generator:'classic',wall_loops:1,top_shell_layers:0,top_shell_thickness:0,bottom_shell_layers:3,sparse_infill_density:'0%',outer_wall_line_width:width,line_width:width,print_flow_ratio:1,detect_thin_wall:0})
-  legend='Sollwand '+mm(width)+' mm. Faktor '+mm(tool.overrides?.flow??material.flow??1)+'. Die Oberseite bleibt offen. Vor dem Druck die einzelne Wandlinie in der Vorschau prüfen.'
+  legend=translate('Sollwand ')+mm(width)+translate(' mm. Faktor ')+mm(tool.overrides?.flow??material.flow??1)+translate('. Die Oberseite bleibt offen. Vor dem Druck die einzelne Wandlinie in der Vorschau prüfen.')
   marks=[width,tool.overrides?.flow??material.flow??1]
  }else if(id==='temp'){
   const {ok,low,high}=thermalLimits(meta,material)
-  if(!ok)throw Error('Für dieses Profil ist kein geprüfter Temperaturbereich für ein einzelnes Hotend verfügbar.')
+  if(!ok)throw Error(translate('Für dieses Profil ist kein geprüfter Temperaturbereich für ein einzelnes Hotend verfügbar.'))
   assertRange(step,1,10,true);assertRange(count,2,9,true);assertRange(start,low,high,true)
   marks=sequence(count,start,-step)
-  if(marks.at(-1)<low)throw Error('Letzte Stufe liegt unter '+low+' °C. Stufenzahl oder Schritt verringern.')
+  if(marks.at(-1)<low)throw Error(translate('Letzte Stufe liegt unter ')+low+translate(' °C. Stufenzahl oder Schritt verringern.'))
   const base=2,H=11,w=41,cutouts=[],side=[[0,0],[w,0]]
   for(let [i,temp] of marks.entries()){
    const z=base+H*i
@@ -121,16 +123,16 @@ export function generateTrial(id,ctx,values={}){
    events.push({type:'temp',z,temp})
   }
   side.push([0,base+H*count])
-  add('Temperatur '+start+'–'+marks.at(-1)+' °C',placed(extrusion(side,12,cutouts,'xz')))
-  legend='Ab Z 2 mm in Abschnitten von 11 mm, unten nach oben in °C · '+marks.join(' / ')+'. Der Sockel nutzt die normale Starttemperatur.'
+  add(translate('Temperatur ')+start+'–'+marks.at(-1)+' °C',placed(extrusion(side,12,cutouts,'xz')))
+  legend=translate('Ab Z 2 mm in Abschnitten von 11 mm, unten nach oben in °C · ')+marks.join(' / ')+translate('. Der Sockel nutzt die normale Starttemperatur.')
  }else if(id==='retract'){
   const xy=[[-23,-10],[2,-16],[23,1],[-12,14]]
-  for(let [i,[x,y]] of xy.entries())add('Spitze '+(i+1),pillar(x,y,5,Math.max(.75,meta.nozzle),32))
-  legend='Vier freistehende Spitzen, 32 mm hoch. In der Vorschau Leerfahrten und Rückzüge einblenden.'
+  for(let [i,[x,y]] of xy.entries())add(translate('Spitze ')+(i+1),pillar(x,y,5,Math.max(.75,meta.nozzle),32))
+  legend=translate('Vier freistehende Spitzen, 32 mm hoch. In der Vorschau Leerfahrten und Rückzüge einblenden.')
  }else if(id==='slope'){
   assertRange(start,10,65);assertRange(step,1,8)
   marks=sequence(8,start,step)
-  if(marks.at(-1)>78)throw Error('Der steilste Überhang darf höchstens 78° von der Vertikalen abweichen.')
+  if(marks.at(-1)>78)throw Error(translate('Der steilste Überhang darf höchstens 78° von der Vertikalen abweichen.'))
   const pitch=bound((printer.W-24)/7,12,18)
   for(let [i,a] of marks.entries()){
    const reach=11*Math.tan(a*Math.PI/180)
@@ -138,19 +140,19 @@ export function generateTrial(id,ctx,values={}){
    // Positive X on the bed runs from the gentlest to the most demanding angle.
    add(mm(a)+'°',placed(extrusion(profile,10,[],'yz'),(i-3.5)*pitch,-reach/2))
   }
-  legend='Winkel ab der Vertikalen von links nach rechts · '+marks.map(v=>mm(v)+'°').join(' / ')+'. Die Überhänge zeigen nach vorn.'
+  legend=translate('Winkel ab der Vertikalen von links nach rechts · ')+marks.map(v=>mm(v)+'°').join(' / ')+translate('. Die Überhänge zeigen nach vorn.')
  }else if(id==='bridge'){
   assertRange(start,2,20);assertRange(step,1,20)
   marks=sequence(5,start,step)
   for(let [i,a] of marks.entries()){
    const w=a+12,profile=[[0,0],[6,0],[6,11],[w-6,11],[w-6,0],[w,0],[w,14],[0,14]]
-   add('Spannweite '+mm(a)+' mm',placed(extrusion(profile,9,[],'xz'),0,(i-2)*13))
+   add(translate('Spannweite ')+mm(a)+' mm',placed(extrusion(profile,9,[],'xz'),0,(i-2)*13))
   }
-  legend='Freie Spannweite von vorn nach hinten in mm · '+marks.map(mm).join(' / ')+'.'
+  legend=translate('Freie Spannweite von vorn nach hinten in mm · ')+marks.map(mm).join(' / ')+'.'
  }else if(id==='speed'){
   assertRange(start,5,100);assertRange(step,1,60)
   marks=sequence(5,start,step)
-  if(marks.at(-1)>Math.min(meta.machineData?.maxXY||250,300))throw Error('Die höchste Stufe überschreitet das hinterlegte Tempolimit.')
+  if(marks.at(-1)>Math.min(meta.machineData?.maxXY||250,300))throw Error(translate('Die höchste Stufe überschreitet das hinterlegte Tempolimit.'))
   const pts=[[0,0],[66,0]]
   const ranges=marks.map((v,i)=>{
    const from=i*7,to=from+7
@@ -158,27 +160,27 @@ export function generateTrial(id,ctx,values={}){
    return {from,to,settings:{outer_wall_speed:String(v)}}
   })
   pts.push([0,35])
-  add('Wandtempo',placed(extrusion(pts,18,[],'xz')),{ranges})
-  legend='Außenwand von unten nach oben, alle 7 mm in mm/s · '+marks.map(mm).join(' / ')+'.'
+  add(translate('Wandtempo'),placed(extrusion(pts,18,[],'xz')),{ranges})
+  legend=translate('Außenwand von unten nach oben, alle 7 mm in mm/s · ')+marks.map(mm).join(' / ')+'.'
  }else if(id==='iron'){
   assertRange(start,3,20,true);assertRange(step,1,6,true)
   marks=sequence(6,start,step)
-  for(let [i,flow] of marks.entries())add('Glätten '+flow+' %',box((i%3-1)*26,i<3?-13:13,23,23,2),{settings:{ironing_type:'top',ironing_flow:flow+'%'}})
-  legend='Von links nach rechts, zuerst die vordere Reihe. Bügelfluss in Prozent · '+marks.join(' / ')+'.'
+  for(let [i,flow] of marks.entries())add(translate('Glätten ')+flow+' %',box((i%3-1)*26,i<3?-13:13,23,23,2),{settings:{ironing_type:'top',ironing_flow:flow+'%'}})
+  legend=translate('Von links nach rechts, zuerst die vordere Reihe. Bügelfluss in Prozent · ')+marks.join(' / ')+'.'
  }else if(id==='seam'){
-  for(let [i,value] of ['aligned','back','nearest','random'].entries())add(['Ausgerichtet','Hinten','Nächste','Zufällig'][i],pillar((i-1.5)*24,10,10,10,21),{settings:{seam_position:value}})
-  legend='Von links nach rechts · ausgerichtet, hinten, nächste Position und zufällig.'
+  for(let [i,value] of ['aligned','back','nearest','random'].entries())add([translate('Ausgerichtet'),translate('Hinten'),translate('Nächste'),translate('Zufällig')][i],pillar((i-1.5)*24,10,10,10,21),{settings:{seam_position:value}})
+  legend=translate('Von links nach rechts · ausgerichtet, hinten, nächste Position und zufällig.')
  }else if(id==='colors'){
-  if(countTools<2)throw Error('Zuerst mindestens zwei Filamentplätze einrichten.')
+  if(countTools<2)throw Error(translate('Zuerst mindestens zwei Filamentplätze einrichten.'))
   const cols=Math.min(8,countTools),rows=Math.ceil(countTools/cols)
-  for(let i=0;i<countTools;i++)add('Farbmuster · '+(i+1),box((i%cols-(cols-1)/2)*17,(Math.floor(i/cols)-(rows-1)/2)*22,14,19,1.2),{slot:i+1})
+  for(let i=0;i<countTools;i++)add(translate('Farbmuster · ')+(i+1),box((i%cols-(cols-1)/2)*17,(Math.floor(i/cols)-(rows-1)/2)*22,14,19,1.2),{slot:i+1})
   settings.enable_prime_tower='1'
-  legend='Plätze 1 bis '+countTools+' von links nach rechts, beginnend in der vorderen Reihe. Turmposition und Spülmenge in der Vorschau prüfen.'
+  legend=translate('Plätze 1 bis ')+countTools+translate(' von links nach rechts, beginnend in der vorderen Reihe. Turmposition und Spülmenge in der Vorschau prüfen.')
  }
  const normalized=normalizePreset(settings,meta,countTools)
  const required=['wall_generator','outer_wall_line_width','wall_loops','top_shell_layers','sparse_infill_density','enable_support','make_overhang_printable']
- if(normalized.ignored.some(k=>required.includes(k)))throw Error('Der Test benötigt Einstellungen, die das Druckprofil nicht unterstützt.')
- return {id,title:item.title,legend,parts,events,marks,process,settings:normalized.settings}
+ if(normalized.ignored.some(k=>required.includes(k)))throw Error(translate('Der Test benötigt Einstellungen, die das Druckprofil nicht unterstützt.'))
+ return {id,title:translate(item.title),legend,parts,events,marks,process,settings:normalized.settings}
 }
 export function flowResult(target,previous,measurements){
  if(measurements.length!==4||[target,previous,...measurements].some(v=>!Number.isFinite(v)||v<=0))throw Error('Sollbreite, bisherigen Faktor und vier Messwerte prüfen.')
