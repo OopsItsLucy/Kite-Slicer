@@ -1,8 +1,20 @@
 # Kite Slicer
 
+![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)
+
+[Build for Windows or macOS](#build-a-standalone-copy) · [Check a printer](#what-has-been-tested) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
+
 Kite Slicer is an open-source desktop application for FFF and FDM printing. This preview has a German user interface. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
-[Deutscher Einstieg](docs/EINSTIEG.md) · [Component sources](docs/COMPONENTS.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+**Preview status** — The Windows desktop has been exercised with both embedded engines. The two macOS archives still need native launch tests. The printer catalogue reports digital slicing checks. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
+
+| Prepare a model | Inspect the layers |
+| --- | --- |
+| [![Mint spiral cup on the build plate](docs/media/prepare.jpg)](docs/media/prepare.jpg) | [![Layer preview of the same cup](docs/media/layers.jpg)](docs/media/layers.jpg) |
+| **Design a printable bore** | **Track filament** |
+| [![Bore with a short bridging roof](docs/media/bores.jpg)](docs/media/bores.jpg) | [![Sample inventory of eight spools](docs/media/spools.jpg)](docs/media/spools.jpg) |
+
+The screenshots use the included examples and a synthetic inventory. [Component sources](docs/COMPONENTS.md) · [License](LICENSE)
 
 ## From a model to a job
 
