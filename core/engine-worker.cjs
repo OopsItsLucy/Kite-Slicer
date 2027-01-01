@@ -15,7 +15,7 @@ const {ledgeImpact}=require('./ledge-impact.mjs')
 const {relayEvidence}=require('./spool-relay.mjs')
 const {writeFileSync}=require('node:fs')
 let catalog,active,loadError
-try{catalog=init()}catch(e){loadError=e.message}
+try{catalog=init({profileHome:workerData?.profileHome})}catch(e){loadError=e.message}
 function availability(){
  return Object.fromEntries(['cp','orca'].map(key=>{
   try{binary(key);return [key,true]}catch{return [key,false]}

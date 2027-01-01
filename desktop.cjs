@@ -61,7 +61,7 @@ const expose=(name,fn)=>ipcMain.handle('desktop:'+name,async(evt,arg)=>{
  }
 })
 function workerClient(){
- const worker=new Worker(path.join(base,'core','engine-worker.cjs'))
+ const worker=new Worker(path.join(base,'core','engine-worker.cjs'),{workerData:{profileHome:home}})
  const pending=new Map()
  const fail=e=>{for(let p of pending.values())p.reject(e);pending.clear()}
  worker.on('error',fail)

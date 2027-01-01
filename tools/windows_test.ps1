@@ -38,10 +38,10 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 function Get-KitePackage([string]$Path) {
     $db = $installer.OpenDatabase($Path, 0)
     $view = $db.OpenView('SELECT `Property`, `Value` FROM `Property`')
-    $view.Execute()
+    [void]$view.Execute()
     $properties = @{}
     while ($row = $view.Fetch()) { $properties[$row.StringData(1)] = $row.StringData(2) }
-    $view.Close()
+    [void]$view.Close()
     if ($properties.ProductCode -notmatch '^\{[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}\}$' -or
         $properties.ProductName -ne 'Kite Slicer' -or $properties.ARPCOMMENTS -ne 'Kite Slicer - Desktop' -or
         $properties.ContainsKey('ALLUSERS')) { throw 'Unexpected MSI identity or installation context' }

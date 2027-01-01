@@ -73,7 +73,7 @@ function importLocal(db,base){
   for(let entry of fs.readdirSync(dir,{withFileTypes:true})){
    const f=path.join(dir,entry.name),t=path.basename(dir)
    if(entry.isDirectory())visit(f)
-   else if(entry.name.endsWith('.json')&&['machine','process','filament'].includes(t)){
+   else if(entry.isFile()&&entry.name.endsWith('.json')&&['machine','process','filament'].includes(t)){
     try{let a=read(f);if(!a?.name||!a.inherits||!Object.hasOwn(db[t],a.inherits)||Object.hasOwn(db[t],a.name))continue
      // Local deltas must never swap the machine macros or install post-processing.
      for(let k of Object.keys(a))if(/gcode|post_process|mac|password|token|key|include|url/i.test(k))delete a[k]
@@ -84,7 +84,8 @@ function importLocal(db,base){
  }
  visit(path.join(base,'user'))
 }
-function init({pack=packed,base=location}={}){
+function init({pack=packed,base=location,profileHome}={}){
+ const local=require('./user-presets.cjs').savedPresets(profileHome)
  const data=JSON.parse(zlib.gunzipSync(fs.readFileSync(pack)).toString())
  if(data.version!==2)throw Error('Profilpaket 2 fehlt.')
  const device=read(path.join(base,'device.json'),{saved:[],ip:''})
@@ -95,7 +96,10 @@ function init({pack=packed,base=location}={}){
  function vendor(key,db,source){
   if(key==='OrcaFilamentLibrary')return
   if(source==='orca')db.filament={...data.orca.OrcaFilamentLibrary?.filament,...db.filament}
-  if(source==='cp'&&key==='Creality')importLocal(db,base)
+  if(source==='cp'&&key==='Creality'){
+   if(local)importLocal(db,local.dir)
+   importLocal(db,base)
+  }
   if(source==='orca'&&key==='Anycubic')anycubic.addProfiles(db)
   // Only these stock families collide on cross-section. Keep the existing
   // device-specific overrides for all other printer families.
@@ -112,7 +116,7 @@ function init({pack=packed,base=location}={}){
     const bounds=profileBounds(area)
     if(!(bounds.W>0&&bounds.D>0)||area.length<3)throw Error('Keine gültige Druckfläche')
     const personal=raw.from==='User',parent=personal?raw.inherits:name
-    const saved=(device.saved||[]).find(x=>x.machine===name)
+    const saved=local?.saved.find(x=>x.machine===name)||(device.saved||[]).find(x=>x.machine===name)
     const nozzle=nozzles[0],procDefault=first(m.default_print_profile),filDefault=first(m.default_filament_profile)
     function choices(kind,suggested,index){
      const result=new Set([...(index.get(parent)||[]),...(index.get(name)||[])])
