@@ -116,6 +116,9 @@ const extra=[
  newCommand('notifications','Benachrichtigungen und Ruhezeit','bell-ring','Drucker'),
  newCommand('openDesk','Druckmonitor auf dem Schreibtisch öffnen','monitor','Drucker'),
  newCommand('photoRelief','Farbrelief aus Bild','image-plus','Vorbereiten',undefined,'Foto Lithophanie Licht Schichtfarben Motiv'),
+ newCommand('cad','Kite CAD · Entwurf erstellen','drafting-compass','Vorbereiten',undefined,'CAD Skizze Gehäuse konstruieren Schraube Halter'),
+ newCommand('cad','Zahnradpaar konstruieren','cog','Vorbereiten','pair','Evolvente Modul Getriebe Zähne Zahnrad'),
+ newCommand('cad','Stirnrad konstruieren','cog','Vorbereiten','gear','Evolvente Modul Zähne Zahnrad'),
  newCommand('plaque','Schilder, Gravur und Serien erstellen','tags','Vorbereiten'),
  newCommand('plaque','QR-Schild erstellen','qr-code','Vorbereiten','qr'),
  newCommand('stockTab','Materialplan und Bestandsprognose','chart-no-axes-combined','Seiten','supply','Lager Filament Bedarf Vorrat Nachkauf pro Farbe'),
@@ -140,7 +143,7 @@ const extra=[
   ['examples','Beispielmodelle','library'],['relief','Bild als Relief','image'],['orient','Ausrichtung optimieren','scan-line'],['inspectMesh','Netz prüfen und reparieren','scan'],['pattern','Mehrfach anordnen','grid-2x2'],['objectSettings','Objekt und Höhenbereiche einstellen','sliders-horizontal'],['boolean','Körper kombinieren und abziehen','combine'],['toCenter','Modell zentrieren','locate-fixed'],['fit','In Bauraum einpassen','maximize-2'],['movePlate','Auf andere Platte verschieben','panels-top-left'],['analysis','Überhänge einfärben','triangle-right'],
   ['reassign','Filamente neu zuordnen und Farben abgleichen','palette'],
   ['optimizeMaterial','Material sparen und Druckvarianten vergleichen','repeat-2'],
-  ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['exportSettings','Druckprofil exportieren','download'],
+  ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['importOrca','OrcaSlicer-Profile importieren','folder-open'],['exportSettings','Druckprofil exportieren','download'],
   ['export3MF','3MF-Projekt speichern …','package'],['export3MFOptions','3MF zum Teilen …','share-2'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus','Vorschau']
  ].map(x=>newCommand(...x)),
  ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['updates','Nach Updates suchen','refresh-cw'],['about','Über Kite Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),

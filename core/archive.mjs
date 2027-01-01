@@ -50,11 +50,21 @@ export function readToolEvents(data){
  if(!Array.isArray(data))return []
  return data.filter(x=>(['pause','tool'].includes(x?.type)||x?.type==='temp'&&Number.isInteger(x.temp))&&Number.isFinite(x.z)&&x.z>0&&x.z<10000).slice(0,1000).map(x=>x.type==='temp'?{type:x.type,z:x.z,temp:x.temp}:{type:x.type,z:x.z,tool:Number.isInteger(x.tool)&&x.tool>0&&x.tool<=32?x.tool:1})
 }
-function extras(plate){
+function extras(plate,setup){
  const v=plate.processProfile
+ const local=plate.materialProfile
+ let materialProfile
+ if(local!=null){
+  if(!Array.isArray(local.tools)||local.tools.length!==setup.tools.length||!local.tools.length||
+    local.tools.some(t=>!t||typeof t.material!=='string'||!t.material.trim()))
+   throw Error('Filamentbelegung der Platte ist unvollständig.')
+  const {tools,matrix}=readSetup({id:setup.id,tools:local.tools,matrix:local.matrix})
+  if(local.matrix!=null&&!matrix)throw Error('Spülmatrix der Platte prüfen.')
+  materialProfile={tools,matrix}
+ }
  const processProfile=v&&typeof v.process==='string'?{process:str(v.process,300),settings:safeFields(v.settings),intent:str(v.intent,32),processUid:str(v.processUid)}:null
  const braces=restoreBraces(plate.braces)
- return {...(braces?{braces}:{}),processProfile,note:str(plate.note,2400),calibration:str(plate.calibration,36)}
+ return {...(braces?{braces}:{}),...(materialProfile?{materialProfile}:{}),processProfile,note:str(plate.note,2400),calibration:str(plate.calibration,36)}
 }
 export function readPaint(p,count){
  const paint={color:{},support:{},seam:{}}
@@ -77,7 +87,9 @@ export function readProperties(m,count){
 }
 export function packProject(doc,level=3){
  const files={},refs=new Map()
- const meta={format:'Slicer',version:2,name:str(doc.name),setup:readSetup(doc.setup),current:doc.current,plates:[]}
+ // Older releases must not silently print a plate using a different material.
+ const version=doc.plates.some(p=>p.materialProfile)?3:2
+ const meta={format:'Slicer',version,name:str(doc.name),setup:readSetup(doc.setup),current:doc.current,plates:[]}
  for(let plate of doc.plates){
   const models=[]
   for(let m of plate.models){
@@ -89,7 +101,7 @@ export function packProject(doc,level=3){
    }
    models.push({...readProperties(m,m.points.length/9),mesh:refs.get(m.points),position:vector(m.position),rotation:vector(m.rotation),scale:vector(m.scale,true)})
   }
-  meta.plates.push({name:str(plate.name),events:readToolEvents(plate.events),tower:plate.tower,models,...extras(plate)})
+  meta.plates.push({name:str(plate.name),events:readToolEvents(plate.events),tower:plate.tower,models,...extras(plate,meta.setup)})
  }
  files['project.json']=strToU8(JSON.stringify(meta))
  return zipSync(files,{level})
@@ -98,7 +110,7 @@ export function unpackProject(bytes){
  const files=unpack(bytes,name=>name==='project.json'||/^mesh\/\d+\.f32$/.test(name))
  if(!files['project.json'])throw Error('Kein Kite-Projekt.')
  const meta=parseJSON(files['project.json'])
- if(meta.format!=='Slicer'||meta.version!==2||!Array.isArray(meta.plates)||!meta.plates.length||meta.plates.length>200)throw Error('Projektversion nicht unterstützt.')
+ if(meta.format!=='Slicer'||![2,3].includes(meta.version)||!Array.isArray(meta.plates)||!meta.plates.length||meta.plates.length>200)throw Error('Projektversion nicht unterstützt.')
  const doc={name:str(meta.name)||'Projekt',setup:readSetup(meta.setup),current:Math.min(Math.max(0,meta.current|0),meta.plates.length-1),plates:[]}
  const cached=new Map()
  let total=0
@@ -118,7 +130,7 @@ export function unpackProject(bytes){
    if(total>12000000)throw Error('Projekt übersteigt 12 Millionen Dreiecke.')
    models.push({...readProperties(m,points.length/9),points,position:vector(m.position),rotation:vector(m.rotation),scale:vector(m.scale,true)})
   }
-  doc.plates.push({name:str(plate.name)||'Druckplatte',events:readToolEvents(plate.events),tower:Number.isFinite(plate.tower?.x)&&Number.isFinite(plate.tower?.y)?{x:plate.tower.x,y:plate.tower.y}:null,models,...extras(plate)})
+  doc.plates.push({name:str(plate.name)||'Druckplatte',events:readToolEvents(plate.events),tower:Number.isFinite(plate.tower?.x)&&Number.isFinite(plate.tower?.y)?{x:plate.tower.x,y:plate.tower.y}:null,models,...extras(plate,doc.setup)})
  }
  return doc
 }

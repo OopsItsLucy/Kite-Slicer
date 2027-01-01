@@ -21,7 +21,7 @@ function selectContext(hub,d,profile,item,print,notes) {
   const status=d.status||{}
   let link,issue='',deliver
   try {
-    if(!canTransfer(d))throw Error('Für diese Verbindung ist keine Übertragung eingerichtet.')
+    if(!canTransfer(d)&&!(print&&d.type==='acbridge'))throw Error('Für diese Verbindung ist keine Übertragung eingerichtet.')
     link=hub.link(d.id)
     if (!d.enabled||!status.online||!link.isFresh()) throw Error('Gerät ist offline.')
     if (waiting.has(d.id)) throw Error('Für dieses Gerät läuft bereits eine Übertragung.')
@@ -36,7 +36,9 @@ function selectContext(hub,d,profile,item,print,notes) {
       verifyIdle(d,status,profile.model)
       if (pending(link)) throw Error('Start bereits angefordert. Status am Drucker prüfen.')
     }
-    if (isDuet(d.type)) {
+    if (d.type==='acbridge') {
+      deliver=link.prepareUpload(item,profile)
+    } else if (isDuet(d.type)) {
       const problem=duetUploadBlock(d,profile)
       if (problem) throw Error(problem)
       deliver=link.prepareUpload(item,profile)
@@ -61,8 +63,8 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
   const profile=catalog.find(e=>e.id===item.id&&!e.block)
   if (!profile) throw Error('Das Druckerprofil fehlt. Bitte neu slicen.')
   const tools=print?materialsOf(item):(item.tools||[]).map((t,index)=>({...t,index})).filter(t=>item.used?.includes(t.index))
-  const match=hub.list().filter(d=>canTransfer(d)&&fitsDevice(d,item.id,item.hardware)&&
-    (!print||canRequestPrint(d,profile.model,item.slots)))
+  const match=hub.list().filter(d=>fitsDevice(d,item.id,item.hardware)&&
+    (print?canRequestPrint(d,profile.model,item.slots):canTransfer(d)))
   if (!match.length)throw Error('Kein passendes Ziel. Verbindung und Druckerprofil prüfen.')
   const makePlan=d=>selectContext(hub,d,profile,item,print,Array.isArray(request.notes)?request.notes:[])
   const plans=match.map(makePlan)
@@ -127,11 +129,14 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
           }else if(system&&plan.target[system])result.routes=[]
         } catch(e) {
           result.state='withheld'
+          if(device.type==='acbridge')result.temporary=true
           result.reason=clean(e.message)
         }
       }
       return result
-    } finally {waiting.delete(id)}
+    } finally {
+      try{if(device.type==='acbridge')await link.discard(plan.session)}finally{waiting.delete(id)}
+    }
   },refresh)
 }
 module.exports={deliverJob,reviewSettings}

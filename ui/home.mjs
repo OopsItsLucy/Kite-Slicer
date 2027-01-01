@@ -117,7 +117,7 @@ function home() {
   const hero = '<section class="home-hero"><div class="home-art" aria-hidden="true"></div>' +
     '<div class="home-intro"><div class="home-wordmark"><h1>Kite Slicer</h1><button type="button" class="home-version' + (S.updateVersion?' has-update':'') + '"' + act('updates','',lx('Nach Updates suchen')) + '><span>' + h(S.updateVersion?'Update '+S.updateVersion:'v'+S.boot.version) + '</span></button></div>' +
     '<p>' + lx('Starte ein neues Projekt oder ziehe eine Datei hierher.') + '</p>' +
-    '<div class="home-actions">' + btn('new',lx('Neues Projekt'),'plus','primary') + btn('open',lx('Datei öffnen'),'folder-open') + '</div></div></section>'
+    '<div class="home-actions">' + btn('new',lx('Neues Projekt'),'plus','primary') + btn('open',lx('Datei öffnen'),'folder-open') + btn('cad',lx('Kite CAD'),'drafting-compass') + '</div></div></section>'
   page.innerHTML = '<main class="home-main" aria-label="' + lx('Startseite') + '">' + hero +
     '<div class="home-columns"><section class="home-projects">' + currentWork() + homeFiles() +
     '</section><aside class="home-side"><section>' + machine() + '</section>' + shortcuts() +

@@ -1,6 +1,6 @@
 import {lx,isEnglish,labels,setLanguage,uiLanguage} from './language.mjs'
-import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess} from './base.mjs'
-import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,hasTower,towerRect,checkPlate,canUndo,canRedo,undo,edit,arrange,autoPlates,nextPlate,copyModels,newPlate} from './document.mjs'
+import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,color} from './base.mjs'
+import {materialsFor,shownSlots,bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,hasTower,towerRect,checkPlate,canUndo,canRedo,undo,edit,arrange,autoPlates,nextPlate,copyModels,newPlate} from './document.mjs'
 import {fitsDevice} from '../core/machine.mjs'
 import {canShare} from './anycubic.mjs'
 import {canTransfer,canRequestPrint} from '../core/print-capability.mjs'
@@ -69,13 +69,18 @@ export function plates(){
  const external=S.preview?.external&&is
  const tabs=S.plates.map((p,i)=>{
   const data=S.previews.get(p.id)
-  return '<button type="button" class="plate-tab '+(S.current===i?'current':'')+'"'+act('switchPlate',i,p.name+(data?' · '+time(data.stats.seconds):''))+'><span class="mini-plate">'+(i+1)+'</span><span class="clip">'+h(p.name)+'</span>'+(data?ic('circle-check',14):'')+'</button>'
+  const {tools}=materialsFor(p)
+  const slots=[...shownSlots(p.models)]
+  const selected=(slots.length?slots:[1]).map(n=>tools[n-1]).filter(Boolean)
+  const label=selected.map(t=>S.meta.materials.find(m=>m.name===t.material)?.type||shortMat(t.material))
+  const filament=S.plates.length>1?'<span class="plate-material">'+selected.slice(0,3).map(t=>'<i style="--colour:'+color(t.color)+'"></i>').join('')+'<b>'+h([...new Set(label)].slice(0,2).join(' + '))+'</b></span>':''
+  return '<button type="button" class="plate-tab '+(S.current===i?'current':'')+'"'+act('switchPlate',i,p.name+' · '+selected.map(t=>shortMat(t.material)).join(' + ')+(data?' · '+time(data.stats.seconds):''))+'><span class="mini-plate">'+(i+1)+'</span><span class="clip">'+h(p.name)+'</span>'+filament+(data?ic('circle-check',14):'')+'</button>'
  }).join('')
  let busy=S.working
  let actions=is?'<div class="split-button">'+btn('export',lx('G-Code speichern'),'download','big primary')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>':'<div class="split-button">'+btn('slice',lx('Platte slicen'),'layers-3','big primary','',lx('Druckdatei berechnen · Strg+R'),!S.models.some(x=>x.printable)||!!S.meta.block)+ib('sliceMenu','chevron-up',lx('Weitere Optionen'))+'</div>'
  if(is&&!external&&S.preview?.token){
   const targets=S.devices.filter(d=>canTransfer(d)&&fitsDevice(d,S.preview.id,S.preview.hardware))
-  const direct=targets.some(d=>canRequestPrint(d,S.meta.model,S.preview.tools?.length))
+  const direct=S.devices.some(d=>fitsDevice(d,S.preview.id,S.preview.hardware)&&canRequestPrint(d,S.meta.model,S.preview.tools?.length))
   const copy=targets.length?btn('transfer',lx('Nur übertragen'),'send','big store-plate'):btn('printMedia',lx('Datenträger'),'usb','big')
   if(direct)actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('printNow',lx('Druck starten'),'printer','big primary')
   if(!direct&&canShare(S.preview))actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('shareCloud','Anycubic Cloud','cloud-upload','big primary')
@@ -97,7 +102,7 @@ export function dock(){
  const bar=pre?'<div class="row">'+btn('navigate',lx('Bearbeiten'),'arrow-left','small','prepare')+'</div>':'<div class="import-group">'+btn('open',lx('Importieren'),'folder-open','small','',lx('Modelle oder Projekte importieren'))+ib('addMenu','plus',lx('Form, Text oder Beispiel einfügen'))+'</div><span class="sep"></span>'+ib('undo','undo-2',canUndo()?(lx('Rückgängig ·')+' ')+canUndo():lx('Rückgängig · Strg+Z'),'','',!canUndo()||S.working)+ib('redo','redo-2',canRedo()?(lx('Wiederherstellen ·')+' ')+canRedo():lx('Wiederherstellen · Strg+Y'),'','',!canRedo()||S.working)+'<span class="sep"></span>'+tools.filter(([key])=>key==='select'||!Array.isArray(S.config.hiddenTools)||!S.config.hiddenTools.includes(key)||S.tool===key).map(([key,icon,name])=>(key==='cut'?'<span class="sep"></span>':'')+ib('tool',icon,lx(name),key,S.tool===key?'active':'',disabled&&key!=='select')).join('')+'<span class="sep"></span>'+ib('arrange','layout-grid',lx('Automatisch anordnen · A'),'','',disabled)
  const views=ib('camera','house',lx('Gesamtansicht · H'),'home')+ib('camera','scan',lx('Auf Auswahl zoomen · Z'),'focus')+ib('zoom','zoom-in',lx('Vergrößern'),'.78')+ib('zoom','zoom-out',lx('Verkleinern'),'1.28')+'<hr>'+ib('viewMenu','eye',lx('Darstellung'))+(pre?'':ib('analysis','triangle-right',lx('Überhänge einfärben · O'),'',S.analysis?'active':'',disabled))
  let state=''
- if(!pre&&!S.models.length)state='<div class="drop-prompt glass">'+ic('box',30)+('<h3>'+lx('Deine Druckplatte ist leer')+'</h3><span>'+lx('Ziehe ein Modell hierher oder öffne eine Datei.')+'</span><div class="row">')+btn('open',lx('Datei öffnen'),'folder-open','primary')+btn('addMenu',lx('Form hinzufügen'),'plus')+'</div></div>'
+ if(!pre&&!S.models.length)state='<div class="drop-prompt glass">'+ic('box',30)+('<h3>'+lx('Deine Druckplatte ist leer')+'</h3><span>'+lx('Ziehe ein Modell hierher oder öffne eine Datei.')+'</span><div class="row">')+btn('open',lx('Datei öffnen'),'folder-open','primary')+btn('cad','Kite CAD','drafting-compass')+btn('addMenu',lx('Form hinzufügen'),'plus')+'</div></div>'
  else if(!pre){
   const issues=checkPlate()
   S.issues=issues
@@ -134,7 +139,7 @@ export async function navigate(key){
 export function repaint(kind){
  if(S.view==='prepare'){
   S.renderer?.sync()
-  if(['all','profile','settings','process','plates'].includes(kind))call('sidebar')
+  if(['all','profile','settings','process','plates','plateMaterial'].includes(kind))call('sidebar')
   else call('materialsSection')
   call('inspector');call('tree')
  }
@@ -145,7 +150,7 @@ export function repaint(kind){
 function fileMenu(v,b){
  let recent=S.boot.recent.slice(0,5)
  const noParts=!S.plates.some(p=>p.models.some(m=>m.printable&&m.role==='part'))
- menu(b,menuItem('new',lx('Neues Projekt'),'file-plus-2','',lx('Strg+N'))+menuItem('open',lx('Datei öffnen …'),'folder-open','',lx('Strg+O'))+menuItem('save',lx('Projekt speichern …'),'save','',lx('Strg+S'))+menuItem('library',lx('Bibliothek öffnen'),'library-big','',lx('Strg+L'))+menuItem('librarySave',lx('In Bibliothek aufnehmen …'),'book-plus','','',!S.plates.some(p=>p.models.length))+'<hr>'+menuItem('export3MF',lx('3MF-Projekt speichern …'),'package','','',noParts)+menuItem('export3MFOptions',lx('3MF zum Teilen …'),'share-2','','',noParts)+menuItem('exportSTL',lx('Als STL speichern …'),'box','','',!S.models.length)+menuItem('export',lx('G-Code speichern …'),'file-code-2','',lx('Strg+E'),!S.previews.has(S.plate.id)&&S.view!=='preview')+'<hr>'+menuItem('renameProject',lx('Projekt umbenennen'),'pencil')+menuItem('snapshot',lx('Bildschirmfoto …'),'image')+(recent.length?('<hr><small>'+lx('Zuletzt geöffnet')+'</small>')+recent.map(r=>menuItem('recent',r.name.length>34?r.name.slice(0,29)+'…':r.name,'file',r.id)).join(''):'')+'<hr>'+menuItem('workspaces',lx('Arbeitsplätze'),'panels-top-left','',lx('Strg+Umschalt+J'))+menuItem('switchLanguage',isEnglish()?'Sprache · Deutsch':'Language · English','globe',isEnglish()?'de':'en')+menuItem('updates',lx('Nach Updates suchen'),'refresh-cw')+menuItem('about',lx('Über Kite Slicer'),'info'),285)
+ menu(b,menuItem('new',lx('Neues Projekt'),'file-plus-2','',lx('Strg+N'))+menuItem('open',lx('Datei öffnen …'),'folder-open','',lx('Strg+O'))+menuItem('save',lx('Projekt speichern …'),'save','',lx('Strg+S'))+menuItem('library',lx('Bibliothek öffnen'),'library-big','',lx('Strg+L'))+menuItem('importOrca',lx('OrcaSlicer-Profile …'),'folder-open')+menuItem('librarySave',lx('In Bibliothek aufnehmen …'),'book-plus','','',!S.plates.some(p=>p.models.length))+'<hr>'+menuItem('export3MF',lx('3MF-Projekt speichern …'),'package','','',noParts)+menuItem('export3MFOptions',lx('3MF zum Teilen …'),'share-2','','',noParts)+menuItem('exportSTL',lx('Als STL speichern …'),'box','','',!S.models.length)+menuItem('export',lx('G-Code speichern …'),'file-code-2','',lx('Strg+E'),!S.previews.has(S.plate.id)&&S.view!=='preview')+'<hr>'+menuItem('renameProject',lx('Projekt umbenennen'),'pencil')+menuItem('snapshot',lx('Bildschirmfoto …'),'image')+(recent.length?('<hr><small>'+lx('Zuletzt geöffnet')+'</small>')+recent.map(r=>menuItem('recent',r.name.length>34?r.name.slice(0,29)+'…':r.name,'file',r.id)).join(''):'')+'<hr>'+menuItem('workspaces',lx('Arbeitsplätze'),'panels-top-left','',lx('Strg+Umschalt+J'))+menuItem('switchLanguage',isEnglish()?'Sprache · Deutsch':'Language · English','globe',isEnglish()?'de':'en')+menuItem('updates',lx('Nach Updates suchen'),'refresh-cw')+menuItem('about',lx('Über Kite Slicer'),'info'),285)
 }
 function plateMenu(v,b){
  const own=S.plate.processProfile
@@ -193,7 +198,7 @@ export function registerShell(){
   addPlate:()=>edit(lx('Druckplatte ergänzen'),()=>{nextPlate();S.current=S.plates.length-1;S.showcase=false;S.tool='select';select([],false)},'plates'),
   duplicatePlate:()=>edit(lx('Druckplatte duplizieren'),()=>{
    const p=S.plate,b=nextPlate(p.name+(' '+lx('· Kopie')))
-   b.processProfile=clone(p.processProfile);b.note=p.note;b.calibration=p.calibration;if(p.braces)b.braces=clone(p.braces)
+   b.processProfile=clone(p.processProfile);b.materialProfile=clone(p.materialProfile);b.note=p.note;b.calibration=p.calibration;if(p.braces)b.braces=clone(p.braces)
    b.models=copyModels(p.models,true);b.events=clone(p.events);b.tower=clone(p.tower);S.current=S.plates.length-1;S.tool='select';select([],false);S.showcase=false
   },'plates'),
   deletePlate:async()=>{

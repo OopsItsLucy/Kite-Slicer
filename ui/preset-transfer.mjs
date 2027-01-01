@@ -20,6 +20,8 @@ import {
 import { activeProcess, edit, job } from './document.mjs'
 import { sidebar, displayPrinter } from './sidebar.mjs'
 import { options } from '../core/options.mjs'
+import { otherOrcaPreset } from '../core/orca-files.mjs'
+import { importOrca } from './orca-import.mjs'
 import { readPrintProfiles } from '../core/preset-files.mjs'
 import { presetReview, presetChanges, skipLabels, displayValue } from '../core/preset-transfer.mjs'
 
@@ -104,6 +106,7 @@ export async function importSettings(input) {
     if (data.recent) S.boot.recent = data.recent
     file = data.files[0]
   }
+  if (otherOrcaPreset(file)) return importOrca([file])
   const profiles = readPrintProfiles(file)
   const meta = S.meta,
     plate = S.plate,

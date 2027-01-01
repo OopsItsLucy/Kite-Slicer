@@ -2,6 +2,7 @@
 // supports and settings remain untouched until the user adds a copy.
 import {S,api,$,$$,btn,h,ic,tag,field,hint,modal,confirmFoot,clamp,fmt,err,call,clone,toast,time,grams,numberInput,toggle} from './base.mjs'
 import {world,edit,newPlate,copyModels,copyProcess,orientBy,arrange,ground,bed,checkPlate,select,job} from './document.mjs'
+import {copyPlateSupply} from './document.mjs'
 import {working,progress,task} from './tasks.mjs'
 import {miniature} from './miniature.mjs'
 import {jointColors} from './joint-map.mjs'
@@ -11,6 +12,7 @@ function platesFor(models,idx,unassisted){
  let items=models
  for(let run=0;run<18;run++){
   const p=newPlate(labels[idx]+(run?' '+(run+1):''))
+  copyPlateSupply(p)
   p.processProfile=copyProcess()
   if(unassisted){
    p.processProfile.settings.enable_support='0'

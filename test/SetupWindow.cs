@@ -3,6 +3,7 @@
 // a product, reading a user's preferences or launching the desktop.
 using System;
 using System.IO;
+using System.Drawing;
 using System.Text;
 using System.Reflection;
 using System.Windows.Forms;
@@ -58,6 +59,45 @@ internal static class TestWindow
         Console.WriteLine("OK installer release selection, malformed metadata, offline, opt-out");
     }
 
+    // Simulate painting over a dirty buffer, including the accent colour
+    // left by the adjacent button. No live setup or user input is required.
+    static void CheckButtonCorners(SetupWindow window)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        using (Bitmap background = new Bitmap(window.ClientSize.Width, window.ClientSize.Height))
+        {
+            using (Graphics canvas = Graphics.FromImage(background))
+            {
+                canvas.Clear(window.BackColor);
+                using (var args = new PaintEventArgs(canvas, window.ClientRectangle))
+                    typeof(SetupWindow).GetMethod("OnPaintBackground", flags).Invoke(window, new object[] { args });
+            }
+            foreach (string field in new string[] { "language", "primary", "secondary", "upgrade" })
+            {
+                var control = (Button)typeof(SetupWindow).GetField(field, flags).GetValue(window);
+                using (Bitmap output = new Bitmap(control.Width, control.Height))
+                {
+                    using (Graphics canvas = Graphics.FromImage(output))
+                    {
+                        canvas.Clear(Color.Magenta);
+                        using (var args = new PaintEventArgs(canvas, control.ClientRectangle))
+                            control.GetType().GetMethod("OnPaint", flags).Invoke(control, new object[] { args });
+                    }
+                    foreach (int x in new int[] { 0, control.Width - 1 })
+                        foreach (int y in new int[] { 0, control.Height - 1 })
+                        {
+                            Color a = output.GetPixel(x, y), b = background.GetPixel(control.Left + x, control.Top + y);
+                            int error = Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+                            Expect(error <= 4, field + " corner differs from the setup surface " + a + " " + b);
+                        }
+                    Expect(output.GetPixel(6, control.Height / 2).ToArgb() != Color.Magenta.ToArgb(),
+                        "Button fill " + field);
+                }
+            }
+        }
+        Console.WriteLine("OK all four buttons match header and footer in all corners");
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -67,6 +107,7 @@ internal static class TestWindow
             FieldInfo phase = typeof(SetupWindow).GetField("phase", BindingFlags.NonPublic | BindingFlags.Instance);
             using (SetupWindow window = new SetupWindow()) {
                 Expect(window.Handle != IntPtr.Zero && !window.Visible, "Hidden setup handle");
+                CheckButtonCorners(window);
                 phase.SetValue(window, Phase.Install);
                 window.Close();
                 Expect(!window.IsDisposed, "Protected active installation");

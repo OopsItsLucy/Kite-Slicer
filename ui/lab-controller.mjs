@@ -1,4 +1,5 @@
 import {S,api,$,uid,ic,btn,modal,hint,confirmFoot,submitBtn,ask,clamp,date,shortMat,clone,err,use,toast,saveSoon} from './base.mjs'
+import {plateSetup} from './document.mjs'
 import {bed,activeProcess,edit,select,checkPlate,job} from './document.mjs'
 import {working,task,progress} from './tasks.mjs'
 import {illustrated} from './thumbnails.mjs'
@@ -39,7 +40,7 @@ function context(){
  const origin=source?.plan.device.plateId
  const plate=source?(origin?S.plates.find(p=>p.id===origin)||S.plate:null):S.plate
  const printer=S.profiles.machines?.find(x=>x.id===S.setup.preset)?.name||displayPrinter().replaceAll('_',' ')
- return labContext({meta:S.meta,setup:S.setup,source:activeProcess(plate),printer,area:bed(),slot:slot(),
+ return labContext({meta:S.meta,setup:plateSetup(plate),source:activeProcess(plate),printer,area:bed(),slot:slot(),
   plateId:plate?.processProfile?plate.id:null,spools:spools()})
 }
 export function materialLabBody(){
@@ -245,7 +246,7 @@ async function labUse(id,b){
     if(plan.kind==='flow'){
      tool.overrides={...tool.overrides,flow:change.after}
      tool.profile=saved?.uid||null
-    }else if(plan.kind==='purge')S.setup.matrix=matrix
+    }else if(plan.kind==='purge')S.supply.matrix=matrix
     else{
      const target=plan.device.plateId?S.plates.find(a=>a.id===plan.device.plateId)?.processProfile:S.setup
      if(!target)throw Error('Ausgangsprozess nicht mehr verfügbar.')

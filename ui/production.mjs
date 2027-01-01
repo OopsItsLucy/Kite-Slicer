@@ -120,12 +120,12 @@ function optimizeMaterial(v,b){
 }
 function variant(id,cfg){
  const base=S.plate
- const next=()=>({...base,models:copyModels(base.models),events:clone(base.events),tower:clone(base.tower),processProfile:copyProcess(base)})
+ const next=()=>({...base,models:copyModels(base.models),events:clone(base.events),tower:clone(base.tower),materialProfile:clone(base.materialProfile),processProfile:copyProcess(base)})
  const p=next()
  if(id==='split'){
   return cfg.info.split.map((g,i)=>({
    ...newPlate(base.name+' · '+(g.slots.length===1?'Platz ':'Plätze ')+g.slots.join(' + ')),note:base.note,
-   id:i?uid():base.id,tower:clone(base.tower),processProfile:copyProcess(base),models:copyModels(g.items)
+   id:i?uid():base.id,tower:clone(base.tower),materialProfile:clone(base.materialProfile),processProfile:copyProcess(base),models:copyModels(g.items)
   }))
  }
  if(id==='copies'){

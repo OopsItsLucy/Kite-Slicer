@@ -17,6 +17,26 @@ Für den Kobra 2 Pro genügt das passende Profil. Die IP-Adresse brauchst du daf
 
 Die Funktion ist experimentell. Getestet wurden die echte Anmeldeseite, eine simulierte Dateiübergabe und das Wiederöffnen einer Testsitzung nach einem Neustart. Ein durchgängiger Test mit einem gekoppelten Drucker steht aus. Beim Anmelden gilt die Datenverarbeitung des Anbieters. Nach deiner Freigabe erhält die Website den Dateinamen und den G-Code einschließlich darin enthaltener Metadaten.
 
+## Home Assistant
+
+**Optional und experimentell.** Für diesen Weg muss die [Anycubic Cloud Integration für Home Assistant](https://github.com/ljschmitt/hass-anycubic_cloud_v3/blob/master/README.en.md) bereits eingerichtet sein. Die Entwicklung orientiert sich an Version 0.5.6. Kite installiert weder einen Server noch die Integration. Die normale Anycubic-Webanmeldung und die Verbindung über Home Assistant sind getrennt.
+
+1. Öffne **Drucker → Drucker hinzufügen**. Wähle als Verbindung **Anycubic · Home Assistant** und gib die vollständige Adresse deines eigenen Servers ein. Verwende möglichst HTTPS. HTTP ist nur mit einer privaten IPv4-Adresse und ausdrücklicher Bestätigung möglich. Im unverschlüsselten Netz können Anmeldedaten mitgelesen werden.
+2. Prüfe die Adresse im Anmeldefenster. Kite erhält die Rechte des freigegebenen Kontos. Es liest das Geräte- und Entitätsverzeichnis sowie verfügbare Aktionen, um die Drucker zuzuordnen. Die Freigabe bleibt über den Schlüsselspeicher des Systems erhalten. Ein ausgewähltes Kamerabild kommt über deinen Server. Lass das Feld bei Bedarf auf **Keine Kamera**.
+3. Wähle Gerät und Düse. Lade das zugehörige Profil. Für Kobra 2 Pro, Plus und Max lässt sich ein in Kite frisch geslicter einfarbiger Auftrag mit höchstens 96 MiB starten, sofern der Server die passende Druckaktion anbietet und der Drucker seinen freien Zustand aktuell meldet.
+4. Prüfe unter **Vorschau → Druck starten** erneut das Ziel, die leere Platte, das Material und die Düse. Erst nach Bestätigung geht die Datei mit ihrem Namen über Home Assistant und die Anycubic Cloud zum Drucker. Die Aktion verwendet eine temporäre Datei. Eine bereits in der Cloud gespeicherte Datei wird hier nicht ausgewählt.
+5. Kontrolliere den Start direkt am Gerät. Bei einer fehlenden Bestätigung warte und prüfe den aktuellen Auftrag. Wiederhole einen unklaren Befehl nicht. Pause, Fortsetzen und Abbrechen erscheinen nur bei passender Aktion und eindeutig erkanntem Auftrag. Entferne die Verbindung über das Druckermenü. War der Server offline, widerrufe die Kite-Sitzung zusätzlich in Home Assistant.
+
+**Teststand.** Die Verbindung wurde mit simulierten Anmeldungen, Gerätedaten und Dienstaufrufen einschließlich Abbrüchen und veralteten Meldungen geprüft. Ein durchgängiger physischer Test mit einem Kobra 2 steht aus.
+
+### Home Assistant in English
+
+If the [Anycubic Cloud integration](https://github.com/ljschmitt/hass-anycubic_cloud_v3/blob/master/README.en.md) is already working on your own Home Assistant server, choose **Printers → Add printer → Anycubic · Home Assistant**. Enter your server address. Prefer HTTPS. Plain HTTP on a confirmed private IPv4 address exposes login and print data to the network. Check the address before signing in. The authorisation can carry the full rights of your account. Kite lists device and entity records and available services, and stores the grant using the OS key store. A camera is optional.
+
+Select a printer and nozzle and load its profile. On Kobra 2 Pro, Plus and Max, choose **Start print** in Preview for a newly sliced, single-material job up to 96 MiB. Check the empty bed, nozzle and material. After confirmation, the file goes through Home Assistant and Anycubic Cloud. This experimental path requires the corresponding service and a fresh idle report. It cannot start a previously uploaded cloud file. Check the actual printer before repeating any unconfirmed command. Controls depend on the observed job and available actions.
+
+Remove the connection from the printer menu. If the server was offline, revoke the session in Home Assistant too. Sign-in, state changes, temporary uploads and actions have been tested with simulated devices. Testing a real print through the service is still pending.
+
 ## Anycubic Cloud in English
 
 1. Connect the printer to Wi-Fi and pair it once in the [Anycubic app](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start). Select **Kobra 2 Pro → Anycubic Cloud** during setup. No printer IP is needed.

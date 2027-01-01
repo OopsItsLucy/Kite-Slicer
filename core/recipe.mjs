@@ -1,5 +1,6 @@
 // Optional data in our project format. Always keep the mesh as the primary
 // representation. Unknown generators and external font/SVG files are ignored.
+import {cadRecipe} from './cad-design.mjs'
 const forms=new Set(['cube','cylinder','sphere','cone','torus','prism','text','ripple','tray','gear','label'])
 const fonts=new Set(['inter_regular','inter_semibold','inter_extrabold','inter_italic','helvetiker_bold','helvetiker_regular','gentilis_bold','optimer_regular'])
 const numbers=new Set('w d h t r sides diam bottom top tube size space diameter height ribs twist wall base depth width radius teeth bore rotation dia dx dy angle weight stretch track spacing slant'.split(' '))
@@ -9,6 +10,7 @@ const choices={
  holes:['none','left','pair'],level:['L','M','Q','H'],align:['left','center','right']
 }
 export function recipe(input){
+ if(input?.name==='cad'&&input.v===1)return cadRecipe(input)
  if(!input||input.v!==1||!forms.has(input.name)||!input.values||typeof input.values!=='object')return null
  const values={}
  for(const [key,val] of Object.entries(input.values)){

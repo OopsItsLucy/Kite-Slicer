@@ -41,6 +41,7 @@ function printLimits(s,plate){
  return warn
 }
 async function calculate(plate){
+ const tools=plate.materialProfile?.tools||S.setup.tools
  const pre=checkPlate(plate)
  if(pre.some(v=>v.level==='block'))throw Error(plate.name+' · '+pre.find(v=>v.level==='block').text)
  progress(lx('Modellvorschaubilder erstellen'))
@@ -48,7 +49,7 @@ async function calculate(plate){
  const s=await api.slice({...request,compact:true,verifyRelay:needsProof(plate)})
  s.tools=s.tools.map((v,i)=>{
   const mat=materialAt(S.meta,v.material,i+1)
-  return {...v,spool:S.tools[i]?.spool,twinSpool:S.tools[i]?.twinSpool,price:mat?.price,density:mat?.density,type:mat?.type}
+  return {...v,spool:tools[i]?.spool,twinSpool:tools[i]?.twinSpool,price:tools[i]?.overrides?.price??mat?.price,density:tools[i]?.overrides?.density??mat?.density,type:mat?.type}
  })
  s.tools=tandemTools(s.tools,s.stats.tandem,S.inventory.spools)
  s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=displayPrinter()

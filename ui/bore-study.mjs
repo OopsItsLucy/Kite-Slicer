@@ -2,10 +2,12 @@
 // printer, material, fixed height and no extra supports in both temporary jobs.
 import {api,fmt,grams,time,ic,h,hint,err} from './base.mjs'
 import {makeModel,copyProcess,newPlate,job,checkPlate,arrange} from './document.mjs'
+import {copyPlateSupply} from './document.mjs'
 export function borePlate(points,name,slot,settings){
  const plate=newPlate(name)
  const model=makeModel(points,name,{slot})
  plate.models=[model]
+ copyPlateSupply(plate)
  plate.processProfile=copyProcess()
  const change=plate.processProfile.settings
  Object.assign(change,{layer_height:String(settings.layer),initial_layer_print_height:String(settings.first),raft_layers:'0',

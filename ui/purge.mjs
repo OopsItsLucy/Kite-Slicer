@@ -8,7 +8,7 @@ import {defaultMatrix,purgeEstimate} from '../core/channels.mjs'
 export function matrixDialog(){
  if(S.tools.length<2)throw Error('Füge zunächst ein zweites Filament hinzu.')
  const colors=S.tools.map(t=>color(t.color)),n=colors.length
- const initial=S.setup.matrix||defaultMatrix(colors)
+ const initial=S.supply.matrix||defaultMatrix(colors)
  const defaults=defaultMatrix(colors)
  const factor=parseFloat(process().flush_multiplier)||1
  const tools=S.tools.map((t,i)=>{
@@ -46,7 +46,7 @@ export function matrixDialog(){
  function apply(matrix,mult){
   if(mult===factor&&matrix.every((x,i)=>x===initial[i]))return
   edit('Spülmatrix',()=>{
-   S.setup.matrix=matrix
+   S.supply.matrix=matrix
    if(mult!==factor)activeProcess().settings.flush_multiplier=String(mult)
   },'settings')
  }

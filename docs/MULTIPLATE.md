@@ -2,6 +2,18 @@
 
 **3MF-Projekt speichern …** schreibt die druckbaren Objekte aller gewählten Platten in eine Datei. Bei einer einzigen Platte öffnet sich direkt der Speicherdialog. Für eine Auswahl oder eine Weitergabe ohne Profil gibt es **3MF zum Teilen …**.
 
+## Material pro Platte
+
+Wähle eine Druckplatte und öffne das Filament am gewünschten Platz. Bei mehreren Platten stehen **Nur diese Platte** und **Für alle Platten** zur Auswahl. Die erste Option trennt die Materialauswahl dieser Platte vom Projekt. Die zweite setzt den gewählten Platz auf allen Platten. Andere Plätze behalten ihre Belegung.
+
+Beispiel mit Gehäuse und Deckel. Wähle auf Platte 1 eine PLA-Spule. Wähle auf Platte 2 mit **Nur diese Platte** PETG. Prüfe nach dem Slicen für beide Platten Temperatur, Masse und Spulenzuordnung. Bei einem manuellen Materialwechsel musst du die passende Spule vor dem jeweiligen Druck laden.
+
+Das Projekt verwendet dieselbe Drucker- und Düsenvariante sowie die gleiche Anzahl von Plätzen für alle Platten. So bleiben die Materialnummern für Bemalungen gültig. Speichere das Projekt als **.slicer**, wenn du auch die lokale Spulenzuordnung behalten möchtest.
+
+### Material per plate
+
+Select a plate, open the desired filament slot and choose **This plate only** or **All plates**. The second option changes only the selected slot on all plates. Profiles, colours, spool assignment and temperature overrides can differ across plates. The printer, nozzle and slot count are shared. Check the material in the physical printer before each job. Save a **.slicer** project for local spool assignments.
+
 ## Speichern und weitergeben
 
 1. Gib den Platten eindeutige Namen. Die aktive Platte liefert das Titelbild, sofern sie ausgewählt ist. Sonst dient die erste ausgewählte Platte als Titel.

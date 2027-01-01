@@ -25,6 +25,7 @@ export function materialTypes(items){
  const main=['PLA','PETG','ABS','TPU','ASA']
  return [...main.filter(k=>list.includes(k)),...list.filter(k=>!main.includes(k)).sort()]
 }
+import {swatchIcon} from './spool-icon.mjs'
 export function materialsSection(){
  const el=$('#material-box')
  if(!el)return
@@ -37,7 +38,8 @@ export function materialsSection(){
   const active=status?.online&&status?.slot===num
   const spool=S.inventory.spools?.find(x=>x.id===t.spool)
   const tip=[(lx('Platz')+' ')+num+' · '+label,spool?.name,active?lx('Am Drucker aktiv'):'',lx('Klick für Farbe und Material')].filter(Boolean).join('\n')
-  return '<button class="slot '+(S.slot===num?'current':'')+(active?' loaded':'')+'"'+act('material',num,tip)+'>'+chip(t.color,num)+'<span class="clip">'+h(S.tools.length>=3?type:label)+'</span>'+(S.tools.length<3?ic('chevron-down',14):'')+'</button>'
+  const badge=S.tools.length<3?'<span class="slot-roll">'+swatchIcon(t.color,39,spool?100*spool.remaining/Math.max(1,spool.total):100)+(S.tools.length>1?'<i>'+num+'</i>':'')+'</span>':chip(t.color,num)
+  return '<button class="slot '+(S.slot===num?'current':'')+(active?' loaded':'')+'"'+act('material',num,tip)+'>'+badge+'<span class="clip">'+h(S.tools.length>=3?type:label)+'</span>'+(S.tools.length<3?ic('chevron-down',14):'')+'</button>'
  }).join('')
  let right=''
  if(S.meta.system)right+=tag(S.meta.system,status?.online&&(status?.cfs||status?.canvas)?'good':'')
@@ -47,8 +49,9 @@ export function materialsSection(){
  const types=materialTypes(S.meta.materials)
  const summary=types.slice(0,4).join(' · ')+(types.length>4?' +'+(types.length-4):'')
  const editLabel=isEnglish()?'Choose material':'Material wählen'
+ const rejoin=S.plate.materialProfile?'<button type="button" class="supply-rejoin"'+act('useProjectMaterials','',lx('Projektmaterial verwenden'))+'>'+ic('layers',14)+lx('Eigenes Material')+'<span>'+lx('Zurücksetzen')+'</span></button>':''
  const switcher='<button type="button" class="material-link"'+act('material',S.tools[S.slot-1]?S.slot:1,editLabel+' · '+types.join(', '))+'><b>'+editLabel+'</b><span class="clip">'+h(summary)+'</span>'+ic('chevron-right',14)+'</button>'
- el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis',lx('Filament und Spülmatrix'),'','tiny')+'</div></div><div class="slotbar '+(S.tools.length>8?'compact':'')+'" style="--count:'+(S.tools.length>8?8:Math.min(4,S.tools.length))+'">'+slots+'</div>'+switcher
+ el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis',lx('Filament und Spülmatrix'),'','tiny')+'</div></div><div class="slotbar '+(S.tools.length>8?'compact':'')+'" style="--count:'+(S.tools.length>8?8:Math.min(4,S.tools.length))+'">'+slots+'</div>'+switcher+rejoin
 }
 export function userProcesses(){
  return (S.profiles.processes||[]).filter(f=>f.id===S.meta.id)
@@ -217,7 +220,7 @@ export function registerSidebar(){
    b.textContent=relative?'%':o.unit==='%'?'mm':o.unit||'×'
    el.value='';el.placeholder=relative?'%':lx('Wert');el.focus()
   },
-  processMenu:(v,b)=>menu(b,menuItem('saveProcess',lx('Profil speichern'),'bookmark-plus')+menuItem('manageProcesses',lx('Eigene Profile'),'book-marked')+menuItem('diffProcess',lx('Werte vergleichen'),'columns-2')+'<hr>'+menuItem('exportSettings',lx('Profil exportieren'),'download')+menuItem('importSettings',lx('Profil importieren'),'upload')),
+  processMenu:(v,b)=>menu(b,menuItem('saveProcess',lx('Profil speichern'),'bookmark-plus')+menuItem('manageProcesses',lx('Eigene Profile'),'book-marked')+menuItem('diffProcess',lx('Werte vergleichen'),'columns-2')+'<hr>'+menuItem('exportSettings',lx('Profil exportieren'),'download')+menuItem('importSettings',lx('Profil importieren'),'upload')+menuItem('importOrca',lx('OrcaSlicer-Profile …'),'folder-open')),
   saveProcess:async()=>{
    let name=await textPrompt(lx('Druckprofil speichern'),'Name',shortProcess(activeProcess().process)+(' '+lx('· Anpassung')),lx('Speichern'))
    if(!name)return

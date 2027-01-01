@@ -35,6 +35,8 @@ export function canTransfer(d) {
     (d.type!=='bambu'||!!d.fileFingerprint)
 }
 export function canRequestPrint(d,model,slots=1) {
+  if(d?.type==='acbridge')return /^Anycubic Kobra 2 (Pro|Plus|Max)$/.test(model)&&kobraProfile(d.profile)===model&&
+    d.model===model&&!d.variant&&!d.hardware&&slots===1
   if(isDuet(d?.type))return duetTemplate(d.profile)?.model===model&&!d.variant&&!d.hardware&&slots===1
   if(d?.type==='elegoo')return !d.status?.canvas&&carbonProfile(d.profile)?.model===model&&!d.variant&&!d.hardware&&slots===1
   return canTransfer(d)&&startSupported(d.type,model)&&!(d.type==='anycubic'&&d.uploadOnly)

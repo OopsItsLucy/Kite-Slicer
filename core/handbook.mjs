@@ -37,14 +37,15 @@ export const subjects = [
       [
         'PROFILTRANSFER',
         'Druckprofile übernehmen',
-        'Slicer Voreinstellungen JSON INI CURAPROFILE importieren',
-        'importSettings',
+        'OrcaSlicer Profile Drucker Filament JSON INI CURAPROFILE importieren',
+        'importOrca', 'importSettings',
       ],
     ],
   ],
   [
     'Modelle vorbereiten',
     [
+      ['CAD', 'Kite CAD', 'Konstruieren Skizze Zahnräder Getriebe Gehäuse CAD design gear enclosure', 'cad', 'cad/pair'],
       ['BIBLIOTHEK', 'Bibliothek', 'wiederverwenden Vorlagen Sammlung Modellablage'],
       ['PRAEZISION', 'Messen und ausrichten', 'Durchmesser Abstand Wandstärke Lineal', 'precision/measure'],
       ['NESTING', 'Platten optimieren', 'Nesting Bauteile verschachteln Ausrichtung Verteilung', 'nest'],

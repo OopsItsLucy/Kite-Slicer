@@ -15,6 +15,7 @@ import zipfile
 
 from build import (NODE, TOOLS, acquire, app_files, log, mac_info, mounted, sha256)
 from verify_build import check_app, require
+import mac_layout
 
 NAME = "Kite Slicer"
 APP = NAME + ".app"
@@ -105,18 +106,23 @@ def build(options, image):
         shutil.copy2(resources / "app/assets/icon.icns", resources / (NAME + ".icns"))
         sign_local(bundle)
         (stage / "Applications").symlink_to("/Applications", target_is_directory=True)
+        mac_layout.prepare_art(stage, temp)
         # A hosted runner can briefly hold the disk staging area after
         # signing. Retry only that specific failure, always to a fresh path.
         for attempt in range(3):
             part = temp / ("kite-" + str(attempt) + ".dmg")
             result = subprocess.run(
-                ["hdiutil", "create", "-volname", NAME, "-fs", "HFS+", "-format", "UDZO",
-                 "-imagekey", "zlib-level=7", "-srcfolder", stage, part],
+                ["hdiutil", "create", "-volname", NAME, "-fs", "HFS+", "-format", "UDRW",
+                 "-srcfolder", stage, part],
                 stderr=subprocess.PIPE, text=True, env={**os.environ, "LC_ALL": "C"})
             if result.stderr:
                 print(result.stderr, file=sys.stderr)
             if result.returncode == 0:
-                with part.open("rb") as src, image.open("xb") as dest:
+                mac_layout.personalise(part, temp, options.layout)
+                final = temp / "compressed.dmg"
+                run("hdiutil", "convert", part, "-format", "UDZO", "-imagekey", "zlib-level=7",
+                    "-o", final)
+                with final.open("rb") as src, image.open("xb") as dest:
                     shutil.copyfileobj(src, dest, length=1024**2)
                 break
             if attempt == 2 or "resource busy" not in result.stderr.lower():
@@ -125,12 +131,13 @@ def build(options, image):
     log("DMG SHA256", sha256(image))
 
 
-def validate(image, cache, test_desktop):
+def validate(image, cache, test_desktop, layout):
     run("hdiutil", "verify", image)
     with tempfile.TemporaryDirectory(prefix="kite-copy-") as directory:
         copy = Path(directory) / APP
         with mounted(image, Path(directory) / "volume") as volume:
             require(os.readlink(volume / "Applications") == "/Applications", "Missing install shortcut")
+            mac_layout.check_layout(volume, layout)
             run("ditto", volume / APP, copy)
         run("codesign", "--verify", "--deep", "--strict", "--verbose=2", copy)
         contents = copy / "Contents"
@@ -162,7 +169,9 @@ if __name__ == "__main__":
     if sys.platform != "darwin" or args.image.suffix.lower() != ".dmg":
         cli.error("Run on macOS and specify a .dmg output path")
     args.cache = args.cache.resolve()
+    args.cache.mkdir(parents=True, exist_ok=True)
+    args.layout = mac_layout.modules(args)
     target = args.image.resolve()
     if not args.verify_only:
         build(args, target)
-    validate(target, args.cache if args.offline else None, args.test_desktop)
+    validate(target, args.cache if args.offline else None, args.test_desktop, args.layout)

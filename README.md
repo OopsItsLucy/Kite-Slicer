@@ -1,6 +1,6 @@
 # Kite Slicer
 
-**[Download for Windows · EXE](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe)** &nbsp; · &nbsp; **[Download for Mac · DMG](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg)** &nbsp; · &nbsp; [Source code · ZIP](https://github.com/OopsItsLucy/Kite-Slicer/archive/refs/tags/v0.22.3.zip)
+**[Download for Windows · EXE](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe)** &nbsp; · &nbsp; **[Download for Mac · DMG](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg)** &nbsp; · &nbsp; [Source code · ZIP](https://github.com/OopsItsLucy/Kite-Slicer/archive/refs/tags/v0.23.0.zip)
 
 [Quick start · PDF](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Quick-Start.pdf) · [Install and update](docs/INSTALL.md) · [Deutsch · Installation und Updates](docs/INSTALL.md#kite-slicer-installieren) · [Find your printer](docs/PRINTERS.md) · [Print over LAN / Direkt drucken](docs/LAN-PRINTING.md) · [Release notes and checksums](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
 
@@ -16,17 +16,21 @@ Kite Slicer is an open-source desktop app for filament 3D printing. Choose a pri
 
 On first launch, Kite downloads and verifies its slicing components. You can also use the [offline setup](docs/INSTALL.md#first-launch). You do not need another slicer or a cloud account. The Windows installer has no trusted publisher certificate and the Mac app has local signing only, without Apple notarization. Your system may warn or block installation. Keep its protections enabled.
 
+**New in 0.23** · [Design a part in Kite CAD](docs/CAD.md), choose different filaments and spools for each plate, and [review OrcaSlicer printer, filament and print profiles](docs/PROFILTRANSFER.md#orca-bundles). The new Finder layout shows where to drag Kite Slicer on macOS.
+
 **Find your printer** · During setup and in **Printers → Add printer**, Kite can find [compatible printers and print servers](docs/LAN-PRINTING.md#print-over-lan) on the local network. Check the detected model, nozzle and address before pairing. Manual setup and offline slicing remain available.
 
 **Schon Kite installiert?** Ab Version 0.22.2 findest du unter **Kite → Nach Updates suchen** die neue Version. Bei älteren Ausgaben installierst du das passende Paket einmal von Hand. [Deutscher Einstieg](docs/EINSTIEG.md) · [English quick start](docs/ENGLISH.md) · [Contribute](CONTRIBUTING.md)
 
-**Kobra 2 Pro over Wi-Fi** · Select **Anycubic Cloud** in Preview and sign in to the account paired with your printer. Approve a single-material G-code file, verify it in the cloud and start from the Anycubic app. This [experimental workflow](docs/ANYCUBIC.md#anycubic-cloud-in-english) requires no printer IP address.
+**Kobra 2 Pro over Wi-Fi** · Select **Anycubic Cloud** in Preview and sign in to the account paired with your printer. Approve a single-material G-code file, verify it in the cloud and start from the Anycubic app. This [experimental workflow](docs/ANYCUBIC.md#anycubic-cloud-in-english) requires no printer IP address. Users who already run the Anycubic Cloud integration in Home Assistant can also [try a reviewed direct start](docs/ANYCUBIC.md#home-assistant) from a freshly sliced, single-material plate on a Kobra 2 Pro, Plus or Max.
 
 Choose English or German during setup. Press Ctrl+K or Command+K to search for tools and settings. Some detailed tools and handbook chapters are still in German.
 
 | Prepare a model | Inspect the layers |
 | --- | --- |
 | [![Mint spiral cup on the build plate](docs/media/prepare.jpg)](docs/media/prepare.jpg) | [![Layer preview of the same cup](docs/media/layers.jpg)](docs/media/layers.jpg) |
+| **Edit an involute gear pair** | **Choose a spool for one plate** |
+| [![Kite CAD showing two editable spur gears](docs/media/cad-gears.png)](docs/CAD.md) | [![Selecting blue PETG for an enclosure lid](docs/media/plate-filament.png)](docs/MULTIPLATE.md) |
 | **Design a printable bore** | **Track filament** |
 | [![Bore with a short bridging roof](docs/media/bores.jpg)](docs/media/bores.jpg) | [![Sample inventory of eight spools](docs/media/spools.jpg)](docs/media/spools.jpg) |
 
@@ -110,7 +114,7 @@ Each of these 479 profiles also generated a five-piece test plate at 46 degrees 
 
 The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
-For 0.22.6, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) run the same disk image on Intel and Apple Silicon and upgrade the published 0.22.3 Windows installation. They cover first launch, automatic discovery with simulated printers, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. Printer command tests use simulated devices.
+For 0.23.0, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) run the same disk image on Intel and Apple Silicon and upgrade the published 0.22.3 Windows installation. They cover first launch, automatic discovery with simulated printers, an editable CAD gear pair, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. Printer command tests use simulated devices.
 
 ## Build a standalone copy
 
@@ -191,7 +195,7 @@ Use a trusted local network. The device editor accepts an explicit private IPv4 
 | Compatible Creality K1 and K2 families, Hi, selected Ender, CR and SPARKX models | Send a plate or request a reviewed start. A finished job can release the printer once it signals full completion, standby and both heater targets off. Review the CFS slots and clear the plate. |
 | Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) | Use your configured printer host with a matching profile. Direct start requires a fresh idle state and an exact file readback. |
 | Bambu Lab | Pair the local file connection to send print packages. Supported single-nozzle models accept start requests when their firmware allows local control. Review the AMS mapping. For H2C, H2D, H2D Pro and X2D start at the machine. |
-| Anycubic | Select Anycubic LAN for compatible Kobra 3, 4, S1 and X models. Direct start depends on local control and file access. Check ACE slots. The stock Kobra 2 Pro supports USB or the [Anycubic Cloud file handoff](docs/ANYCUBIC.md#anycubic-cloud-in-english). Start in the Anycubic app after checking the file. |
+| Anycubic | Select Anycubic LAN for compatible Kobra 3, 4, S1 and X models. Direct start depends on local control and file access. Check ACE slots. The stock Kobra 2 Pro supports USB or the [Anycubic Cloud file handoff](docs/ANYCUBIC.md#anycubic-cloud-in-english). Start in the Anycubic app after checking the file. The optional [Home Assistant connection](docs/ANYCUBIC.md#home-assistant) supports a separate, experimental start request for new single-material slices. |
 | Supported Duet, DSF and original Elegoo Centauri Carbon configurations | Review and start a single-colour job on compatible hardware. When using CANVAS start on the device. |
 
 See the [setup guide, exact model list and limitations](docs/LAN-PRINTING.md). Every direct start requires your confirmation. If the printer does not confirm the job, check the device before doing anything else.
@@ -203,7 +207,7 @@ See the [setup guide, exact model list and limitations](docs/LAN-PRINTING.md). E
 
 ## Privacy and release status
 
-With update checks enabled, Kite reads public GitHub release information at startup and once a day while it is running. The interactive Windows installer also checks for a newer stable installer. Your printer data, credentials and projects stay local. From 0.22.3 you can opt in to downloading and verifying future updates automatically. You decide when to install. See [Updates and earlier copies](docs/INSTALL.md#updates-and-earlier-copies).
+With update checks enabled, Kite reads public GitHub release information at startup and once a day while it is running. The interactive Windows installer also checks for a newer stable installer. Update checks send no projects, printer details or credentials. Printing through a cloud provider sends the approved job to that provider. The optional Home Assistant connection stores its sign-in locally using the OS key store. From 0.22.3 you can opt in to downloading and verifying future updates automatically. You decide when to install. See [Updates and earlier copies](docs/INSTALL.md#updates-and-earlier-copies).
 
 Keep personal builds, devices, backups, user presets, camera frames and job files private. The `--personal` argument creates a local build that can contain a LAN address, profile names and machine adjustments. Never include these in a public release. The source checkout works without any personal folder. Connecting a device is an explicit choice in a generic build.
 

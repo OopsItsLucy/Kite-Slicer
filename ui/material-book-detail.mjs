@@ -1,5 +1,6 @@
 import {lx,uiLanguage} from './language.mjs'
 import {S,h,ic,ib,btn,chip,tag,fmt,grams,date,hint,shortMat} from './base.mjs'
+import {plateSetup} from './document.mjs'
 import {bed} from './document.mjs'
 import {labContext} from '../core/lab-plan.mjs'
 import {templateName,careKinds,dayLabel,offsetLabel} from '../core/material-book.mjs'
@@ -49,7 +50,7 @@ function linkedProfile(r){
  if(!r.grade||!S.tools.some(t=>t.spool===r.s.id))return ''
  let cards
  try{
-  cards=profileCheck(r,labContext({meta:S.meta,setup:S.setup,spools:S.inventory.spools,area:bed()}).materials)
+  cards=profileCheck(r,labContext({meta:S.meta,setup:plateSetup(),spools:S.inventory.spools,area:bed()}).materials)
  }catch{return hint(lx('Die Projektwerte konnten gerade nicht gelesen werden. Prüfe das aktive Profil.'),'triangle-alert','warn')}
  return section(lx('Projekt und eigenes Datenblatt'),cards.map(c=>{
   const line=c.lines.map(l=>'<div class="mb-compare'+(l.outside?' mb-flag':'')+'">'+

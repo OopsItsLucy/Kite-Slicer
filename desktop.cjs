@@ -23,13 +23,15 @@ const fileTypes={
  webm:['Zeitraffer','webm'],jpg:['Kamerabild','jpg'],
  packet:['Druckpaket mit Werkzeugwegen','3mf'],
  zip:['Druckdateien','zip'],
- slicer:['Kite-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
+ kitecad:['Kite CAD','kitecad'],slicer:['Kite-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
  gcode:['Druckdatei','gcode'],json:['Daten','json'],csv:['Tabelle','csv'],png:['Bild','png'],svg:['Vektorgrafik','svg'],html:['Druckbericht','html'],txt:['Text','txt']
 }
-const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini','curaprofile']
+const orcaInput=['orca_printer','orca_bundle','orca_filament','zip']
+const allowedInput=['slicer','kitecad',...orcaInput,'3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini','curaprofile']
 const allowedOutput=new Set(Object.keys(fileTypes))
 const bookPages=new Set(require('./core/handbook.mjs').chapters.map(c=>'docs/'+c.id+'.md'))
 const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm','.typeface':'application/json','.ttf':'font/ttf','.otf':'font/otf','.glb':'model/gltf-binary','.jpg':'image/jpeg','.md':'text/plain'}
+const acSetup=new (require('./core/ac-setup.cjs').AcSetup)()
 let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
 let pendingFiles=[]
 const {PrintClock}=require('./core/print-clock.mjs')
@@ -98,6 +100,7 @@ async function loadFiles(filePaths){
   if(typeof f!=='string'||!allowedInput.includes(extension(f)))continue
   let stat=await fs.promises.stat(f)
   if(!stat.isFile())continue
+  if(extension(f)==='kitecad'&&stat.size>2e6)throw Error('CAD-Datei zu groß.')
   if(['curaprofile','ini'].includes(extension(f))&&stat.size>4*1024**2)throw Error('Bitte eine Profildatei mit bis zu 4 MB öffnen.')
   sum+=stat.size
   if(sum>214*1024**2)throw Error('Bitte höchstens 214 MB auf einmal öffnen.')
@@ -123,11 +126,11 @@ async function choose(kind){
   if(!stat.isFile()||!extensions.includes(extension(file))||stat.size>(font?12:2)*1024**2)throw Error('Dateityp oder Größe prüfen.')
   return {name:path.basename(file),data:await fs.promises.readFile(file)}
  }
- const filters=kind==='preset'?[{name:'Druckprofile',extensions:['json','ini','curaprofile']}]:kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
- {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini','curaprofile'].includes(x))},
+ const filters=kind==='orca'?[{name:'OrcaSlicer',extensions:[...orcaInput,'json']}]:kind==='cad'?[{name:'Kite CAD',extensions:['kitecad']}]:kind==='preset'?[{name:'Druckprofile',extensions:['json','ini','curaprofile']}]:kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
+ {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini','curaprofile','zip'].includes(x))},
  {name:'3D-Modelle',extensions:['stl','obj','3mf','step','stp','iges','igs','brep','ply','amf','off','glb','svg']},
- {name:'Projekte',extensions:['slicer','3mf']},{name:'Druckdateien',extensions:['gcode','gco','g']}]
- const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'||kind==='preset'?[]:['multiSelections'])],filters})
+ {name:'OrcaSlicer',extensions:[...orcaInput,'json']},{name:'Projekte',extensions:['slicer','kitecad','3mf']},{name:'Druckdateien',extensions:['gcode','gco','g']}]
+ const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'||kind==='cad'||kind==='preset'?[]:['multiSelections'])],filters})
  return r.canceled?null:loadFiles(r.filePaths)
 }
 async function save(name,format,content,owner=main){
@@ -339,7 +342,11 @@ function registerIPC(updates){
  })
  expose('hub',visibleDevices)
  expose('renamePrinter',({id,name})=>hub.rename(id,name))
+ expose('bridgeList',input=>acSetup.list(input,{hub,parent:main,catalog:bootData.catalog,secrets:safeStorage,hidden:hiddenTest}))
+ expose('bridgeAttach',input=>acSetup.attach(input,hub))
+ expose('bridgeCancel',ticket=>acSetup.cancel(ticket))
  expose('setDevice',async d=>{
+  if(d.type==='acbridge'||d.id&&hub.get(d.id).type==='acbridge')throw Error('Über Home Assistant erneut verbinden.')
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
   if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')
   if(isDuet(d.type)&&(!allowsDuet(e)||d.hardware||d.variant))throw Error('Für Duet eine unveränderte RepRapFirmware-Vorlage wählen.')
@@ -364,7 +371,7 @@ function registerIPC(updates){
   if(isDuet(d.type))throw Error('Den Druck direkt am Duet steuern.')
   if(d.type==='elegoo')throw Error('Den Centauri Carbon direkt am Gerät bedienen.')
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
-  const execute=['bambu','anycubic'].includes(d.type)?link.prepareCommand(cmd):null
+  const execute=['bambu','anycubic','acbridge'].includes(d.type)?link.prepareCommand(cmd):null
   allowed(cmd,link.latest)
   const label={pause:'Druck pausieren',resume:'Druck fortsetzen',cancel:'Druck abbrechen',lightOn:'Licht einschalten',lightOff:'Licht ausschalten'}[cmd]
   const target=link.latest.jobId
@@ -482,5 +489,5 @@ else{
  app.on('open-file',(e,f)=>{e.preventDefault();eventFiles([f])})
  eventFiles(process.argv.slice(app.isPackaged?1:2))
  app.whenReady().then(start).catch(e=>{dialog.showErrorBox('Kite Slicer konnte nicht starten',e.message);allowClose=true;app.quit()})
- app.on('window-all-closed',()=>{if(inSetup)return;hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
+ app.on('window-all-closed',()=>{if(inSetup)return;acSetup.cancel().catch(()=>{});hub?.close();slices?.close();engine?.stop().finally(()=>app.quit())||app.quit()})
 }

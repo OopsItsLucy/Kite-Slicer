@@ -1,5 +1,23 @@
 # Druckprofile übernehmen
 
+## OrcaSlicer-Profile
+
+Wähle **Kite → OrcaSlicer-Profile …**. Öffne eine oder mehrere exportierte JSON-Dateien oder Profilpakete mit der Endung `.orca_bundle`, `.orca_printer`, `.orca_filament` oder `.zip`. Drucker, Filament und Druckprozess können zusammen in einem Paket liegen. Eine einzelne Prozessdatei über **Datei öffnen** führt wie bisher zum Vergleich mit dem aktiven Prozess.
+
+1. Prüfe Zieldrucker und Düse. Bei unklarer Zuordnung musst du die passende öffentliche Kite-Vorlage selbst auswählen.
+2. Links wählst du die Profile, rechts die einzelnen Änderungen. Kontrolliere besonders Maße, Rückzug, Temperaturen, Filamentart, Drucktempo und die gewählte Basis. Du kannst einen eigenen Namen vergeben. **Ausgelassene Werte** zeigt fehlende oder unzulässige Zuordnungen.
+3. **Kopien speichern** lässt dein offenes Projekt unverändert. Wähle die Druckervorlage in **Vorbereiten**. Öffne die Materialauswahl oder die gespeicherten Druckprofile dieser Vorlage. Bestehende Namen erhalten beim Import eine fortlaufende Nummer.
+
+Kite liest gemeinsame Elternprofile aus den gewählten Dateien. Bei fehlender Basis bleiben für nicht enthaltene Werte die Einstellungen der Kite-Vorlage gültig. Eigene Start- oder Endbefehle, Skripte und Zugangsdaten übernimmt Kite nicht. Mehrdeutige Materialwerte und Erweiterungen des Bauraums werden verworfen. Prüfe die erste Vorschau vor der Verwendung. Weitere Hinweise zum [Profil-Export in OrcaSlicer](https://github.com/orcaslicer/orcaslicer/wiki/import_export).
+
+## Orca bundles
+
+Open **Kite → OrcaSlicer profiles…** and choose exported JSON presets or an Orca bundle. Check the target printer and nozzle, inspect each proposed value and choose a base for the filament and process. If a parent profile is absent from the export, Kite keeps its own defaults for missing settings. You can deselect profiles or individual changes. **Save copies** keeps your current plate unchanged. Select the corresponding printer template in Prepare to use your saved filament and print profiles.
+
+Kite excludes login data and scripts. It rejects ambiguous values, unsupported fields and extensions of machine limits. Check temperatures, dimensions, retraction, speed and the layer preview before using the profile on a printer.
+
+## Einzelnes Druckprofil vergleichen
+
 Mit **Strg+K → Druckprofil laden** kannst du einzelne Einstellungen aus einer Datei mit dem aktiven Druckprofil vergleichen. Auf dem Mac verwende **⌘K**. Alternativ kannst du die Datei in das Hauptfenster ziehen. Ob die folgenden Änderungen für alle gemeinsamen Platten oder eine einzelne Platte gelten, steht oben im Fenster.
 
 1. Wähle die Zielmaschine mit der richtigen Düse und dein Material. Öffne anschließend die Profildatei.

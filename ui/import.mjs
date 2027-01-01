@@ -1,4 +1,5 @@
 import {lx} from './language.mjs'
+import {otherOrcaPreset,orcaFile} from '../core/orca-files.mjs'
 import {materialAt} from '../core/variant.mjs'
 import {normalizePreset} from '../core/options.mjs'
 import {planPalette,applyTargets,translateCollection} from './palette.mjs'
@@ -182,7 +183,7 @@ function setupAllowed(e,s){
 }
 function convertSlots(models){
  let lost=false
- const safe=x=>{if(x&&x<=S.tools.length)return x;lost=true;return 1}
+ const safe=x=>{if(x&&x<=S.setup.tools.length)return x;lost=true;return 1}
  for(let m of models){
   m.slot=safe(m.slot)
   if(m.paint)remapSlots(m.paint,safe)
@@ -206,8 +207,17 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  }
  const e=await meta(id)
  let issues=present?setupAllowed(e,doc.setup):[lx('Druckerprofil')]
- if(exchange){
-  for(const [i,tool] of doc.setup.tools.entries()){
+ const optional=doc.plates.filter(p=>p.materialProfile)
+ const rejected=optional.filter(p=>!present||p.materialProfile.tools.length!==doc.setup.tools.length||
+  p.materialProfile.tools.length>e.cap||p.materialProfile.tools.some((t,i)=>!materialAt(e,t.material,i+1)))
+ if(rejected.length){
+  if(!await ask(lx('Materialprofile fehlen'),rejected.map(p=>p.name).join(', ')+' · '+lx('Die Plattenbelegung passt nicht zum Drucker. Projektmaterial verwenden und vor dem Slicen prüfen?'),lx('Projektmaterial verwenden')))return false
+  for(const p of rejected)delete p.materialProfile
+  issues.push(lx('Filamentwerte'))
+ }
+ const sources=doc.plates.map(p=>p.materialProfile).filter(Boolean)
+ if(exchange||sources.length){
+  for(const source of [doc.setup,...sources])for(const [i,tool] of source.tools.entries()){
    const material=materialAt(e,tool.material,i+1)
    const limits=materialOptions(e.machineData.bedTypes[doc.setup.bed],material?.low||140,material?.high||320)
    for(const [key,value] of Object.entries(tool.overrides||{})){
@@ -227,13 +237,13 @@ export async function restoreDoc(doc,{recovered=false,exchange=false}={}){
  const plates=doc.plates.map(p=>({...p,id:uid(),models:giveIds(p.models)}))
  for(let p of plates)if(p.processProfile){
   if(!e.processes.some(x=>x.name===p.processProfile.process)){p.processProfile.process=e.proc;issues.push(lx('Plattenprofil'))}
-  const {settings,ignored:unset}=normalizePreset(p.processProfile.settings,e,S.tools.length)
+  const {settings,ignored:unset}=normalizePreset(p.processProfile.settings,e,S.setup.tools.length)
   p.processProfile.settings=settings;ignored.push(...unset)
  }
  const lost=convertSlots(plates.flatMap(p=>p.models))
  if(exchange)for(const p of plates){
-  for(const m of p.models)if(filterObject(m,e,S.tools.length,true,false))issues.push(lx('Objektwerte'))
-  const valid=p.events.filter(ev=>ev.z<=bed().H&&(ev.type!=='tool'||ev.tool<=S.tools.length))
+  for(const m of p.models)if(filterObject(m,e,S.setup.tools.length,true,false))issues.push(lx('Objektwerte'))
+  const valid=p.events.filter(ev=>ev.z<=bed().H&&(ev.type!=='tool'||ev.tool<=S.setup.tools.length))
   if(valid.length!==p.events.length)issues.push(lx('Schichtaktionen'))
   p.events=valid
  }
@@ -267,7 +277,9 @@ export async function incoming(list,skipPrompt=false){
  if(list?.recent)S.boot.recent=list.recent
  if(!files?.length)return
  if(S.working)throw Error(lx('Eine Berechnung läuft.'))
- if(files.length>1&&files.some(f=>/\.(slicer|gcode|gco|g|json|csv|ini|curaprofile)$/i.test(f.name)))throw Error(lx('Projekte und Druckdateien bitte einzeln öffnen.'))
+ if(files.every(f=>orcaFile(f.name))&&(files.length>1||otherOrcaPreset(files[0])))return call('importOrca',files)
+ if(files.length>1&&files.some(f=>/\.(slicer|kitecad|gcode|gco|g|json|csv|ini|curaprofile|orca_printer|orca_bundle|orca_filament|zip)$/i.test(f.name)))throw Error(lx('Projekte und Druckdateien bitte einzeln öffnen.'))
+ if(files.length===1&&/\.kitecad$/i.test(files[0].name))return call('openCad',files[0])
  if(files.length===1&&/\.(json|ini|curaprofile)$/i.test(files[0].name))return call('importSettings',files[0])
  const decoded=await working(lx('Dateien lesen'),async check=>{
   const result=[]
@@ -335,7 +347,7 @@ export async function incoming(list,skipPrompt=false){
     let ratio=1
     if(scale){ratio=fit(p.models,bed(),4);scaleLocal(p.models,ratio)}
     else if(!entry.exact)center(p.models)
-    const events=(p.events||[]).map(ev=>({...ev,z:ev.z*ratio})).filter(ev=>ev.z>=.01&&ev.z<=bed().H&&(ev.type!=='tool'||S.tools.length>1&&ev.tool<=S.tools.length))
+    const events=(p.events||[]).map(ev=>({...ev,z:ev.z*ratio})).filter(ev=>ev.z>=.01&&ev.z<=bed().H&&(ev.type!=='tool'||S.tools.length>1&&ev.tool<=S.setup.tools.length))
     if(events.length<(p.events?.length||0))entry.data.warnings.push(lx('Unpassende Schichtaktionen wurden ausgelassen.'))
     S.plates.push({...newPlate(p.name),models:p.models,events,processProfile:p.processProfile||null})
    }

@@ -14,11 +14,11 @@ for a,b in [('R','regular'),('B','semibold'),('H','extrabold')]:
  pdfmetrics.registerFont(TTFont(a,str(Path('assets/fonts')/('inter_'+b+'.ttf'))))
 p=Canvas(str(dest),pagesize=A4,pageCompression=1,invariant=1)
 p.setAuthor('Kite Slicer contributors')
-p.setTitle('Kite Slicer 0.22.6 | Schnellstart / Quick start')
+p.setTitle('Kite Slicer 0.23.0 | Schnellstart / Quick start')
 p.setSubject('Windows x64 and macOS | Install, select a printer, slice and export')
 dark='#131F2C';ink='#162331';text='#344657';muted='#586878';teal='#00695F';mint='#59E4C9';thin='#D6E4E7'
 site='https://github.com/OopsItsLucy/Kite-Slicer/'
-get=site+'releases/download/v0.22.6/Kite-Slicer-'
+get=site+'releases/download/v0.23.0/Kite-Slicer-'
 def width(s,face,n):return pdfmetrics.stringWidth(s,face,n)
 def tx(x,y,s,face='R',n=10,c=ink,right=False,cap=None):
  w=width(s,face,n)
@@ -56,7 +56,7 @@ def page(en):
  rect(0,0,W,149,dark)
  p.drawImage('assets/icon.png',36,H-53,width=29,height=29,mask='auto')
  tx(73,44,'Kite Slicer','H',14.8,'#FFFFFF')
- tx(173,43,'0.22.6','B',10,mint)
+ tx(173,43,'0.23.0','B',10,mint)
  tx(39,94,t('Dein erster Druck','Your first print'),'H',29,'#FFFFFF',cap=364)
  tx(40,119,t('Schnellstart für Windows und macOS','Quick start for Windows and macOS'),'R',11.4,'#D6E8EE')
  p.drawImage('assets/knot.png',363,H-146,width=200,height=143.75,mask='auto')
@@ -72,7 +72,7 @@ def page(en):
  para(76,416,t('Kite sucht im Heimnetz nach Druckern. Wähle „Übernehmen“ und prüfe Modell, Düse und Adresse. Unter „Drucker hinzufügen“ kannst du erneut suchen oder die IP selbst eingeben.','Kite looks for printers on your network. Choose “Select” and check the model, nozzle and address. Use “Add printer” to search again or enter an IP address manually.'),W-116,limit=3)
  line(459)
  part(486,3,t('Modell prüfen und slicen','Check and slice your model'))
- para(76,506,t('Öffne eine STL- oder 3MF-Datei. Prüfe Abmessungen, Bauplatte und Material. Wähle „Platte slicen“ und sieh dir in der Vorschau die erste Schicht, Überhänge und Farbwechsel an.','Open an STL or 3MF file. Check its dimensions, build plate and material. Choose “Slice plate”, then review the first layer, overhangs and colour changes in Preview.'),W-116,limit=3)
+ para(76,506,t('Öffne STL oder 3MF oder entwirf ein Teil in Kite CAD. Prüfe Maße und Material pro Platte. Wähle „Platte slicen“ und prüfe erste Schicht, Überhänge und Farbwechsel in der Vorschau.','Open an STL or 3MF file or design a part in Kite CAD. Check dimensions and material on each plate. Choose “Slice plate” and review the first layer, overhangs and colour changes in Preview.'),W-116,limit=3)
  line(551)
  part(578,4,t('Datei übertragen und starten','Transfer the file and start printing'))
  rect(39,595,2.4,55,teal)
@@ -88,14 +88,14 @@ def page(en):
  para(133,748,t('Kite prüft beim Start auf Updates. Klicke für eine sofortige Prüfung auf die Version der Startseite. Wähle „Update laden und prüfen“. Speichere Projekte und warte laufende Drucke ab, bevor du die Installation bestätigst.','Kite checks on launch. Click the version on Home to check now and choose “Download and verify”. Save open projects and wait for active prints to finish before confirming installation.'),W-173,9.85,13.4,3)
  link(39,820,t('Druckerkatalog','Printer list'),site+'blob/main/docs/PRINTERS.md',size=9.6)
  link(158,820,t('Hilfe und Installation','Setup and help'),site+'blob/main/docs/INSTALL.md'+('' if en else '#kite-slicer-installieren'),size=9.6)
- link(313,820,t('Quellcode','Source code'),site+'tree/v0.22.6',size=9.6)
+ link(313,820,t('Quellcode','Source code'),site+'tree/v0.23.0',size=9.6)
  tx(W-39,820,code+'    '+('02' if en else '01')+' / 02','B',9.2,muted,right=True)
  p.showPage()
 page(False);page(True);p.save()
 reader=PdfReader(dest)
 for i,page in enumerate(reader.pages):
  text=' '.join(page.extract_text().split())
- assert 'Kobra S1' in text and '0.22.6' in text and ('Save G-code' if i else 'G-Code speichern') in text
+ assert 'Kobra S1' in text and '0.23.0' in text and ('Save G-code' if i else 'G-Code speichern') in text
  assert len(page['/Annots'])==5
  print(i+1,len(text),'characters, 5 links')
 print('bytes',dest.stat().st_size)

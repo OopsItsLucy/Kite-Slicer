@@ -1,3 +1,4 @@
+import {connectHome} from './ac-connect.mjs'
 import {acceptsCloud} from '../core/anycubic-cloud.mjs'
 import {lx,labels,numberLocale} from './language.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,date,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon,color,err,empty} from './base.mjs'
@@ -23,7 +24,7 @@ import {isKobraLan,kobraProfile,bambuProfile,canTransfer,canRequestPrint,startSu
 const allowsKobra=x=>!!x&&!x.variant&&!x.hardware&&isKobraLan(kobraProfile(x.id))
 const allowsBambu=x=>!!x&&!x.variant&&!x.hardware&&!!bambuProfile(x.id)
 const hasHistory=d=>d.type==='creality'||d.type==='moonraker'
-const adapters=labels({storage:'USB oder Speicherkarte',acfiles:'Anycubic Cloud · WLAN',creality:'Creality · WLAN/LAN',bambu:'Bambu Lab · WLAN/LAN',anycubic:'Anycubic · WLAN/LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
+const adapters=labels({storage:'USB oder Speicherkarte',acfiles:'Anycubic Cloud · WLAN',acbridge:'Anycubic · Home Assistant',creality:'Creality · WLAN/LAN',bambu:'Bambu Lab · WLAN/LAN',anycubic:'Anycubic · WLAN/LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
 const latestHistory=new Map(),sampleData=new Map()
 const connections=new Map()
 let lastUpdate=0,lastTrack=0,tracks,monitor=new Monitor()
@@ -70,7 +71,7 @@ function devices(){
  parkCameras()
  const d=S.currentDevice,manual=d?.type==='storage'
  const root=$('#page')
- const bar=('<div class="page-title"><div><h1>'+lx('Drucker')+'</h1><p id="online-count">')+counts()+'</p></div><div class="row">'+(d&&!manual&&!['elegoo','bambu','anycubic'].includes(d.type)?btn('deviceShelf',lx('Dateien'),'hard-drive','',d.id,lx('Druckerspeicher öffnen')):'')+btn('openDesk',lx('Druckmonitor'),'monitor','',d?.id||'',lx('Eigenes Statusfenster öffnen'),!d||manual&&!cameraOnly(d))+btn('reels',lx('Aufnahmen'),'film')+btn('navigate',lx('Verlauf'),'history','','history')+btn('addDevice',lx('Drucker hinzufügen'),'plus','primary')+'</div></div>'
+ const bar=('<div class="page-title"><div><h1>'+lx('Drucker')+'</h1><p id="online-count">')+counts()+'</p></div><div class="row">'+(d&&!manual&&!['elegoo','bambu','anycubic','acbridge'].includes(d.type)?btn('deviceShelf',lx('Dateien'),'hard-drive','',d.id,lx('Druckerspeicher öffnen')):'')+btn('openDesk',lx('Druckmonitor'),'monitor','',d?.id||'',lx('Eigenes Statusfenster öffnen'),!d||manual&&!cameraOnly(d))+btn('reels',lx('Aufnahmen'),'film')+btn('navigate',lx('Verlauf'),'history','','history')+btn('addDevice',lx('Drucker hinzufügen'),'plus','primary')+'</div></div>'
  const side='<div class="device-list"><div class="column">'+pickerCards()+'</div><div class="device-notice">'+ic('shield-check',17)+('<p>'+lx('Lokale Verbindung')+'<br>'+lx('Geräte und Schlüssel bleiben auf diesem Computer.')+'</p></div></div>')
  const start='<div class="page-card">'+empty('printer',lx('Wie möchtest du drucken?'),lx('Mit USB-Stick oder Speicherkarte brauchst du keine IP-Adresse. Für einen unterstützten Netzwerkdrucker kannst du eine lokale Verbindung einrichten.'),btn('addStation',lx('Über Datenträger'),'usb','primary')+btn('addNetwork',lx('Im Netzwerk'),'wifi','outline'))+'</div>'
  const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small',true,d)+'<div class="grow"><h2 class="clip" data-device-label="'+h(d.id)+'">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.cloud==='anycubic'?'acfiles':d.type])+(d.ip?' · '+h(d.ip):'')+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile',lx('Profil laden'),'box','small',d.id):tag(lx('Profil aktiv'),'good'))+ib('renamePrinter','pencil',lx('Drucker umbenennen'),d.id)+ib('editDevice','settings-2',lx('Verbindung bearbeiten'),d.id)+ib('deviceMenu','ellipsis',lx('Gerätemenü'),d.id)+'</div></div>':''
@@ -87,7 +88,7 @@ import {etaText} from './eta.mjs'
 function statusBox(d){
  if(d.type==='storage')return stationOverview(d)
  const s=d.status||{}
- if(!s.online)return ('<div class="line"><h3>'+lx('Druckstatus')+'</h3>')+statusLabel(d)+'</div>'+empty('wifi-off',d.enabled?lx('Keine Verbindung'):lx('Verbindung deaktiviert'),s.message||lx('Prüfe, ob Gerät und Computer im selben Netzwerk erreichbar sind.'),btn('reconnect',lx('Erneut verbinden'),'refresh-cw','',d.id))
+ if(!s.online)return ('<div class="line"><h3>'+lx('Druckstatus')+'</h3>')+statusLabel(d)+'</div>'+empty('wifi-off',d.enabled?lx('Keine Verbindung'):lx('Verbindung deaktiviert'),s.message||lx(d.type==='acbridge'?s.error||'Auf aktuellen Druckerstatus warten.':'Prüfe, ob Gerät und Computer im selben Netzwerk erreichbar sind.'),btn('reconnect',lx('Erneut verbinden'),'refresh-cw','',d.id))
  const current=s.active||['finished','failed','cancelled'].includes(s.state)
  const percent=clamp(s.percent||0,0,100)
  const estimate=etaText(s),eta=estimate?.end||''
@@ -109,6 +110,12 @@ function statusBox(d){
  if(d.type==='elegoo'){
   const note=s.active?lx('Pausieren, fortsetzen und beenden direkt am Drucker.'):s.uploadIssue||(s.canvas?lx('Mit CANVAS den Druck am Gerät starten.'):lx('Einfarbige Aufträge kannst du aus der Vorschau starten.'))
   return heading+content+hint(note,s.active||s.canUpload?'info':'triangle-alert',s.active||s.canUpload?'':'warn')
+ }
+ if(d.type==='acbridge'){
+  if(!current)return heading+'<div class="idle-state">'+ic(s.canStart?'circle-check':'info',30)+'<h3>'+h(s.model||d.name)+'</h3><p>'+h(s.canStart?lx('Einfarbige Aufträge kannst du aus der Vorschau starten.'):lx(s.startIssue||'Status direkt am Drucker prüfen.'))+'</p></div>'
+  const labels={pause:lx('Pausieren'),resume:lx('Fortsetzen'),cancel:lx('Abbrechen')}
+  const controls=(s.controls||[]).map(k=>btn('deviceAction',labels[k],{pause:'pause',resume:'play',cancel:'square'}[k],k==='cancel'?'red':'',d.id+'|'+k)).join('')
+  return heading+content+(controls?'<div class="device-control">'+controls+'</div>':hint(lx('Nur Anzeige. Diesen Drucker direkt am Gerät bedienen.')))
  }
  if(d.type==='bambu'||d.type==='anycubic'){
   if(!current&&!s.busy&&!s.attention){
@@ -137,6 +144,7 @@ export function deviceSpools(d){
  const src=slots.find(t=>!t.external)
  const top='<div class="line"><h3>'+(s.ams?'AMS · Filament':s.ace?'ACE · Filament':s.canvas?'CANVAS · Filament':s.cfs?'CFS · Filament':lx('Filamentzufuhr'))+'</h3><div class="row gap12">'+(src?.humidity!=null?'<small class="row gap4">'+ic('droplet',13)+fmt(src.humidity,0)+' %</small>':src?.humidityLevel?'<small class="row gap4">'+ic('droplet',13)+lx('Stufe')+' '+fmt(src.humidityLevel,0)+'/5</small>':'')+(src?.temperature!=null?'<small class="row gap4">'+ic('thermometer',13)+fmt(src.temperature,0)+' °C</small>':'')+ib('navigate','spool',lx('Filamentbestand'),'filaments','tiny')+'</div></div>'
  if(!s.online)return top+('<p class="copy">'+lx('Warte auf die Verbindung zum Drucker.')+'</p>')
+ if(d.type==='acbridge')return top+'<p class="copy">'+lx('Keine Filamentbelegung gemeldet.')+'</p>'
  if(!slots.length)return top+'<p class="copy">'+h(s.canvasNote||(d.type==='bambu'?lx('Keine Filamentbelegung gemeldet.'):lx('Plätze werden abgefragt …')))+'</p>'
  const cards=slots.map(x=>{
   const active=x.selected&&s.active,assigned=binding(S.inventory,d.id,x.key)
@@ -175,11 +183,11 @@ function paintDevice(force=false){
 function deviceMenu(id,b){
  const d=target(id)
  if(d.type==='storage')return menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Drucker bearbeiten'),'settings-2',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+menuItem('offline',lx('Offline-Aufträge'),'receipt-text')+'<hr>'+menuItem('unlink',lx('Drucker entfernen'),'unlink',d.id),244)
- menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Verbindung bearbeiten'),'settings-2',d.id)+menuItem('reconnect',lx('Neu verbinden'),'refresh-cw',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+(['elegoo','bambu','anycubic'].includes(d.type)?'':menuItem('deviceShelf',lx('Druckerspeicher'),'hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory',lx('Verlauf abrufen'),'history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink',lx('Verbindung entfernen'),'unlink',d.id),244)
+ menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Verbindung bearbeiten'),'settings-2',d.id)+menuItem('reconnect',lx('Neu verbinden'),'refresh-cw',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+(['elegoo','bambu','anycubic','acbridge'].includes(d.type)?'':menuItem('deviceShelf',lx('Druckerspeicher'),'hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory',lx('Verlauf abrufen'),'history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink',lx('Verbindung entfernen'),'unlink',d.id),244)
 }
-async function applyDevice(value){
+async function applyDevice(value,attached){
  const prev=value.id?target(value.id):null
- const result=await api.setDevice(value)
+ const result=attached||await api.setDevice(value)
  if(prev)await call('cameraChanged',prev.id)
  const fresh=result.list.find(d=>d.id===result.id)
  if(prev&&(fresh.ip!==prev.ip||fresh.type!==prev.type||fresh.type==='bambu'&&fresh.serial!==prev.serial||fresh.type==='storage'&&fresh.profile!==prev.profile)){
@@ -199,6 +207,11 @@ async function applyDevice(value){
 function editor(id,pref,setup=false,found=null){
  setup=setup===true
  const dev=id&&target(id)
+ const bridge=parent=>connectHome({parent,prior:dev,onlyProfile:setup?S.meta.id:null,done:async result=>{
+  await applyDevice({id:dev?.id},result)
+  if(!setup&&S.view!=='devices')await navigate('devices')
+ }})
+ if(dev?.type==='acbridge')return bridge()
  const variant=dev?dev.variant:S.setup.preset
  let choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
  const type=dev?.cloud==='anycubic'||pref==='acfiles'?'acfiles':dev?.type||found?.type||(pref==='storage'?'storage':pref==='network'&&kobraTwo(S.meta)?'octoprint':
@@ -217,7 +230,7 @@ function editor(id,pref,setup=false,found=null){
  const match=x=>(x.custom?'★ '+x.custom+' · ':'')+(x.machine||x.label||x.model+' · '+fmt(x.nozzle,2)+' mm')
  const body=(!dev&&!setup&&pref!=='storage'?'<div id="device-find"></div>':'')+
  '<div class="grid2">'+field('Name','<input name="name" required maxlength="60" value="'+h(dev?.name||found?.nickname||displayPrinter())+'">')+
- field(lx('Verbindung'),'<select name="type">'+Object.entries(adapters).map(([v,n])=>opt(v,n,type)).join('')+'</select>')+'</div>'+
+ field(lx('Verbindung'),'<select name="type">'+Object.entries(adapters).filter(([v])=>v!=='acbridge'||!dev&&(!setup||acceptsCloud(S.meta))).map(([v,n])=>opt(v,n,type)).join('')+'</select>')+'</div>'+
  '<div class="mt20">'+field(lx('Druckerprofil'),('<input type="search" name="modelQuery" placeholder="'+lx('Modell oder Hersteller suchen')+'">'))+
  ('<select class="mt6 full" aria-label="'+lx('Druckerprofil auswählen')+'" name="profile" required></select></div>')+
  '<div id="send-method" class="mt small" aria-live="polite"></div>'+
@@ -375,8 +388,15 @@ function editor(id,pref,setup=false,found=null){
   $('#device-key .field span',d).textContent=bambu?lx('LAN-Zugangscode'):duet?lx('Duet-Passwort'):digest?lx('PrusaLink-Passwort'):lx('API-Schlüssel')
   inp('cameraRate').closest('label').hidden=inp('cameraMode').value!=='snap'
  }
+ let beforeBridge=type
  inp('type').onchange=()=>{
   const kind=inp('type').value
+  if(kind==='acbridge'){
+   inp('type').value=beforeBridge
+   bridge(d)
+   return
+  }
+  beforeBridge=kind
   const was=inp('profile').value
   if(kind==='acfiles'&&!picks.some(x=>x.id===was&&acceptsCloud(x)))inp('modelQuery').value=''
   if(kind==='bambu'&&!picks.some(x=>x.id===was&&allowsBambu(x)))inp('modelQuery').value=''
@@ -461,7 +481,9 @@ function deviceChanged(){
 async function unlink(id){
  const d=target(id)
  if(!await ask(lx('Verbindung entfernen?'),'„'+d.name+lx('“ wird auf diesem Computer getrennt. Bisherige Drucke bleiben im Verlauf erhalten.'),lx('Entfernen'),true))return
- S.devices=await api.unlink(d.id)
+ const detached=await api.unlink(d.id)
+ S.devices=Array.isArray(detached)?detached:detached.list
+ if(detached.revoked===false)toast(lx('Lokal entfernt. Bitte widerrufe die Kite-Sitzung auch in Home Assistant.'),'warn',11000)
  if(S.config.printerPictures)delete S.config.printerPictures['device/'+d.id]
  await call('cameraChanged',d.id)
  interruptReceipts(S.inventory,d.id)
@@ -608,7 +630,7 @@ export function registerDevices(){
  registerTransfers();registerWatch();registerAlerts()
  use({devices,deviceShelf,stationSync,setupDevice:(id,kind,found)=>editor(id,kind,true,found),addStation:()=>editor(null,'storage'),addNetwork:()=>editor(null,'network'),addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
   chooseDevice:id=>{if(S.config.device!==id){S.config.device=id;saveSoon();deviceChanged()}},
-  reconnect:id=>applyDevice({...target(id),enabled:true}),
+  reconnect:id=>target(id).type==='acbridge'?editor(id):applyDevice({...target(id),enabled:true}),
   useDeviceProfile:async id=>{
    const d=target(id),e=catalog(d)
    const item=S.profiles.machines?.find(x=>x.id===d.variant&&x.setup.id===d.profile)

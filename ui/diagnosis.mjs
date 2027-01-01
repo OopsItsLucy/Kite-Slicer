@@ -1,4 +1,5 @@
 import {S,h,ic,act,btn,hint,use,modal,$,call,clamp,api,toast,err,clone} from './base.mjs'
+import {plateSetup,copyPlateSupply} from './document.mjs'
 import {bed,newPlate,copyModels,select,edit,checkPlate} from './document.mjs'
 import {displayPrinter} from './sidebar.mjs'
 import {navigate} from './shell.mjs'
@@ -30,7 +31,7 @@ function current(st){
  const cached=latest()
  if(st.external)return {external:true,tools:st.external.tools,slot:st.slot,name:st.external.name,cached}
  const printer=S.profiles.machines?.find(t=>t.id===S.setup.preset)?.name||displayPrinter().replaceAll('_',' ')
- return {...diagnosisProject({meta:S.meta,setup:S.setup,printer,slot:st.slot,spools:S.inventory.spools,
+ return {...diagnosisProject({meta:S.meta,setup:plateSetup(),printer,slot:st.slot,spools:S.inventory.spools,
   area:bed(),plate:S.plate}),cached,example:S.showcase}
 }
 function picker(st){
@@ -168,6 +169,7 @@ async function copy(v,b){
  const source=S.plate
  const name=parameterName(p)+' · '+settingLabel(p,'after')
  const dest=newPlate((source.name.slice(0,55)+' · '+name).slice(0,100))
+ copyPlateSupply(dest,source)
  dest.processProfile=candidateProcess(source,p)
  dest.events=clone(source.events)
  dest.tower=clone(source.tower)

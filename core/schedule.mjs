@@ -1,7 +1,7 @@
 // A plan is an estimate on a single printer. It neither schedules commands
 // nor marks stock as consumed. Durations use real elapsed time. Start
 // windows use local wall time so that changes of daylight saving are kept.
-import {totalFor} from './production.mjs'
+import {tandemTools} from './tandem.mjs'
 import {cost} from './cost.mjs'
 export function nextStart(ms,window){
  if(!window)return ms
@@ -13,7 +13,11 @@ export function nextStart(ms,window){
  date.setHours(Math.floor(from/60),from%60,0,0)
  return date.getTime()
 }
-const types=x=>(x.stats.used||[]).slice().sort((a,b)=>a-b).map(i=>String(i).padStart(2,'0')).join('_')
+const entryTools=x=>x.raw?.tools||x.tools
+const types=x=>(x.stats.used||[]).slice().sort((a,b)=>a-b).map(i=>{
+ const t=entryTools(x)?.[i]
+ return [String(i).padStart(2,'0'),t?.material,t?.color,t?.spool].join('|')
+}).join('_')
 export function orderEntries(entries,order){
  if(order==='plate')return entries.slice()
  const list=entries.filter(row=>row.stats)
@@ -27,7 +31,10 @@ export function schedule(entries,opts={}){
  if(!Number.isFinite(start)||!Number.isFinite(new Date(start).getTime()))throw Error('Startzeit prüfen.')
  if(!Number.isFinite(gap)||gap<0||gap>1440)throw Error('Zeit für den Bettwechsel zwischen 0 und 1.440 Minuten wählen.')
  const list=orderEntries(entries,order)
- const totals=totalFor(list.map(x=>x.stats),1,tools,rates,spools)
+ // A slot can hold a different roll on each plate. Charge each job using
+ // the exact tools it was sliced with and reserve shared rolls only once.
+ const needs=new Map(),usage=new Map(),grams=tools.map(()=>0)
+ const unit={total:0,seconds:0,changes:0,cost:0}
  let end=start,waiting=0
  const rows=list.map((entry,i)=>{
   const at=nextStart(end+(i?gap*60000:0),window)
@@ -36,10 +43,25 @@ export function schedule(entries,opts={}){
   const pause=(at-end)/1000
   waiting+=pause
   end=at+seconds*1000
-  const charge=cost(entry.stats,tools,rates,spools)
-  return {...entry,at,end,pause,cost:charge.base}
+  const placed=tandemTools(entryTools(entry)||tools,entry.stats.tandem,spools)
+  const charge=cost(entry.stats,placed,rates,spools)
+  unit.total+=entry.stats.total||0;unit.changes+=entry.stats.changes||0;unit.seconds+=seconds;unit.cost+=charge.base
+  for(const need of charge.needs){
+   const sum=needs.get(need.id)||{...need,grams:0,needed:0}
+   sum.grams+=need.grams;sum.needed+=need.needed
+   sum.short=Math.max(0,sum.needed-sum.remaining)
+   needs.set(need.id,sum)
+  }
+  for(const {i,grams:amount} of charge.rows){
+   grams[i]=(grams[i]||0)+amount
+   if(!amount)continue
+   const tool=placed[i]||{},key=JSON.stringify([i,tool.material,tool.color,tool.spool])
+   const sum=usage.get(key)||{i,tool,grams:0}
+   sum.grams+=amount;usage.set(key,sum)
+  }
+  return {...entry,tools:placed,at,end,pause,cost:charge.base}
  })
- return {...totals,start,rows,end,waiting,elapsed:(end-start)/1000}
+ return {...unit,copies:1,plates:list.length,unit,grams,needs:[...needs.values()],usage:[...usage.values()],start,rows,end,waiting,elapsed:(end-start)/1000}
 }
 export function localStamp(ms,onlyMinute=false){
  const d=new Date(ms)

@@ -138,6 +138,7 @@ function appendPlate(doc,sheet,index){
  if(geometryOnly)doc.manifest.push({id:plateId,name,origin,parts:partsMeta})
  else if(exporting)doc.manifest.push({
   id:plateId,name,origin,parts:partsMeta,events:plateEvents(job.events),tower:job.autoTower?null:readTower(job.tower),
+  ...(sheet.ownMaterials?{materialProfile:{tools:exchangeSetup({id:ctx.e.id,tools:ctx.tools}).tools,matrix:ctx.matrix}}:{}),
   processProfile:sheet.independent?processProfile({process:ctx.processName,settings:job.settings,intent:job.intent}):null
  })
  if(!geometryOnly&&job.events?.length){
@@ -184,9 +185,15 @@ function buildProject(sheets,current,base,exporting,geometryOnly=false){
  const {ctx}=reference,{a,e,n}=ctx
  const configData=geometryOnly?{filament_colour:ctx.colors,printable_area:a.printable_area}:exporting?sharedConfig(ctx,sheets):a
  const layout=projectBed(a.printable_area)||e
- const palette=exporting?materialGroup(ctx,doc.materialId,geometryOnly):''
+ const stock=sheets.find(s=>!s.ownMaterials)?.ctx||ctx
+ let palette=exporting?materialGroup(stock,materialId,geometryOnly):''
  for(let [i,sheet] of sheets.entries()){
   sheet.origin=gridOrigin(i,sheets.length,layout)
+  doc.materialId=materialId
+  if(exporting&&sheet.ownMaterials&&sheet.ctx!==stock){
+   doc.materialId=materialId+i+1
+   palette+=materialGroup(sheet.ctx,doc.materialId,geometryOnly)
+  }
   if(exporting&&!geometryOnly&&sheets.length>1){
    // Common viewers read only one global preset. Also express differences
    // through the subset of fields that the native readers accept per object.
@@ -214,8 +221,8 @@ function buildProject(sheets,current,base,exporting,geometryOnly=false){
  if(exporting){
   const {job}=reference
   const master=base||{process:ctx.processName,settings:job.settings,intent:job.intent}
-  const setup=geometryOnly?null:exchangeSetup({id:e.id,tools:ctx.tools,bed:ctx.bed,matrix:ctx.matrix,machine:reference.machine,...processProfile(master)})
-  files['Metadata/studio.json']=zip.strToU8(JSON.stringify({format:MANIFEST,version:3,current,geometryOnly,setup,plates:doc.manifest}))
+  const setup=geometryOnly?null:exchangeSetup({id:e.id,tools:stock.tools,bed:ctx.bed,matrix:stock.matrix,machine:reference.machine,...processProfile(master)})
+  files['Metadata/studio.json']=zip.strToU8(JSON.stringify({format:MANIFEST,version:doc.manifest.some(p=>p.materialProfile)?4:3,current,geometryOnly,setup,plates:doc.manifest}))
   attachProjectPictures(files,sheets.map(s=>s.job.pictures),current)
   for(const [name,file] of Object.entries(files))if(/^Metadata\//.test(name)&&file.length>16*1024**2)throw Error('Zu viele 3MF-Projektdaten. Bitte weniger Platten wählen.')
  }
@@ -230,7 +237,7 @@ function compileProject(catalog,project){
  const geometryOnly=project.includeProfile===false
  if(!Array.isArray(plates)||!plates.length||plates.length>MAX_PLATES)throw Error('Bitte 1 bis '+MAX_PLATES+' Platten für das 3MF wählen.')
  const current=Number.isInteger(project.current)&&project.current>=0&&project.current<plates.length?project.current:0
- let parts=0,triangles=0,hardware
+ let parts=0,triangles=0,hardware,sharedStock
  const signature=(name,settings)=>JSON.stringify([name,Object.entries(settings).sort(([a],[b])=>a.localeCompare(b))])
  const sheets=plates.map((job,index)=>{
   const name=cleanName(job?.plateName)||'Druckplatte '+(index+1)
@@ -241,11 +248,17 @@ function compileProject(catalog,project){
    if(parts>MAX_PARTS||!Number.isFinite(triangles)||triangles>MAX_TRIANGLES)throw Error('3MF mit zu vielen Teilen oder Dreiecken. Bitte weniger Platten wählen.')
    const ctx=config(catalog,geometryOnly?{id:job.id,machine:job.machine,models:job.models,tools:job.tools?.map(({material,color})=>({material,color}))}:job)
    const machine=normalizeMachine(catalog.get(job.id).e,job.machine)
-   const shared=JSON.stringify([ctx.e.id,ctx.bed,machine,ctx.tools,ctx.matrix])
+   const ownMaterials=job.ownMaterials===true
+   const shared=JSON.stringify([ctx.e.id,ctx.bed,machine,ctx.n])
+   if(!ownMaterials){
+    const stock=JSON.stringify([ctx.tools,ctx.matrix])
+    if(sharedStock&&sharedStock!==stock)throw Error('Die Platten benötigen ein gemeinsames Drucker- und Filamentprofil.')
+    sharedStock=stock
+   }
    if(hardware&&hardware!==shared)throw Error('Die Platten benötigen ein gemeinsames Drucker- und Filamentprofil.')
    hardware=shared
    const process=signature(ctx.processName,geometryOnly?{}:validate(job.settings,ctx.e,ctx.n))
-   return {job,ctx,name,machine,process,independent:job.independent===true}
+   return {job,ctx,name,machine,process,ownMaterials,independent:job.independent===true}
   }catch(error){if(plates.length>1)throw Error(name+' · '+error.message);throw error}
  })
  let linked=(sheets.find(s=>!s.independent)||sheets[0]).process

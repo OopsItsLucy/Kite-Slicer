@@ -1,5 +1,4 @@
 import {S,api,$,$$,h,ic,btn,field,hint,chip,opt,time,fmt,money,grams,numberInput,shortProcess,shortMat,call,modal,toast,err,saveSoon} from './base.mjs'
-import {tandemTools} from '../core/tandem.mjs'
 import {working,progress} from './tasks.mjs'
 import {fitsDevice} from '../core/machine.mjs'
 import {schedule,localStamp,windowMinute,orderEntries} from '../core/schedule.mjs'
@@ -14,10 +13,10 @@ function available(){
  }).filter(r=>r.count)
 }
 function columns(plan){
- const slots=tandemTools(S.tools,S.meta.tandem,S.inventory.spools)
+ const slots=Array.from({length:Math.max(0,...plan.rows.map(r=>r.tools.length))})
  return [
-  ['Platte','Name','Prozess','Beginn (lokal, geplant)','Ende (lokal, geplant)','Wartezeit [s]','Druckdauer [s]','Material [g]','Wechsel','Kosten','Notiz',...slots.map((v,i)=>'Platz '+(i+1)+' [g]')],
-  ...plan.rows.map(r=>[r.index,r.name,r.raw.process,localStamp(r.at),localStamp(r.end),Math.round(r.pause),r.stats.seconds,r.stats.total,r.stats.changes,+r.cost.toFixed(3),r.note,...slots.map((_,i)=>r.stats.grams[i]||0)])
+  ['Platte','Name','Prozess','Beginn (lokal, geplant)','Ende (lokal, geplant)','Wartezeit [s]','Druckdauer [s]','Material [g]','Wechsel','Kosten','Notiz',...slots.flatMap((v,i)=>['Platz '+(i+1)+' [g]','Filament '+(i+1),'Farbe '+(i+1),'Spule '+(i+1)])],
+  ...plan.rows.map(r=>[r.index,r.name,r.raw.process,localStamp(r.at),localStamp(r.end),Math.round(r.pause),r.stats.seconds,r.stats.total,r.stats.changes,+r.cost.toFixed(3),r.note,...slots.flatMap((_,i)=>[r.stats.grams[i]||0,r.tools[i]?.material||'',r.tools[i]?.color||'',S.inventory.spools.find(s=>s.id===r.tools[i]?.spool)?.name||''])])
  ]
 }
 async function queue(plan,d){
@@ -76,7 +75,7 @@ function summary(plan){
   const left=100*(r.at-plan.start)/1000/plan.elapsed,w=100*r.stats.seconds/plan.elapsed
   return '<span data-tip="'+h(title(r))+' · '+time(r.stats.seconds)+'" style="left:'+left+'%;width:'+w+'%;background:var(--'+['accent','sky','purple','warm'][i%4]+')"></span>'
  }).join('')+'</div>'
- const usage=plan.grams.map((amount,i)=>!amount?'':'<span class="row" data-tip="'+h(shortMat(S.tools[i]?.material))+'">'+chip(S.tools[i]?.color,i+1,'tiny')+'<b>'+grams(amount)+'</b></span>').join('')
+ const usage=plan.usage.map(({grams:amount,i,tool})=>'<span class="row" data-tip="'+h(shortMat(tool.material))+'">'+chip(tool.color,i+1,'tiny')+h(tool.type||shortMat(tool.material))+' <b>'+grams(amount)+'</b></span>').join('')
  const shortages=plan.needs.filter(v=>v.short>.005).map(v=>hint(v.name+' · '+grams(v.short)+' fehlen einschließlich Reserve.','triangle-alert','warn')).join('')
  return main+timeline+'<div class="line"><small>'+plan.rows.length+(plan.rows.length===1?' Druck':' Drucke')+' · '+(plan.waiting?time(plan.waiting)+' für Bettwechsel und Wartezeiten':'ohne Wartezeit')+'</small><div class="plan-usage">'+usage+'</div></div>'+shortages
 }

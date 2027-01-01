@@ -49,7 +49,7 @@ function workshop(){
  slot=clamp(slot||S.slot,1,S.tools.length)
  const categories=['Alle',...new Set(trials.map(t=>t.group))]
  const logs=history(),available=trials.filter(t=>filter==='Alle'||t.group===filter)
- const pills='<div class="row gap8 dx-launch">'+btn('bridgeWorkshop',lx('Brückenprobe'),'ruler','small outline')+btn('diagnosis',lx('Druckhilfe'),'scan-search','small outline')+'<div class="lab-tabs segment">'+[['models',lx('Prüfkörper'),'box'],['material',lx('Materiallabor'),'flask-conical'],['journal',lx('Messbuch'),'notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div></div>'
+ const pills='<div class="row gap8 dx-launch">'+btn('cad','Kite CAD','drafting-compass','small primary')+btn('bridgeWorkshop',lx('Brückenprobe'),'ruler','small outline')+btn('diagnosis',lx('Druckhilfe'),'scan-search','small outline')+'<div class="lab-tabs segment">'+[['models',lx('Prüfkörper'),'box'],['material',lx('Materiallabor'),'flask-conical'],['journal',lx('Messbuch'),'notebook-pen']].map(([key,title,icon])=>'<button type="button" class="'+(key===tab?'active':'')+'"'+act('labTab',key)+'>'+ic(icon,15)+title+(key==='journal'?' · '+logs.length:'')+'</button>').join('')+'</div></div>'
  if(tab==='material'){
   const {subtitle,body}=materialLabBody()
   $('#page').innerHTML=('<div class="page-wrap workshop material-workshop"><div class="page-title"><div><h1>'+lx('Werkstatt')+'</h1><p>')+h(subtitle)+'</p></div>'+pills+'</div>'+body+'</div>'

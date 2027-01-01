@@ -115,10 +115,11 @@ function propose(title,rows,{editing=false,existing=false}={}){
   suggest()
  })
 }
+import {reshapeMaterials} from '../core/plate-materials.mjs'
 export function applyTargets(plan){
  if(!plan?.tools)return
- S.setup.tools=plan.tools
- if(S.setup.matrix?.length!==S.tools.length**2)S.setup.matrix=growMatrix(S.setup.matrix,S.tools.map(t=>t.color),null,S.meta.flush)
+ const matrix=growMatrix(S.supply.matrix,plan.tools.map(t=>t.color),null,S.meta.flush)
+ reshapeMaterials(S.plates,S.plate,S.setup,plan.tools,matrix,null,S.meta.flush)
 }
 export async function planPalette(collections){
  const rows=[],keyed=new Map()

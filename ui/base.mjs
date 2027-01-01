@@ -75,7 +75,8 @@ export const S={
  get plate(){return this.plates[this.current]},get models(){return this.plate?.models||[]},
  get picked(){return this.models.find(x=>x.id===this.focus)||this.models.find(x=>this.selection.has(x.id))},
  get chosen(){return this.models.filter(x=>this.selection.has(x.id))},
- get tools(){return this.setup.tools},get currentDevice(){return this.devices.find(d=>d.id===this.config.device)||this.devices[0]}
+ get supply(){return this.plate?.materialProfile||this.setup},
+ get tools(){return this.supply.tools},get currentDevice(){return this.devices.find(d=>d.id===this.config.device)||this.devices[0]}
 }
 const actions=Object.create(null),changes=Object.create(null),input=Object.create(null)
 export const use=(map,forms={},inputs={})=>{Object.assign(actions,map);Object.assign(changes,forms);Object.assign(input,inputs)}

@@ -1,6 +1,7 @@
 import {lx,message} from './language.mjs'
 import {S,api,fmt,uid,clone,toast} from './base.mjs'
 import {bed,world,newPlate,copyModels,copyProcess,process,makeModel,groupOf,job,checkPlate,edit,select,arrange} from './document.mjs'
+import {copyPlateSupply} from './document.mjs'
 import {working} from './tasks.mjs'
 import {bracesSample} from '../core/braces-sample.mjs'
 import {braceProcess,profileBraces,checkBraceBudget} from '../core/braces-profile.mjs'
@@ -62,6 +63,7 @@ export async function makeBraceStudy(sample){
  }
  const plate=(design,params=settings,automatic=false)=>{
   const page=newPlate(((lx('Abreißstützen ·')+' ')+label).slice(0,100))
+  copyPlateSupply(page)
   page.processProfile=clone(profile)
   Object.assign(page.processProfile.settings,braceProcess(params,automatic))
   page.models=initial.slice()

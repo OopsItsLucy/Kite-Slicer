@@ -1,6 +1,7 @@
 // Bridge between immutable worker input and undoable editor state.
 import * as T from 'three'
 import {S,clone,call,toast,uid} from './base.mjs'
+import {materialsFor,copyPlateSupply} from './document.mjs'
 import {bed,activeProcess,process,grouped,makeMatrix,transformed,copyModels,newPlate,applyAround,shift,edit,select,checkPlate,hasTower,tower} from './document.mjs'
 import {towerSize} from '../core/bed.mjs'
 import {cfsTowerProfile,towerUse} from '../core/tower-clearance.mjs'
@@ -18,15 +19,15 @@ export function nestScope(){
  return {count:pages.length,active:eligible(S.plate),selected}
 }
 function tooling(p,values,minHeight){
- const n=S.tools.length
+ const {tools,matrix}=materialsFor(p),n=tools.length
  if(n<=1||values.enable_prime_tower==='0')return null
- const context={matrix:S.setup.matrix,colors:S.tools.map(t=>t.color),minHeight}
+ const context={matrix,colors:tools.map(t=>t.color),minHeight}
  const sizes={}
  if(n<=4&&(cfsTowerProfile(S.meta)||S.meta.feeder)){
   // A plate can gain or lose an active slot during the search. Send only
   // the dimensions for its possible subsets to the geometry worker.
   for(let mask=1;mask<(1<<n);mask++){
-   const slots=S.tools.flatMap((_,i)=>mask&(1<<i)?[i+1]:[])
+   const slots=tools.flatMap((_,i)=>mask&(1<<i)?[i+1]:[])
    if(slots.length>1)sizes[slots.join(',')]=towerSize(S.meta,n,values,{...context,slots})
   }
  }
@@ -54,7 +55,7 @@ export function nestInput(scope,options){
  const baseSettings=active=>JSON.stringify([active.process,active.intent,active.processUid,Object.entries(active.settings||{}).sort(([a],[b])=>a.localeCompare(b))])
  for(let p of chosen){
   const values=process(p),active=activeProcess(p),noSplit=blocking(p)
-  const family=noSplit||p.tower||p.note?'isolated:'+p.id:(p.processProfile?'override:':'linked:')+baseSettings(active)
+  const family=noSplit||p.tower||p.note||p.materialProfile?'isolated:'+p.id:(p.processProfile?'override:':'linked:')+baseSettings(active)
   pages.push({id:p.id,name:p.name,family,noSplit})
   templates.set(p.id,p)
   const leftovers=[]
@@ -73,7 +74,7 @@ export function nestInput(scope,options){
    const {slots,minHeight,forced}=towerUse(models,values,p.events)
    minHeights.set(family,Math.min(minHeights.get(family)??Infinity,minHeight))
    const numbered=slots.map(k=>{
-    const material=S.tools[k-1]?.material
+    const material=materialsFor(p).tools[k-1]?.material
     if(!material)throw Error('Filamentplatz überprüfen · '+main.name)
     if(!materials.has(material))materials.set(material,materials.size)
     return materials.get(material)
@@ -128,7 +129,7 @@ export function prepareNest(source,plan){
   const base=templates.get(row.template)
   if(!base)throw Error('Die Druckplatte ist nicht mehr verfügbar.')
   const original=templates.get(row.id)
-  const next=original?{...base,models:[...keep.get(row.id)]}:{...newPlate(row.name),processProfile:clone(base.processProfile)||null}
+  const next=original?{...base,models:[...keep.get(row.id)]}:{...copyPlateSupply(newPlate(row.name),base),processProfile:clone(base.processProfile)||null}
   let adjusted=false
   const keys=new Set(next.models.map(m=>m.group||m.id))
   for(const placement of row.placed){

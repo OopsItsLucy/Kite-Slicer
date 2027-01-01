@@ -112,6 +112,31 @@ function complex() {
   return { current: 2, plates, base: { process: 'Basic', settings: { wall_loops: '3', layer_height: '0.2' } } }
 }
 
+test('3MF project · explicit local stock uses per-plate resources, without local machine data', () => {
+  const local = { ...page(0), ownMaterials: true }
+  local.tools[0].color = '#07546B'
+  local.tools[0].overrides.temp = 217
+  const other = page(1)
+  const { data } = compileProject(catalog(), { plates:[local,other] })
+  const file = read3MF(data), files = unzipSync(data)
+  assert.equal(file.setup.tools[0].color, tools[0].color)
+  assert.equal(file.sheets[0].materialProfile.tools[0].color, '#07546B')
+  assert.equal(file.sheets[0].materialProfile.tools[0].overrides.temp, 217)
+  assert.equal(file.sheets[1].materialProfile, undefined)
+  assert.equal(json(files, manifest).version, 4)
+  assert.doesNotMatch(text(files[manifest]), /private-|368\.72|spool/)
+  assert.equal((text(files[model]).match(/<basematerials /g)||[]).length,2)
+  assert.match(text(files[model]), /#07546B/)
+  assert.throws(()=>compileProject(catalog(),{plates:[{...local,ownMaterials:false},other]}),/gemeinsames/)
+  assert.throws(()=>compileProject(catalog(),{plates:[{...other,tools:[tools[0]],ownMaterials:true},local]}),/gemeinsames/)
+  const bad=json(files,manifest)
+  bad.plates[0].materialProfile.tools=[]
+  setJSON(files,manifest,bad)
+  const fallback=read3MF(zipSync(files))
+  assert.equal(fallback.setup,null)
+  assert.ok(fallback.warnings.length)
+})
+
 test('3MF project · five beds preserve offsets, grouped volumes, masks and independent layer plans', () => {
   const input = complex()
   const { data } = compileProject(catalog(), input)

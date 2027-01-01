@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lx} from './language.mjs'
 import {S,call,ask,clone,uid,toast} from './base.mjs'
 import {select,groupOf,combined,shift,makeMatrix,checkPlate} from './document.mjs'
 export function designGroup(m=S.picked){
@@ -14,6 +15,7 @@ export function designGroup(m=S.picked){
 }
 export function designCaption(m){
  if(!m?.recipe)return ''
+ if(m.recipe.name==='cad')return lx('CAD bearbeiten')
  if(m.recipe.name==='label')return designGroup(m)?'Schild bearbeiten':''
  return m.recipe.name==='text'?'3D-Text bearbeiten':'Form bearbeiten'
 }
@@ -21,7 +23,7 @@ export function editDesign(){
  const edit=designGroup()
  if(!edit)throw Error('Das ursprüngliche Objekt steht nicht mehr vollständig zur Verfügung.')
  if(edit.items.some(x=>x.locked||x.hidden))throw Error('Vor dem Bearbeiten einblenden und entsperren.')
- return call(edit.base.recipe.name==='label'?'reviseLabel':'reviseShape',edit)
+ return call(edit.base.recipe.name==='label'?'reviseLabel':edit.base.recipe.name==='cad'?'reviseCad':'reviseShape',edit)
 }
 export async function consent(edit){
  if(!edit)return true

@@ -104,7 +104,8 @@ export async function exportPlates(sharing=false){
    title:sharing?'3MF zum Teilen':'3MF-Projekt speichern',subtitle:skip?'Nur druckbare Objekte · '+quantity(skip,'leere Platte wird','leere Platten werden')+' ausgelassen':S.name,
    icon:'save',rows,current:S.current,extra,submit:'Speichern',render:enabled?row=>picture(row).then(p=>p?.small):null,
    update:d=>{$('#mf-profile',d).textContent=$('input[name=profile]',d).checked?
-    'Mit Drucker- und Materialnamen, Prozesswerten, Pausen und Wechseln. Die Datei enthält keine fertigen Druckbahnen.':
+    'Mit Drucker- und Materialnamen, Prozesswerten, Pausen und Wechseln. Die Datei enthält keine fertigen Druckbahnen.'+
+     (rows.some(r=>r.plate?.materialProfile)?' Filamente je Platte in Kite öffnen. Andere Slicer übernehmen eventuell nur ein Materialprofil.':''):
     'Für die Weitergabe von Geometrie, Farben, Markierungen, Gruppen und Modifikatorformen. Druckeinstellungen und Schichtaktionen entfallen.'}
   })
   if(!choice)return
@@ -120,7 +121,7 @@ export async function exportPlates(sharing=false){
    const {plate}=row
    const preview=images?await picture(row):undefined
    if(images&&!preview)missing++
-   plates.push({...job(plate),independent:!!plate.processProfile,intent:activeProcess(plate).intent,plateName:plate.name,pictures:preview})
+   plates.push({...job(plate),independent:!!plate.processProfile,ownMaterials:!!plate.materialProfile,intent:activeProcess(plate).intent,plateName:plate.name,pictures:preview})
   }
   check()
   progress('3MF-Projekt speichern')
@@ -173,7 +174,7 @@ export async function importPlates(data,plates,canRestore){
  const chosen=selected.map(row=>{
   const sheet=data.sheets[row.index]
   const events=form.has('actions')?row.events.filter(e=>replace||e.type!=='temp').map(e=>({...e})):[]
-  return {name:row.name,index:row.index,models:row.models,events,tower:replace?sheet.tower:null,processProfile:replace?sheet.processProfile:null}
+  return {name:row.name,index:row.index,models:row.models,events,tower:replace?sheet.tower:null,processProfile:replace?sheet.processProfile:null,...(replace&&sheet.materialProfile?{materialProfile:sheet.materialProfile}:{})}
  })
  return {plates:chosen,current,replace,exact:replace||form.has('exact')}
 }

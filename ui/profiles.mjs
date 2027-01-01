@@ -20,6 +20,8 @@ import {growMatrix} from '../core/channels.mjs'
 import {machineDialog,loadMachine} from './machine.mjs'
 import {pullSlots,slotSnapshot,validColor,sourceLabel} from '../core/connected-slots.mjs'
 
+import {pickerBody,mountPicker} from './material-picker.mjs'
+import {setPlateTool,reshapeMaterials} from '../core/plate-materials.mjs'
 const brand=v=>({BBL:'Bambu Lab',PrusaResearch:'Prusa Research',Custom:lx('Eigene Drucker'),Creality:'Creality',Qidi:'QIDI'})[v]||v.replace(/_/g,' ')
 const boxText=e=>[e.W,e.D,e.H].map(v=>fmt(v)).join(' × ')+' mm'
 const machineDesc=e=>fmt(e.nozzle,2)+(' '+lx('mm Düse ·')+' ')+boxText(e)
@@ -48,6 +50,11 @@ export async function activatePrinter(id,preset,initial=false){
     values.tools.push({material:e.fil,color:t?.color||'#66aaff',overrides:{}})
    }
   }
+  const local=S.plates.filter(p=>p.materialProfile)
+  const count=Math.min(e.cap,values.tools?.length||e.colors.length)
+  const reset=local.filter(p=>e.id!==current.id||p.materialProfile.tools.length!==count)
+  if(reset.length&&!await ask(lx('Materialbelegung zurücksetzen?'),reset.map(p=>p.name).join(', ')+' · '+lx('Diese Platten haben eigene Filamente. Beim Profilwechsel übernehmen sie das Material des neuen Druckers.'),lx('Profil wechseln')))return false
+  for(const p of reset)delete p.materialProfile
   putSetup(e,values)
   const next=bed()
   for(let p of S.plates){
@@ -246,13 +253,14 @@ export function material(num=1){
    '<select id="material-type" aria-label="'+(isEnglish()?'Material type':'Materialart')+'">'+
    opt('',(isEnglish()?'All types':'Alle Arten')+' ('+types.length+')')+types.map(type=>opt(type,type+' ('+items.filter(x=>x.type===type).length+')')).join('')+'</select></div>'
  const list=S.inventory.spools?.filter(sp=>!sp.archived&&Math.abs((S.setup.machine?.feed||items[0]?.diameter||1.75)-sp.diameter)<.05)||[]
- let body=tabs+'<div class="row gap16"><div class="grow">'+pick+('</div><label class="field"><span>'+lx('Farbe')+'</span><input type="color" name="color" value="')+color(t.color)+('" aria-label="'+lx('Filamentfarbe')+'"></label></div>')+paletteHTML('color')+
- '<div class="mt">'+field(lx('Spule für Planung und Kosten'),('<select name="spool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.spool)).join('')+'</select>')+'</div><div id="mat-fields"></div>'+
+ const link=field(lx('Spule für Planung und Kosten'),('<select name="spool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.spool)).join('')+'</select>')
+ let settings=paletteHTML('color')+'<details class="supply-adjust"'+(S.mode==='easy'?'':' open')+'><summary>'+lx('Materialeinstellungen')+'</summary><div id="mat-fields"></div></details>'+
  ('<div class="line mt"><label class="toggle"><input type="checkbox" name="newprofile"><span></span><b>'+lx('Als eigenes Material speichern')+'</b></label><input style="width:44%" name="nickname" aria-label="'+lx('Materialname')+'" placeholder="'+lx('Profilname')+'" maxlength="70"></div>')
- if(e.tandem)body+='<div class="mt">'+field(lx('Spule am zweiten Druckkopf'),('<select name="twinSpool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.twinSpool)).join('')+'</select>')+'</div><div class="mt">'+hint(tandemNotice(e.tandem))+'</div>'
- if(S.chosen.length)body+=('<div class="mt"><label class="toggle"><input type="checkbox" name="use"><span></span><b>'+lx('Ausgewählten Objekten zuweisen')+'</b></label></div>')
+ if(e.tandem)settings+='<div class="mt">'+field(lx('Spule am zweiten Druckkopf'),('<select name="twinSpool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.twinSpool)).join('')+'</select>')+'</div><div class="mt">'+hint(tandemNotice(e.tandem))+'</div>'
+ if(S.chosen.length)settings+=('<div class="mt"><label class="toggle"><input type="checkbox" name="use"><span></span><b>'+lx('Ausgewählten Objekten zuweisen')+'</b></label></div>')
+ const body=pickerBody({tabs,pick,link,settings,count:list.length,fresh})
  let selected,overrides={}
- const d=modal({title:'Filament '+(n+1),subtitle:displayPrinter(e)+' · '+plateLabel[S.setup.bed],icon:'spool',width:622,body,foot:'<div class="grow">'+(!fresh&&S.tools.length>1?btn('removeMaterial',lx('Platz entfernen'),'minus','ghost red small',n+1):'')+'</div>'+confirmFoot(),submit:f=>{
+ const d=modal({title:'Filament '+(n+1),subtitle:displayPrinter(e)+' · '+plateLabel[S.setup.bed],icon:'spool',width:984,cls:'supply-dialog',body,foot:'<div class="grow">'+(!fresh&&S.tools.length>1?btn('removeMaterial',lx('Platz entfernen'),'minus','ghost red small',n+1):'')+'</div>'+confirmFoot(),submit:f=>{
   if(!selected)throw Error(lx('Filamentprofil auswählen.'))
   const spool=list.find(s=>s.id===f.get('spool'))
   if(spool&&String(spool.type).toUpperCase()!==String(selected.type).toUpperCase())throw Error(lx('Material der ausgewählten Spule stimmt nicht mit dem Profil überein.'))
@@ -275,9 +283,9 @@ export function material(num=1){
   }
   edit(lx('Filament ändern'),()=>{
    const tool={color:nextColor,material:selected.name,overrides:o,profile:profile||null,spool:spool?.id||null,...(twinSpool?{twinSpool}:{})}
-   if(fresh)growChannels(n,tool);else S.tools[n]=tool
+   if(fresh)growChannels(n,tool);else setPlateTool(S.plates,S.plate,S.setup,n,tool,f.get('scope')||'project')
    if(f.has('use'))for(let m of S.chosen)if(m.role==='part')m.slot=n+1
-  },'settings')
+  },f.get('scope')==='plate'?'plateMaterial':'settings')
  }})
  function fields(original){
   const value=$('#material-choice',d).value,custom=profiles.find(p=>'saved:'+p.uid===value)
@@ -291,7 +299,7 @@ export function material(num=1){
    ['plate',plate,0,maxBed,'°C'],['firstPlate',firstPlate,0,maxBed,'°C'],['flow',item.flow,.7,1.3,'×'],
    ['fanMin',item.fanMin,0,100,'%'],['fanMax',item.fanMax,0,100,'%'],['density',item.density,.1,10,'g/cm³'],['price',item.price,0,9999,'€'],['pressure','',0,1,'']
   ]
-  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+(item.variant&&e.nozzles.length>1?' · '+h(item.variant):'')+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(lx(relatedNames[k]),numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'+'<div class="material-problem" aria-live="polite"></div>'
+  $('#mat-fields',d).innerHTML='<div class="line mt20"><h3>'+h(item.type)+(item.variant&&e.nozzles.length>1?' · '+h(item.variant):'')+' · '+fmt(S.setup.machine?.feed||item.diameter,2)+' mm</h3><small>'+lo+' – '+hi+' °C</small></div><div class="grid3 mt">'+parameters.map(([k,v,min,max,unit])=>field(lx(relatedNames[k]),numberInput(k,overrides?.[k]??v,min,max,'any',unit,'data-base="'+v+'" placeholder="Profil"'))).join('')+'</div>'
   const validate=()=>{
    const edits=Object.fromEntries($$('#mat-fields input',d).filter(el=>el.value!=='').map(el=>[el.name,+el.value]))
    const message=issue(item,edits)||(!plate&&!item.beds.includes(S.setup.bed)&&!edits.plate?lx('Keine Betttemperatur für diese Platte hinterlegt. Material und Druckplatte abgleichen.'):'')
@@ -312,21 +320,8 @@ export function material(num=1){
   const first=items.find(m=>(!type||m.type===type)&&!issue(m))||items.find(m=>!type||m.type===type)
   if(first)choice.value=first.name
  }
- function switchKind(type){
-  const before=choice.value
-  filter(type)
-  if(before!==choice.value)fields(choice.value===initial)
- }
- family.onchange=()=>switchKind(family.value)
- for(const button of $$('[data-kind]',d))button.onclick=()=>switchKind(family.value===button.dataset.kind?'':button.dataset.kind)
  fields(true)
- choice.onchange=()=>fields(choice.value===initial)
- $('[name=spool]',d).onchange=event=>{
-  const sp=list.find(x=>x.id===event.target.value);if(!sp)return
-  $('[name=color]',d).value=color(sp.color)
-  const fit=items.find(x=>x.name===sp.profile)||items.find(x=>x.type.toLowerCase()===sp.type.toLowerCase())
-  if(fit){filter(fit.type,fit.name);fields(false)}
- }
+ mountPicker(d,{items,profiles,list,choice,family,filter,fields,issue,firstColor:t.color,initial})
  return d
 }
 function syncColors(){
@@ -348,9 +343,9 @@ function syncColors(){
  modal({title:system+(' '+lx('übernehmen')),subtitle:d.name,icon:'refresh-cw',body,foot:confirmFoot(),submit:f=>{
   if(serial!==S.serial||linkedDevice()!==d)throw Error(lx('Projekt oder Drucker wurde gewechselt. Erneut öffnen und prüfen.'))
   const choices=Object.fromEntries(info.map(x=>[x.slot,f.get('slot'+x.slot)]))
-  const tools=pullSlots(d,S.inventory,S.meta,S.setup,slots,choices)
-  const matrix=growMatrix(S.setup.matrix,tools.map(t=>t.color),null,S.meta.flush)
-  edit(system+(' '+lx('übernehmen')),()=>{S.setup.tools=tools;S.setup.matrix=matrix},'settings')
+  const tools=pullSlots(d,S.inventory,S.meta,{...S.setup,tools:S.tools},slots,choices)
+  const matrix=growMatrix(S.supply.matrix,tools.map(t=>t.color),null,S.meta.flush)
+  edit(system+(' '+lx('übernehmen')),()=>reshapeMaterials(S.plates,S.plate,S.setup,tools,matrix,null,S.meta.flush),'settings')
  }})
 }
 function towerDialog(){
@@ -392,6 +387,11 @@ function preferences(){
 }
 export function registerProfiles(){
  use({
+  useProjectMaterials:async()=>{
+   const p=S.plate
+   if(!p.materialProfile||!await ask(lx('Projektmaterial verwenden?'),p.name+' · '+lx('Lokale Filamente und Spülwerte dieser Platte werden durch die Projektbelegung ersetzt.'),lx('Zurücksetzen'))||p!==S.plate)return
+   edit(lx('Projektmaterial verwenden'),()=>{delete p.materialProfile},'plateMaterial')
+  },
   welcome,preferences,hardware:()=>machineSheet({...currentInfo(),custom:S.profiles.machines?.find(m=>m.id===S.setup.preset)}),printers:()=>machineCatalog(),comparePrinters:()=>machineCatalog({compare:true}),catalog:machineCatalog,machineEdit:()=>machineDialog({choose:activatePrinter}),
   newMachine:()=>machineDialog({fresh:true,choose:activatePrinter}),importMachine:()=>loadMachine({choose:activatePrinter}),
   machineReset:async(v,b)=>{await activatePrinter(S.meta.id,null);b.closest('dialog').close()},
@@ -428,7 +428,7 @@ export function registerProfiles(){
   forgetMaterial:async(id,b)=>{
    if(!await ask(lx('Materialprofil löschen?'),lx('Aktuelle Farben und Werte auf der Platte bleiben bestehen.'),lx('Löschen'),true))return
    S.profiles.materials=S.profiles.materials.filter(x=>x.uid!==id)
-   for(let t of S.tools)if(t.profile===id)t.profile=null
+   for(const set of [S.setup,...S.plates.map(p=>p.materialProfile).filter(Boolean)])for(const t of set.tools)if(t.profile===id)t.profile=null
    S.config.lastSetup=clone(S.setup)
    saveSoon();b.closest('dialog').close();call('manageMaterials')
   }

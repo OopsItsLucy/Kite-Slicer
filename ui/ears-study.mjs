@@ -1,5 +1,6 @@
 import {S,api,fmt,uid,clone,toast} from './base.mjs'
 import {bed,world,newPlate,copyModels,copyProcess,process,makeModel,job,checkPlate,edit,select,arrange,hasTower,towerRect} from './document.mjs'
+import {copyPlateSupply} from './document.mjs'
 import {working} from './tasks.mjs'
 import {earsSample} from '../core/ears-sample.mjs'
 import {earProcess,profileEars} from '../core/ears-shape.mjs'
@@ -50,6 +51,7 @@ export async function makeEarStudy(sample=false){
  const editing=selected.some(m=>m.ears)
  const plate=(design,auto='')=>{
   const page=newPlate(('Haftung · '+label).slice(0,120))
+  copyPlateSupply(page)
   page.processProfile=clone(profile)
   Object.assign(page.processProfile.settings,earProcess(settings,auto))
   if(!sample){page.tower=clone(original.tower);page.events=clone(original.events)}

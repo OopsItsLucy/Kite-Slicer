@@ -29,6 +29,12 @@ export function lx(label) {
 export function message(text) {
   if (!isEnglish() || typeof text !== 'string') return text
   if (Object.hasOwn(english, text)) return english[text]
+  const feature = text.match(/^Schritt (\d+) · (.+)$/)
+  if (feature) return 'Feature '+feature[1]+' · '+message(feature[2])
+  const emptyStep = text.match(/^Schritt ohne sichtbare Änderung · (\d+)$/)
+  if (emptyStep) return 'No visible change in feature '+emptyStep[1]
+  const dimension = text.match(/^Maß außerhalb des Bereichs · (.+?) · (.+)$/)
+  if (dimension) return 'Dimension out of range · '+lx(dimension[1])+' · '+dimension[2]
   const part = text.match(/^(.+) hat offene oder widersprüchliche Kanten\. Zuerst das Netz reparieren\.$/)
   if (part) return part[1]+' '+lx('hat offene oder widersprüchliche Kanten. Zuerst das Netz reparieren.')
   const stem = text.match(/^Stamm (\d+) berührt (.+) oder liegt zu dicht daran\. Fuß, Auflage oder Luftspalt ändern\.$/)

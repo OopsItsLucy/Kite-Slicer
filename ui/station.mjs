@@ -1,4 +1,6 @@
 import {S,h,ic,tag,btn,chip,act,fmt,time,grams,call,toast,modal,hint,opt,confirmFoot,date,clone} from './base.mjs'
+import {plateSetup} from './document.mjs'
+import {reshapeMaterials} from '../core/plate-materials.mjs'
 import {acceptsCloud} from '../core/anycubic-cloud.mjs'
 import {canShare} from './anycubic.mjs'
 import {lx,isEnglish} from './language.mjs'
@@ -64,7 +66,7 @@ export function stationSpools(d){
 export function stationSync(id){
  const d=S.devices.find(x=>x.id===id)
  if(!d||!matchesCurrent(d))throw Error('Zuerst das richtige Druckerprofil wählen.')
- const rows=stationMaterials(d,S.inventory,S.meta,S.setup).filter(r=>r.spool)
+ const rows=stationMaterials(d,S.inventory,S.meta,plateSetup()).filter(r=>r.spool)
  if(!rows.length)throw Error('Zuerst eine Spule verknüpfen.')
  const serial=S.serial
  const fields=rows.map(({slot,spool:s,choices,selected})=>{
@@ -96,9 +98,9 @@ export function stationSync(id){
     const issue=materialIssue(S.meta,materialAt(S.meta,t.material,i+1),S.setup.bed,t.overrides||{},tools.length)
     if(issue)throw Error('Platz '+(i+1)+' · '+issue)
    }
-   const matrix=growMatrix(S.setup.matrix,tools.map(t=>t.color),null,S.meta.flush)
+   const matrix=growMatrix(S.supply.matrix,tools.map(t=>t.color),null,S.meta.flush)
    await call('navigate','prepare')
-   edit('Spulen vom Drucker übernehmen',()=>{S.setup.matrix=matrix;S.setup.tools=tools},'settings')
+   edit('Spulen vom Drucker übernehmen',()=>reshapeMaterials(S.plates,S.plate,S.setup,tools,matrix,null,S.meta.flush),'settings')
    toast(changed===1?'Eine Spule übernommen.':changed+' Spulen übernommen.')
   }})
 }

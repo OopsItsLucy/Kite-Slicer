@@ -244,7 +244,10 @@ internal sealed class SetupWindow : Form
             Cursor = Cursors.Hand;
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
-            BackColor = Color.Transparent;
+            // The WinForms flat button renderer may reuse a previous button's
+            // back buffer. Own every pixel, including the rounded corners.
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);
             ForeColor = accent ? Color.FromArgb(8, 41, 37) : Ink;
             Font = new Font("Segoe UI Semibold", 14 * scale, GraphicsUnit.Pixel);
         }
@@ -252,6 +255,17 @@ internal sealed class SetupWindow : Form
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
+            SetupWindow owner = Parent as SetupWindow;
+            using (Brush background = new SolidBrush(Parent == null ? BackColor : Parent.BackColor))
+                g.FillRectangle(background, ClientRectangle);
+            if (owner != null)
+            {
+                GraphicsState state = g.Save();
+                g.SetClip(ClientRectangle, CombineMode.Intersect);
+                g.TranslateTransform(-Left, -Top);
+                owner.PaintSurface(g);
+                g.Restore(state);
+            }
             g.SmoothingMode = SmoothingMode.AntiAlias;
             bool hover = ClientRectangle.Contains(PointToClient(MousePosition));
             Color fill = accent ? (hover ? Color.FromArgb(124, 234, 207) : Mint) :
@@ -332,8 +346,12 @@ internal sealed class SetupWindow : Form
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         base.OnPaintBackground(e);
+        PaintSurface(e.Graphics);
+    }
+
+    private void PaintSurface(Graphics g)
+    {
         if (scale <= 0 || logo == null || knot == null) return;
-        Graphics g = e.Graphics;
         GraphicsState saved = g.Save();
         g.ScaleTransform(scale, scale);
         g.SmoothingMode = SmoothingMode.AntiAlias;

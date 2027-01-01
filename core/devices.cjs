@@ -5,6 +5,9 @@ const {randomUUID}=require('node:crypto')
 const {cloudModel}=require('./anycubic-cloud.mjs')
 const {printerName}=require('./printer-name.mjs')
 const {KobraLan}=require('./kobra-lan.cjs')
+const {AcLink}=require('./ac-link.cjs')
+const {record:bridgeRecord}=require('./ac-printers.cjs')
+const {secret:bridgeSecret,revoke}=require('./ac-host.cjs')
 const {record:kobraRecord}=require('./kobra-transport.cjs')
 const {BambuLan,bambuCamera,bambuCode}=require('./bambu-lan.cjs')
 const {record:bambuRecord}=require('./bambu-device.cjs')
@@ -30,6 +33,7 @@ function port(v,defaultPort){
 }
 function deviceConfig(item,prior={}){
  const type=item.type,ip=clean(item.ip,45)
+ if(type==='acbridge')return bridgeRecord(item)
  if(type==='storage'){
   const name=clean(item.name,60)
   if(!name)throw Error('Einen Namen für diesen Drucker eingeben.')
@@ -61,7 +65,15 @@ function deviceConfig(item,prior={}){
  const cameraPort=port(item.cameraPort,type==='creality'?8080:80)
  return {id:prior.id||randomUUID(),type,ip,auth,user,name:clean(item.name,60)||ip,profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),enabled:item.enabled!==false,port:port(item.port,type==='moonraker'?7125:80),...(isDuet(type)?{cameraIp}:{}),cameraPort,cameraPath:rawCamera,cameraMode:item.cameraMode==='snap'?'snap':'stream',cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,secret:type!=='elegoo'&&ip===prior.ip&&type===prior.type&&user===(prior.user||'')&&auth===(prior.auth||'')&&port(item.port,type==='moonraker'?7125:80)===prior.port?prior.secret:undefined}
 }
-function display(d){const {secret,...data}=d;return {...data,hasKey:!!secret}}
+function display(d){
+ const {secret,...data}=d
+ if(d.type==='acbridge'){
+  delete data.fingerprint;delete data.cameraKey
+ }
+ return {...data,hasKey:!!secret}
+}
+const binding=d=>[d.type,d.id,d.host,d.fingerprint,d.profile,d.cameraKey]
+const bridgePrefix='Kite-HA-1\n'
 function boxes(info){
  const rows=[]
  for(let b of (Array.isArray(info?.materialBoxs)?info.materialBoxs:[]).slice(0,8)){
@@ -310,12 +322,21 @@ class DeviceHub{
  start(d){
   if(!d.enabled||d.type==='storage')return
   const send=status=>this.notify({id:d.id,status})
-  const link=d.type==='anycubic'?new KobraLan(d,send):d.type==='bambu'?new BambuLan(d,send,()=>this.key(d)):isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
+  const link=d.type==='acbridge'?new AcLink(d,send,()=>this.key(d)):d.type==='anycubic'?new KobraLan(d,send):d.type==='bambu'?new BambuLan(d,send,()=>this.key(d)):isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
   this.links.set(d.id,link)
  }
  key(d){
   if(!d.secret)return ''
-  try{return this.secrets.decryptString(Buffer.from(d.secret,'base64'))}
+  try{
+   const value=this.secrets.decryptString(Buffer.from(d.secret,'base64'))
+   if(value.startsWith(bridgePrefix)||d.type==='acbridge'){
+    if(d.type!=='acbridge'||!value.startsWith(bridgePrefix))throw Error()
+    const {refresh,bound}=JSON.parse(value.slice(bridgePrefix.length))
+    if(!bridgeSecret(refresh)||JSON.stringify(bound)!==JSON.stringify(binding(d)))throw Error()
+    return refresh
+   }
+   return value
+  }
   catch{throw Error('Den API-Schlüssel auf diesem Gerät neu eingeben.')}
  }
  list(){return this.data.map(d=>({...display(d),status:this.links.get(d.id)?.latest||{online:false}}))}
@@ -338,7 +359,26 @@ class DeviceHub{
   try{this.persist()}catch(error){device.name=prior;throw error}
   return {id,name}
  }
+ attachBridge(config,refresh,prior){
+  if(!prior&&this.data.length>=24)throw Error('Höchstens 24 lokale Verbindungen.')
+  const d=bridgeRecord(config)
+  if(prior&&(this.get(d.id)!==prior||d.fingerprint!==prior.fingerprint||d.profile!==prior.profile||d.host!==prior.host))throw Error('Geräteverbindung geändert.')
+  if(this.data.some(x=>x!==prior&&(x.id===d.id||x.type==='acbridge'&&x.fingerprint===d.fingerprint)))throw Error('Dieser Drucker wurde bereits eingerichtet.')
+  if(this.data.some(x=>x!==prior&&x.name.toLowerCase()===d.name.toLowerCase()))throw Error('Dieser Druckername ist bereits vergeben.')
+  if(!bridgeSecret(refresh)||!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
+  d.secret=this.secrets.encryptString(bridgePrefix+JSON.stringify({refresh,bound:binding(d)})).toString('base64')
+  const before=this.data
+  this.data=prior?before.map(x=>x===prior?d:x):[...before,d]
+  try{this.persist()}catch(e){this.data=before;throw e}
+  if(prior){
+   this.links.get(d.id)?.close();this.links.delete(d.id)
+   try{const old=this.key(prior);if(old&&old!==refresh)revoke(prior.host,old).catch(()=>{})}catch{}
+  }
+  this.start(d)
+  return {id:d.id,list:this.list()}
+ }
  save(value){
+  if(value.type==='acbridge'||value.id&&this.get(value.id).type==='acbridge')throw Error('Über Home Assistant erneut verbinden.')
   if(!value.id&&this.data.length>=24)throw Error('Höchstens 24 lokale Verbindungen.')
   const prior=value.id?this.get(value.id):undefined
   const d=deviceConfig(value,prior)
@@ -359,15 +399,23 @@ class DeviceHub{
   this.persist();this.start(d);return {id:d.id,list:this.list()}
  }
  remove(id){
-  this.get(id)
-  this.links.get(id)?.close();this.links.delete(id);this.data=this.data.filter(d=>d.id!==id)
-  this.persist();return this.list()
+  const d=this.get(id)
+  const before=this.data
+  this.data=before.filter(item=>item!==d)
+  try{this.persist()}catch(error){this.data=before;throw error}
+  this.links.get(id)?.close();this.links.delete(id)
+  if(d.type==='acbridge'){
+   let refresh
+   try{refresh=this.key(d)}catch{}
+   return revoke(d.host,refresh).then(revoked=>({list:this.list(),revoked}))
+  }
+  return this.list()
  }
  history(id){const link=this.link(id);if(!link.history)throw Error('Der Drucker stellt keinen Verlauf zum Abrufen bereit.');return link.history()}
  files(args){
   const link=this.link(args.id),config=link.config
   if(isDuet(config.type))return link.files(args)
-  if(config.type==='anycubic')throw Error('Dateien direkt am Anycubic verwalten.')
+  if(['anycubic','acbridge'].includes(config.type))throw Error('Dateien direkt am Anycubic verwalten.')
   if(config.type==='bambu')throw Error('Dateien auf der Speicherkarte am Bambu-Drucker verwalten.')
   if(config.type==='elegoo')throw Error('Den Dateispeicher am Centauri Carbon aufrufen.')
   const key=()=>this.key(config)
@@ -385,6 +433,12 @@ class DeviceHub{
  async camera(id,signal){
   const d=this.get(id)
   if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
+  if(d.type==='acbridge'){
+   const link=this.link(id),{mime,bytes}=await link.camera(signal)
+   if(this.get(id)!==d||this.link(id)!==link||signal?.aborted)throw Error('Geräteverbindung geändert.')
+   this.cameraSeen.set(d,Date.now())
+   return new Response(bytes,{headers:{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+  }
   if(d.type==='bambu'){
    const bytes=await bambuCamera(d,()=>{
     if(this.get(id)!==d||signal?.aborted)throw Error('Geräteverbindung geändert.')

@@ -8,6 +8,7 @@ import {registerTasks} from './ui/tasks.mjs'
 import {registerIO} from './ui/io.mjs'
 import {registerLibrary} from './ui/library.mjs'
 import {registerStamps} from './ui/stamp.mjs'
+import {registerCad} from './ui/cad.mjs'
 import {registerShapes} from './ui/shapes.mjs'
 import {registerEditor} from './ui/editor.mjs'
 import {registerRelief} from './ui/relief.mjs'
@@ -44,7 +45,7 @@ import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mj
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
  events();registerShell();registerHome();registerUpdates();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
- registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBridges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
+ registerCad();registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBridges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
  S.boot=data

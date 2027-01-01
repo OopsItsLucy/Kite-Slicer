@@ -6,6 +6,7 @@ import {task,working,progress} from './tasks.mjs'
 import {incoming,restoreDoc,stl} from './import.mjs'
 import {header,repaint} from './shell.mjs'
 import {importSettings} from './preset-transfer.mjs'
+import {importOrca} from './orca-import.mjs'
 
 const projectData=()=>({plates:S.plates,current:S.current,setup:S.setup,name:S.name})
 let saveTimer,checkpointJob,lockClose
@@ -158,7 +159,7 @@ async function restoreBackup(){
  toast(lx('Sicherung wiederhergestellt.'))
 }
 export function registerIO(){
- use({fromFiles:incoming,confirmReplace,closeApp,save,exportSettings,importSettings,backup,restoreBackup,afterWelcome,recover,resetHistory,
+ use({fromFiles:incoming,confirmReplace,closeApp,save,exportSettings,importSettings,importOrca,backup,restoreBackup,afterWelcome,recover,resetHistory,
   new:async()=>{
    if(!await confirmReplace())return
    await clearSave();startDoc()

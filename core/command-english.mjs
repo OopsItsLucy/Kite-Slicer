@@ -1,6 +1,9 @@
 // Optional bilingual command search. Existing project names, profile
 // identifiers and configuration values are always left as entered.
 export const commandEnglish = Object.freeze({
+  cad: 'Kite CAD · Create a design',
+  'cad/pair': 'Design a gear pair',
+  'cad/gear': 'Design a spur gear',
   systemTest: 'Run system test',
   tours: 'Guided tours',
   addStation: 'Add offline printer',
@@ -106,6 +109,7 @@ export const commandEnglish = Object.freeze({
   manageProcesses: 'My print profiles',
   saveProcess: 'Save print profile',
   importSettings: 'Import print profile',
+  importOrca: 'Import OrcaSlicer profiles',
   exportSettings: 'Export print profile',
   export3MF: 'Save project as 3MF',
   export3MFOptions: 'Share a 3MF',

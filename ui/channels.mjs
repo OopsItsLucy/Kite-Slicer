@@ -1,5 +1,6 @@
 import {S,h,ic,chip,readable,color,$,$$,opt,fmt,grams,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,toast,call,err} from './base.mjs'
 import {shownSlots,edit,linkedDevice} from './document.mjs'
+import {reshapeMaterials} from '../core/plate-materials.mjs'
 import {growMatrix,placeMap} from '../core/channels.mjs'
 import {remapPlate} from '../core/palette.mjs'
 import {slotFields} from '../core/interchange.mjs'
@@ -16,8 +17,10 @@ export function makeTool(tools,start=tools.at(-1),specific){
  return t
 }
 export function growChannels(index,tool){
- S.tools[index]=tool
- S.setup.matrix=growMatrix(S.setup.matrix,S.tools.map(t=>t.color),null,S.meta.flush)
+ const tools=S.tools.slice()
+ tools[index]=tool
+ const matrix=growMatrix(S.supply.matrix,tools.map(t=>t.color),null,S.meta.flush)
+ reshapeMaterials(S.plates,S.plate,S.setup,tools,matrix,null,S.meta.flush)
  S.slot=index+1
 }
 function allUses(){
@@ -49,10 +52,9 @@ export async function saveChannels(rows,index,reset=false){
  if(affected.length&&!await ask('Belegte Plätze entfernen?','Teile und Markierungen der Plätze '+affected.join(', ')+' wechseln auf Platz 1. Deren Schichtwechsel entfallen. Alle übrigen Plätze rücken nach.','Zuordnung ändern'))return false
  const changed=rows.some((r,i)=>r.original!==i+1||JSON.stringify(S.tools[i])!==JSON.stringify(r.tool))
  if(!changed&&!missing.length&&!reset){S.slot=index+1;call('materialsSection');return true}
- const matrix=reset?null:growMatrix(S.setup.matrix,rows.map(r=>r.tool.color),positions,S.meta.flush)
+ const matrix=reset?null:growMatrix(S.supply.matrix,rows.map(r=>r.tool.color),positions,S.meta.flush)
  edit('Filamentplätze einrichten',()=>{
-  S.setup.tools=rows.map(r=>r.tool)
-  S.setup.matrix=matrix
+  reshapeMaterials(S.plates,S.plate,S.setup,rows.map(r=>r.tool),matrix,positions,S.meta.flush)
   S.slot=index+1
   for(const p of S.plates){
    p.events=p.events.filter(x=>x.type!=='tool'||!missing.includes(x.tool))

@@ -350,7 +350,7 @@ export function read3MF(data){
  const sheets=(info.plates.length?info.plates:[{id:1,name:'Druckplatte 1',settings:{}}]).map((plate,index)=>{
   const meta=native?.plates[index],id=plate.id
   const image=preview(bytes('Metadata/plate_'+id+'_small.png'))||preview(bytes('Metadata/plate_'+id+'.png'))||(!index?preview(bytes('Metadata/thumbnail.png')):null)
-  return {id,name:meta?.name||plate.name,settings:plate.settings,origin:meta?.origin||[0,0],processProfile:meta?.processProfile||null,
+  return {id,name:meta?.name||plate.name,settings:plate.settings,origin:meta?.origin||[0,0],processProfile:meta?.processProfile||null,...(meta?.materialProfile?{materialProfile:meta.materialProfile}:{}),
    events:meta?.events||actions.get(id)||[],tower:meta?meta.tower:towerAt(id-1),image}
  })
  const parts=[],counts=new Map()

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {S, $, $$, call, emit, h, color, fmt, ic, opt, field, toggle, numberInput, toast, err, shortProcess, shortMat, clone} from './base.mjs'
-import {bed, process, grouped, copyModels, checkPlate, edit, select, applyAround, shift, newPlate} from './document.mjs'
+import {reshapeMaterials} from '../core/plate-materials.mjs'
+import {bed, plateSetup, copyPlateSupply, process, grouped, copyModels, checkPlate, edit, select, applyAround, shift, newPlate} from './document.mjs'
 import {working, task} from './tasks.mjs'
 import {restoreDoc} from './import.mjs'
 import {sourcePalette, mapTools, fitPercentage, transferable, prepareTransfer} from '../core/library-insert.mjs'
@@ -93,11 +94,10 @@ function apply(item,prepared,plan){
  shift(models,plan.target.x-plan.origin.x,plan.target.y-plan.origin.y,-plan.origin.z)
  edit('Aus Bibliothek einfügen',()=>{
   if(mapping.added.length){
-   S.setup.tools.push(...mapping.added)
-   S.setup.matrix=mapping.matrix
+   reshapeMaterials(S.plates,S.plate,S.setup,[...S.tools,...mapping.added],mapping.matrix,null,S.meta.flush)
   }
   if(newTarget){
-   const p={...newPlate(plateName),processProfile:prepared.processProfile,events:prepared.events}
+   const p={...copyPlateSupply(newPlate(plateName)),processProfile:prepared.processProfile,events:prepared.events}
    if(prepared.braces&&!plan.target.angle)p.braces=clone(prepared.braces)
    if(replaceSample){S.plates=[p];S.current=0;S.name=item.title}
    else{S.plates.push(p);S.current=S.plates.length-1}
@@ -161,7 +161,7 @@ export async function insertFromLibrary(item,v,plateIndex){
     const newTarget=field('lib-target').value==='new'
     if(newTarget&&!replaceSample&&S.plates.length>=200)throw Error('Im Zielprojekt sind bereits 200 Platten.')
     const choices=channels.map(node=>node.value==='new'?'new':+node.value)
-    const mapping=mapTools(palette,choices,meta,S.setup)
+    const mapping=mapTools(palette,choices,meta,plateSetup())
     $('.lib-channel-result',d).innerHTML=changeSummary(mapping)
     const ratio=field('lib-ratio').valueAsNumber/100
     const info=$('.lib-event-values',d)

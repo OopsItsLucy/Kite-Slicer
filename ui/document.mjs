@@ -12,6 +12,13 @@ import {separationCheck} from '../core/separation.mjs'
 import {mateIssue} from '../core/tandem.mjs'
 import {cfsTowerProfile,towerUse} from '../core/tower-clearance.mjs'
 
+import {plateMaterials,setupFor} from '../core/plate-materials.mjs'
+export const materialsFor=(plate=S.plate)=>plateMaterials(plate,S.setup)
+export const plateSetup=(plate=S.plate)=>setupFor(plate,S.setup)
+export function copyPlateSupply(dest,source=S.plate){
+ if(source?.materialProfile)dest.materialProfile=clone(source.materialProfile)
+ return dest
+}
 const RAD=Math.PI/180
 export const matchesCurrent=d=>fitsDevice(d,S.meta.id,machineKey(S.meta,S.setup.machine))
 export const linkedDevice=()=>matchesCurrent(S.currentDevice)?S.currentDevice:S.devices.find(d=>matchesCurrent(d)&&d.status?.online)||S.devices.find(matchesCurrent)
@@ -128,7 +135,7 @@ export const shownSlots=models=>{
 }
 export const verticalTool=(ev)=>ev.some(x=>x.type==='tool')
 export function hasTower(plate=S.plate){
- if(S.tools.length<=1)return false
+ if(materialsFor(plate).tools.length<=1)return false
  const current=process(plate)
  if(current.enable_prime_tower==='0')return false
  const use=towerUse(plate.models,current,plate.events)
@@ -136,13 +143,14 @@ export function hasTower(plate=S.plate){
 }
 function towerDimensions(plate){
  const current=process(plate)
- const activity=S.tools.length>1&&(cfsTowerProfile(S.meta)||S.meta.feeder)?
-  {...towerUse(plate.models,current,plate.events),matrix:S.setup.matrix,colors:S.tools.map(t=>t.color)}:{}
- return towerSize(S.meta,S.tools.length,current,activity)
+ const {tools,matrix}=materialsFor(plate)
+ const activity=tools.length>1&&(cfsTowerProfile(S.meta)||S.meta.feeder)?
+  {...towerUse(plate.models,current,plate.events),matrix,colors:tools.map(t=>t.color)}:{}
+ return towerSize(S.meta,tools.length,current,activity)
 }
 function autoTower(plate,dims){
  const used=plate.models.filter(m=>m.printable&&m.role==='part').map(bounds)
- return towerPosition(bed(),S.tools.length,dims,used)
+ return towerPosition(bed(),materialsFor(plate).tools.length,dims,used)
 }
 export function tower(plate=S.plate){
  return plate.tower||autoTower(plate,towerDimensions(plate))
@@ -152,13 +160,14 @@ export function towerRect(plate=S.plate){
  return rect(pt.x+dx,pt.y+dy,w,d)
 }
 export function job(plate=S.plate){
- const tools=S.tools.map(t=>({color:t.color,material:t.material,overrides:clone(t.overrides||{})}))
+ const supply=materialsFor(plate)
+ const tools=supply.tools.map(t=>({color:t.color,material:t.material,overrides:clone(t.overrides||{})}))
  const models=plate.models.filter(m=>m.printable).map(m=>{
   const {slot,name,role,paint,settings,volumeSettings,group,ranges,heights}=m
   return {name,slot,role,group,points:world(m),paint,settings,volumeSettings,ranges,heights,...(m.ears?{ears:m.ears}:{})}
  })
  const {process,settings}=activeProcess(plate)
- const j={id:S.setup.id,process,bed:S.setup.bed,tools,matrix:S.setup.matrix||undefined,tower:tower(plate),autoTower:!plate.tower,machine:S.setup.machine,settings,models,events:plate.events}
+ const j={id:S.setup.id,process,bed:S.setup.bed,tools,matrix:supply.matrix||undefined,tower:tower(plate),autoTower:!plate.tower,machine:S.setup.machine,settings,models,events:plate.events}
  return j
 }
 function copyModel(m){
@@ -178,7 +187,7 @@ export function copyModels(items,fresh=false){
 }
 const stack=[],future=[]
 export function snapshot(){
- return {name:S.name,setup:clone(S.setup),meta:S.meta,current:S.current,plates:S.plates.map(p=>({...p,events:clone(p.events),tower:clone(p.tower),processProfile:clone(p.processProfile),models:copyModels(p.models)})),focus:S.focus,slot:S.slot,selected:[...S.selection],showcase:S.showcase}
+ return {name:S.name,setup:clone(S.setup),meta:S.meta,current:S.current,plates:S.plates.map(p=>({...p,events:clone(p.events),tower:clone(p.tower),processProfile:clone(p.processProfile),materialProfile:clone(p.materialProfile),models:copyModels(p.models)})),focus:S.focus,slot:S.slot,selected:[...S.selection],showcase:S.showcase}
 }
 export function restore(a){
  S.name=a.name;S.meta=a.meta;S.setup=a.setup;S.plates=a.plates;S.current=a.current
@@ -341,6 +350,7 @@ export function distributeNew(models,{limit=48,selectAll=false}={}){
   page.models=page.models.filter(x=>!set.has(x))
   page=nextPlate();page.models=left
   if(original.processProfile)page.processProfile=clone(original.processProfile)
+  copyPlateSupply(page,original)
   moved++
  }
  if(!original.models.some(m=>models.includes(m)))S.current=S.plates.length-moved
@@ -387,7 +397,8 @@ export function appendModels(items,{replaceSample=true,keep=false,auto=true}={})
  select(items,false)
 }
 export function checkPlate(plate=S.plate){
- const e=bed(),checks=bedCheck(e,S.tools.length),issues=[]
+ const {tools}=materialsFor(plate)
+ const e=bed(),checks=bedCheck(e,tools.length),issues=[]
  const models=plate.models.filter(m=>m.printable),sets=grouped(models)
  if(!models.length)return [{text:'Die Platte ist leer.',level:'block'}]
  const warn=(text,level='warn',id=null)=>issues.push({text,level,id})
@@ -396,20 +407,20 @@ export function checkPlate(plate=S.plate){
  if(e.keepOut?.length)warn((lx('Zusätzliche Sperrflächen schützen die Druckbahn. Leerfahrten und Makros getrennt prüfen.')))
  const active=process(plate)
  if(models.some(m=>m.ears)){
-  const issue=earPlateIssue(sets,active,e,S.tools.length,world,hasTower(plate)?towerRect(plate):null)
+  const issue=earPlateIssue(sets,active,e,tools.length,world,hasTower(plate)?towerRect(plate):null)
   if(issue)warn(issue,'block')
  }
  if(active.make_overhang_printable==='1')warn((lx('Geometrie kann sich an Überhängen ändern.')))
  if(e.tandem){
-  const t=S.tools[0],issue=mateIssue(t,S.meta.materials.find(m=>m.name===t.material),S.inventory.spools||[],S.setup.machine?.feed)
+  const t=tools[0],issue=mateIssue(t,S.meta.materials.find(m=>m.name===t.material),S.inventory.spools||[],S.setup.machine?.feed)
   if(issue)warn(issue,'block')
  }
- if(e.towerUnsupported&&S.tools.length>1&&active.enable_prime_tower==='1')warn((lx('Für diesen Drucker den Spülturm deaktivieren.')),'block')
- if(e.requiresTower&&S.tools.length>1&&active.enable_prime_tower==='0'&&towerUse(models,active,plate.events).slots.length>1)warn((lx('Bei mehreren Einzügen braucht diese Düse einen Spülturm.')),'block')
+ if(e.towerUnsupported&&tools.length>1&&active.enable_prime_tower==='1')warn((lx('Für diesen Drucker den Spülturm deaktivieren.')),'block')
+ if(e.requiresTower&&tools.length>1&&active.enable_prime_tower==='0'&&towerUse(models,active,plate.events).slots.length>1)warn((lx('Bei mehreren Einzügen braucht diese Düse einen Spülturm.')),'block')
  const purge=models.filter(m=>m.settings?.flush_into_objects==='1')
  if(purge.length){
-  if(active.enable_prime_tower==='0'||S.tools.length<2)warn((lx('Für Spülobjekte sind ein Spülturm und mehrere Filamente erforderlich.')),'block')
-  if(new Set(S.tools.map(t=>t.material)).size>1)warn((lx('Spülobjekte nur mit demselben Materialprofil für alle Plätze verwenden.')),'block')
+  if(active.enable_prime_tower==='0'||tools.length<2)warn((lx('Für Spülobjekte sind ein Spülturm und mehrere Filamente erforderlich.')),'block')
+  if(new Set(tools.map(t=>t.material)).size>1)warn((lx('Spülobjekte nur mit demselben Materialprofil für alle Plätze verwenden.')),'block')
   for(let m of purge)warn((lx('Mischfarben durch Spülen im Objekt ·')+' ')+m.name,'warn',m.id)
  }
  if(active.print_sequence==='by object')warn((lx('Freiraum für den Druckkopf bei objektweisem Druck kontrollieren.')))

@@ -371,7 +371,7 @@ export async function colorSteps(v, b) {
     if (!state || state.layout.manual || selected !== 'steps') return null
     const n = tools.length
     const matrix =
-      [S.setup.matrix, meta.multi && meta.flush].find((v) => v?.length === n * n) ||
+      [S.supply.matrix, meta.multi && meta.flush].find((v) => v?.length === n * n) ||
       defaultMatrix(tools.map((t) => t.color))
     return orderByFlush(state.layout, order, matrix, n)
   }

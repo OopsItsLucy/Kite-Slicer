@@ -40,7 +40,7 @@ function trackStart(d,filename){
   if(awaiting.get(d.id)!==token||detect())return
   awaiting.delete(d.id)
   toast(lx('Start noch nicht bestätigt. Bitte vor einem neuen Versuch den Drucker prüfen.')+' · '+d.name,'warn',10000)
- },['bambu','anycubic'].includes(d.type)?90000:45000)
+ },['bambu','anycubic','acbridge'].includes(d.type)?90000:45000)
 }
 function noteFor(draft){
  if(draft.pellet)return lx('Granulat · Verbrauch in mm³, keine Spulenbuchung.')
@@ -52,7 +52,7 @@ function noteFor(draft){
 }
 export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
  if(S.working||!p?.token||p.external)throw Error(lx('Nur eine aktuell berechnete Datei kann übertragen werden.'))
- const targets=S.devices.filter(d=>canTransfer(d)&&fitsDevice(d,p.id,p.hardware)&&(!print||canRequestPrint(d,S.meta.model,p.tools?.length)))
+ const targets=S.devices.filter(d=>fitsDevice(d,p.id,p.hardware)&&(print?canRequestPrint(d,S.meta.model,p.tools?.length):canTransfer(d)))
  if(!targets.length)throw Error(lx('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.'))
  const drafts=new Map(),notes=[]
  if(S.config.logJobs!==false)for(const d of targets){
@@ -64,14 +64,14 @@ export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
  if(!result)return null
  const {id,filename,state}=result
  const target=device(id)
- if(target&&S.config.logJobs!==false){
+ if(target&&!result.temporary&&S.config.logJobs!==false){
   try{
    recordTransfer(S.inventory,target,filename,{...p,name:result.title},{auto:!!result.estimate,prepared:drafts.get(id),routes:result.routes})
    await saveSoon(true)
   }catch(e){toast(lx('Datei übertragen. Lokaler Vergleich konnte nicht gespeichert werden.')+' '+err(e),'warn')}
  }
  if(state==='stored')toast(lx('Druckdatei übertragen')+' · '+filename)
- else if(state==='withheld')toast(lx('Datei übertragen. Kein Startbefehl gesendet.')+' '+lx(result.reason),'warn',12000)
+ else if(state==='withheld')toast(lx(result.temporary?'Kein Startbefehl gesendet. Temporäre Datei nicht zum Drucken freigegeben.':'Datei übertragen. Kein Startbefehl gesendet.')+' '+lx(result.reason),'warn',12000)
  else if(state==='uncertain')toast(lx('Start unbestätigt. Bitte am Drucker prüfen und nicht erneut starten.')+' · '+filename,'warn',14000)
  else if(state==='requested'&&target)trackStart(target,filename)
  if(target&&['requested','uncertain'].includes(state)){

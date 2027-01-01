@@ -1,5 +1,6 @@
 import {S,api,fmt,clone,toast,time} from './base.mjs'
 import {bed,world,newPlate,copyProcess,process,makeModel,job,checkPlate,edit,select,groupOf} from './document.mjs'
+import {copyPlateSupply} from './document.mjs'
 import {working} from './tasks.mjs'
 import {extent} from '../core/inspect.mjs'
 import {latticeSample} from '../core/lattice-sample.mjs'
@@ -38,6 +39,7 @@ export function makeLatticeStudy(kind){
  const label=sample?'Montageplatte mit Querkanal':selected.name
  const plate=points=>{
   const page=newPlate(('Leichtbau · '+label).slice(0,120))
+  copyPlateSupply(page)
   page.processProfile=clone(profile)
   page.models=[makeModel(points,label,{slot,placed:true})]
   return check(page)

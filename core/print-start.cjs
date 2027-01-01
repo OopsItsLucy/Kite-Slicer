@@ -12,11 +12,11 @@ const issued = new WeakMap()
 
 const clean = v => String(v ?? '').trim().toUpperCase()
 const localJob = type => type==='bambu' || type==='anycubic'
-const singleJob = type => ['duet','dsf','elegoo'].includes(type)
+const singleJob = type => ['duet','dsf','elegoo','acbridge'].includes(type)
 const available = s => s?.online && !s.active && !s.busy && !s.blocked && !s.attention && !s.error
 
 function verifyIdle(device, state, model) {
-  if (state?.online && localJob(device.type) && (state.readOnly || !state.canStart)) {
+  if (state?.online && (localJob(device.type)||device.type==='acbridge') && (state.readOnly || !state.canStart)) {
     throw Error(state.startIssue || 'Das Gerät erlaubt gerade keinen lokalen Druckstart.')
   }
   if (!available(state)) throw Error('Gerät ist beschäftigt oder meldet einen Fehler.')
@@ -25,6 +25,8 @@ function verifyIdle(device, state, model) {
       if (state.readyAfterFinish !== true) throw Error('Druck beendet. Warte, bis der Drucker frei ist und beide Heizungen abgeschaltet sind. Hinweise am Gerät prüfen.')
     } else if (state.state !== 'idle') throw Error('Drucker muss bereit sein. Vorherigen Auftrag am Gerät abschließen.')
     if (!state.model || crealityName(state.model) !== crealityName(model)) throw Error('Gemeldetes Druckermodell und Profil prüfen.')
+  } else if (device.type==='acbridge') {
+    if(state.state!=='idle'||state.model!==model)throw Error('Gerätestatus und Druckermodell prüfen.')
   } else if (device.type==='elegoo'&&state.canvas) {
     throw Error('Direktstart mit CANVAS ist nicht eingerichtet. Am Gerät starten.')
   } else if (localJob(device.type)) {
@@ -167,6 +169,7 @@ function checkPlan({device,link,item,profile,choice,shown}) {
   verifyIdle(device,shown,profile.model)
   verifyIdle(device,link.latest,profile.model)
   if (singleJob(device.type)) {
+    if(device.type==='acbridge'&&[shown,link.latest].some(s=>s.nozzleDiameter!=null&&s.nozzleDiameter!==profile.nozzle))throw Error('Düsendurchmesser am Gerät und im Profil stimmen nicht überein.')
     if(item.slots!==1||choice.source!=='external'||item.used.length!==1||item.used[0]!==0)throw Error('Für diesen Direktstart wird eine einfarbige Platte benötigt.')
     return []
   }

@@ -99,8 +99,9 @@ export function readStudio(raw,warnings){
   if(s.version===2&&Array.isArray(s.models)&&s.models.length<=MAX_PARTS){
    return {version:2,setup:exchangeSetup(s),current:0,models:s.models,plates:[{events:plateEvents(s.events,warnings),tower:readTower(s.tower)}]}
   }
-  if(s.format!==MANIFEST||s.version!==3||!Array.isArray(s.plates)||!s.plates.length||s.plates.length>MAX_PLATES)throw Error()
+  if(s.format!==MANIFEST||![3,4].includes(s.version)||!Array.isArray(s.plates)||!s.plates.length||s.plates.length>MAX_PLATES)throw Error()
   const geometryOnly=s.geometryOnly===true
+  const setup=geometryOnly?null:exchangeSetup(s.setup)
   const parts=new Map(),plates=s.plates.map((p,index)=>{
    const origin=readOrigin(p.origin)
    if(p.id!==index+1||!origin||!Array.isArray(p.parts)||!p.parts.length)throw Error()
@@ -109,10 +110,18 @@ export function readStudio(raw,warnings){
     parts.set(String(m.id),{...(!geometryOnly?earFields(m):{}),assembly:String(m.assembly),plate:index,slot:m.slot,grouped:!!m.grouped,settings:geometryOnly?{}:processValues(m.settings),volumeSettings:geometryOnly?{}:processValues(m.volumeSettings),ranges:!geometryOnly&&Array.isArray(m.ranges)?m.ranges.slice(0,512).map(r=>({from:r.from,to:r.to,settings:processValues(r.settings)})):[]})
    }
    if(geometryOnly)return {name:cleanName(p.name),origin,events:[],tower:null,processProfile:null}
-   return {name:cleanName(p.name),events:plateEvents(p.events,warnings),tower:readTower(p.tower),origin,processProfile:processProfile(p.processProfile)}
+   let profile
+   if(s.version===4&&p.materialProfile){
+    const local=p.materialProfile
+    if(!Array.isArray(local.tools)||local.tools.length!==setup.tools.length)throw Error()
+    const {tools,matrix}=exchangeSetup({id:setup.id,tools:local.tools,matrix:local.matrix})
+    if(local.matrix!=null&&!matrix||tools.some(t=>!t.material))throw Error()
+    profile={tools,matrix}
+   }
+   return {name:cleanName(p.name),...(profile?{materialProfile:profile}:{}),events:plateEvents(p.events,warnings),tower:readTower(p.tower),origin,processProfile:processProfile(p.processProfile)}
   })
   const current=Number.isInteger(s.current)&&s.current>=0&&s.current<plates.length?s.current:0
-  return {version:3,setup:geometryOnly?null:exchangeSetup(s.setup),plates,parts,current}
+  return {version:s.version,setup,plates,parts,current}
  }catch{
   warnings.add('Das eingebettete Projektprofil ist unvollständig. Die 3MF-Geometrie wird separat eingelesen.')
   return null
