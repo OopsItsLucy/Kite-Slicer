@@ -7,9 +7,9 @@ permissions:
 # Manual builds only. Both architectures test the same disk image.
 # No credentials are passed to the desktop app. Publishing stays manual.
 jobs:
-  apple:
-    name: Universal DMG on Apple Silicon
-    runs-on: macos-26
+  intel:
+    name: Universal DMG on Intel
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +24,7 @@ jobs:
           python-version: '3.12'
       - name: Assemble, verify and run the installed application
         run: |
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           export NODE_PATH="$RUNNER_TEMP/desktop-test"
           python tools/desktop-smoke-deps.py "$NODE_PATH"
           python tools/mac_release.py dist/Kite-Slicer-macOS.dmg --test-desktop
@@ -38,10 +38,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  intel:
-    name: Install same DMG on Intel
-    runs-on: macos-26-intel
-    needs: apple
+  apple:
+    name: Install same DMG on Apple Silicon
+    runs-on: macos-26
+    needs: intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,9 +58,9 @@ jobs:
         with:
           name: macOS
           path: dist/
-      - name: Check checksum, copy from DMG and slice on Intel
+      - name: Check checksum, copy from DMG and slice on Apple Silicon
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = arm64
           (cd dist && shasum -a 256 -c SHA256SUMS.txt)
           export NODE_PATH="$RUNNER_TEMP/desktop-test"
           python tools/desktop-smoke-deps.py "$NODE_PATH"
@@ -68,7 +68,7 @@ jobs:
 
   draft:
     name: Stage verified files for manual review
-    needs: intel
+    needs: apple
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
