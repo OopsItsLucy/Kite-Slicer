@@ -4,6 +4,7 @@ import { $, $$, S, api, h, ic, fmt, opt, modal, run, call, saveSoon, toast, err 
 import { lx, isEnglish } from './language.mjs'
 import { printerName } from '../core/printer-name.mjs'
 import { printerQuery, kobraTwo } from '../core/printer-finder.mjs'
+import {acceptsCloud} from '../core/anycubic-cloud.mjs'
 import { discovery } from './printer-discovery.mjs'
 import { matchingProfiles, existingPrinter, acceptsProfile } from '../core/printer-match.mjs'
 import { bed } from './document.mjs'
@@ -131,8 +132,13 @@ export function introduction(callbacks,pending){
   const offline=get('#intro-no-ip')
   offline.hidden=!!device||!kobraTwo(e)
   if(!offline.hidden){
-   offline.innerHTML='<span>'+h(t('Auch im WLAN nutzt dieses Modell mit Serienfirmware die Anycubic-Cloud. Kite speichert den G-Code für den USB-Stick. Dafür brauchst du keine IP-Adresse.','Even on Wi-Fi, stock firmware uses Anycubic Cloud. Kite saves G-code to a USB drive without an IP address.'))+'</span>'+
-    '<button type="button" class="btn small" id="intro-usb">'+ic('usb',16)+t('Ohne IP einrichten','Set up without an IP')+'</button>'
+   offline.innerHTML='<span>'+h(t('Ohne IP-Adresse einrichten','Set up without an IP address'))+'</span>'+
+    (acceptsCloud(e)&&!data.preset?'<button type="button" class="btn small primary" id="intro-cloud">'+ic('cloud',16)+'Anycubic Cloud</button>':'')+
+    '<button type="button" class="btn small" id="intro-usb">'+ic('usb',16)+'USB</button>'
+   if(get('#intro-cloud'))get('#intro-cloud').onclick=async()=>{
+    await connect('cloud')
+    if(connected&&S.devices.some(x=>x.id===connected&&x.cloud==='anycubic'))step(1)
+   }
    get('#intro-usb').onclick=async()=>{
     await connect('storage')
     if(connected&&S.devices.some(x=>x.id===connected&&x.type==='storage'))step(1)
@@ -186,8 +192,9 @@ export function introduction(callbacks,pending){
     usbFirst?t('Ohne IP einrichten','Set up without an IP'):t('USB oder Speicherkarte einrichten','Set up USB or memory card'),
     usbFirst?t('G-Code auf den USB-Stick speichern und am Drucker starten. Die WLAN-Funktion dieses Modells nutzt die Anycubic-Cloud.','Save G-code to USB and start at the printer. This model uses Anycubic Cloud for Wi-Fi printing.'):
      t('Lege eine Station mit eigenen Filamentplätzen für die manuelle Übertragung an.','Create an offline station with your own filament slots for manual transfers.')):''
-  options.innerHTML=(current?connectionChoice('edit',current.type==='storage'?'usb':'printer',current.name,
-    (current.type==='storage'?lx('Datenträger'):current.status?.online?lx('Verbunden'):current.enabled===false?lx('Getrennt'):t('Verbindung wird geprüft','Checking connection'))+' · '+lx('Drucker bearbeiten')):'')+
+  options.innerHTML=(current?connectionChoice('edit',current.cloud==='anycubic'?'cloud':current.type==='storage'?'usb':'printer',current.name,
+    (current.cloud==='anycubic'?'Anycubic Cloud':current.type==='storage'?lx('Datenträger'):current.status?.online?lx('Verbunden'):current.enabled===false?lx('Getrennt'):t('Verbindung wird geprüft','Checking connection'))+' · '+lx('Drucker bearbeiten')):'')+
+   (acceptsCloud(e)&&!data.preset?connectionChoice('cloud','cloud','Anycubic Cloud',t('Ohne IP anmelden und G-Code übertragen. Druckstart in der Anycubic-App.','Sign in and transfer G-code without an IP. Start in the Anycubic app.')):'')+
    (usbFirst?usb:'')+
    (!current||current.type==='storage'?connectionChoice('network','wifi',usbFirst?t('Separaten Druckserver verbinden','Connect a separate print server'):t('Drucker verbinden','Connect printer'),
      usbFirst?t('Nur für einen bereits eingerichteten, kompatiblen Druckserver.','Only for an existing compatible print server.'):
@@ -201,6 +208,10 @@ export function introduction(callbacks,pending){
   d.busy=true
   try{
    await apply()
+   if(which==='cloud'){
+    if(displayedDevice(state(),data.preset||null))return await api.anycubicCloud({profile:data.id})
+    which='acfiles'
+   }
    const dev=displayedDevice(state(),data.preset||null)
    const suggested=which==='network'&&data.found&&accepts(data.found)?{...data.found,nickname:nickname.value.trim()||nickname.placeholder}:null
    const editor=call('setupDevice',which==='edit'?connected||dev?.id:null,which,suggested)
@@ -211,6 +222,7 @@ export function introduction(callbacks,pending){
     const actual=S.devices.find(x=>x.id===connected)
     if(actual?.profile===data.id){data.found=null;lan?.select(null);nickname.value='';printer()}
    }
+   if(which==='acfiles'&&editor.returnValue==='ok')await api.anycubicCloud({profile:data.id})
    route='';redrawConnection()
    document.documentElement.dataset.theme=data.theme
   }catch(e){if(err(e)!==lx('Abgebrochen'))toast(err(e),'error')}

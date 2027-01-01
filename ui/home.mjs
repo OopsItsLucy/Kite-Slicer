@@ -5,6 +5,7 @@ import { printerImage } from './printer-picture.mjs'
 import { displayPrinter } from './printer-name.mjs'
 import { modeLabels, deviceStatus } from './shell.mjs'
 import { fitsDevice } from '../core/machine.mjs'
+import {canShare} from './anycubic.mjs'
 import { canRequestPrint } from '../core/print-capability.mjs'
 import { miniature } from './miniature.mjs'
 
@@ -70,6 +71,8 @@ function currentWork() {
   const cached=S.previews.get(S.plate.id)
   if(open&&cached?.token&&S.devices.some(d=>fitsDevice(d,cached.id,cached.hardware)&&canRequestPrint(d,S.meta.model,cached.tools?.length))) {
     markup+='<div class="home-print">'+btn('preview',lx('Vorschau'),'layers-3')+btn('printNow',lx('Druck starten'),'printer','primary')+'</div>'
+  }else if(open&&canShare(cached)){
+    markup+='<div class="home-print">'+btn('preview',lx('Vorschau'),'layers-3')+btn('shareCloud','Anycubic Cloud','cloud-upload','primary')+'</div>'
   }
   return markup
 }

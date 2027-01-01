@@ -1,6 +1,12 @@
 // Only authored labels belong here. IDs and user content stay untouched.
 export const english = Object.freeze({
-  "Ohne IP einrichten. Die Serienfirmware nutzt WLAN für die Anycubic-Cloud. Speichere den G-Code auf einen USB-Stick und starte am Drucker.": "Set up without an IP. Stock firmware uses Wi-Fi for Anycubic Cloud. Save G-code to a USB drive and start at the printer.",
+  "Anycubic Cloud · WLAN": "Anycubic Cloud · Wi-Fi",
+  "Ein kompatibles Anycubic-Druckerprofil wählen.": "Choose a compatible Anycubic printer profile.",
+  "Kein zweiter Slicer erforderlich. Melde dich über „Anycubic Cloud“ an. Den Druck startest du in der Anycubic-App.": "Sign in via Anycubic Cloud. No other slicer needed. Start printing in the Anycubic app.",
+  "Ohne IP einrichten. Wähle für WLAN die Anycubic Cloud oder speichere den G-Code auf einen USB-Stick.": "Set up without an IP. Choose Anycubic Cloud for Wi-Fi, or save G-code to USB.",
+  "Bitte zuerst das Anycubic-Fenster schließen.": "Close the Anycubic window first.",
+  "Das Anycubic-Fenster ist bereits geöffnet.": "The Anycubic window is already open.",
+  "Für mehrere Filamente die Plätze am Drucker prüfen und das Druckpaket lokal übertragen.": "For multiple filaments, check the slots and transfer the job locally.",
   "Aktiviere den LAN-Modus am Kobra. Das geht auch über WLAN. Verwende nur ein vertrauenswürdiges Netz. Anmeldung und Druckdateien laufen über lokales HTTP.": "Enable LAN mode on the Kobra. Wi-Fi also works. Use only a trusted network. Sign-in and print files use local HTTP.",
   "Creality · WLAN/LAN": "Creality · Wi-Fi/LAN",
   "Bambu Lab · WLAN/LAN": "Bambu Lab · Wi-Fi/LAN",

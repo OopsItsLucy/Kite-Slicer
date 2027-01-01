@@ -20,6 +20,8 @@ On first launch, Kite downloads and verifies its slicing components. You can als
 
 **Schon Kite installiert?** Ab Version 0.22.2 findest du unter **Kite → Nach Updates suchen** die neue Version. Bei älteren Ausgaben installierst du das passende Paket einmal von Hand. [Deutscher Einstieg](docs/EINSTIEG.md) · [English quick start](docs/ENGLISH.md) · [Contribute](CONTRIBUTING.md)
 
+**Kobra 2 Pro over Wi-Fi** · Select **Anycubic Cloud** in Preview and sign in to the account paired with your printer. Approve a single-material G-code file, verify it in the cloud and start from the Anycubic app. This [experimental workflow](docs/ANYCUBIC.md#anycubic-cloud-in-english) requires no printer IP address.
+
 Choose English or German during setup. Press Ctrl+K or Command+K to search for tools and settings. Some detailed tools and handbook chapters are still in German.
 
 | Prepare a model | Inspect the layers |
@@ -108,7 +110,7 @@ Each of these 479 profiles also generated a five-piece test plate at 46 degrees 
 
 The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
-For 0.22.4, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) run the same disk image on Intel and Apple Silicon and upgrade the published 0.22.3 Windows installation. They cover first launch, automatic discovery with simulated printers, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. Printer command tests use simulated devices.
+For 0.22.5, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) run the same disk image on Intel and Apple Silicon and upgrade the published 0.22.3 Windows installation. They cover first launch, automatic discovery with simulated printers, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. Printer command tests use simulated devices.
 
 ## Build a standalone copy
 
@@ -189,7 +191,7 @@ Use a trusted local network. The device editor accepts an explicit private IPv4 
 | Compatible Creality K1 and K2 families, Hi, selected Ender, CR and SPARKX models | Send a plate or request a reviewed start. A finished job can release the printer once it signals full completion, standby and both heater targets off. Review the CFS slots and clear the plate. |
 | Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) | Use your configured printer host with a matching profile. Direct start requires a fresh idle state and an exact file readback. |
 | Bambu Lab | Pair the local file connection to send print packages. Supported single-nozzle models accept start requests when their firmware allows local control. Review the AMS mapping. For H2C, H2D, H2D Pro and X2D start at the machine. |
-| Anycubic | Select Anycubic LAN for compatible Kobra 3, 4, S1 and X models. Direct start depends on local control and file access. Check ACE slots. The stock Kobra 2 Pro uses removable media. |
+| Anycubic | Select Anycubic LAN for compatible Kobra 3, 4, S1 and X models. Direct start depends on local control and file access. Check ACE slots. The stock Kobra 2 Pro supports USB or the [Anycubic Cloud file handoff](docs/ANYCUBIC.md#anycubic-cloud-in-english). Start in the Anycubic app after checking the file. |
 | Supported Duet, DSF and original Elegoo Centauri Carbon configurations | Review and start a single-colour job on compatible hardware. When using CANVAS start on the device. |
 
 See the [setup guide, exact model list and limitations](docs/LAN-PRINTING.md). Every direct start requires your confirmation. If the printer does not confirm the job, check the device before doing anything else.

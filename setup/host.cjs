@@ -30,7 +30,7 @@ async function ensureRuntime({home,hidden=false,updates,reportUpdates}){
   const checkUpdates=!!updates&&!hidden&&require('../core/storage.cjs')
     .readJSON(path.join(home,'workspace.json'),{})?.config?.autoUpdates!==false
   if(checkUpdates)reportUpdates?.(value=>{if(!wc.isDestroyed())wc.send('setup:update-progress',value)})
-  const info=()=>({lang,version:app.getVersion(),mac:process.platform==='darwin',checkUpdates,items:pending.map(({key,file,size})=>({key,file,size}))})
+  const info=()=>({lang,version:app.getVersion(),mac:process.platform==='darwin',checkUpdates,items:pending.map(({size})=>({size}))})
   let controller=null,closing=false,settled=false,updating=false,ok
   const result=new Promise(resolve=>{ok=resolve})
   function finish(data){
@@ -78,7 +78,7 @@ async function ensureRuntime({home,hidden=false,updates,reportUpdates}){
         offline=filePaths[0]
       }
       const paths=await install(layout,{offline,signal:controller.signal,notify:state=>{
-        if(!wc.isDestroyed())wc.send('setup:progress',state)
+        if(!wc.isDestroyed())wc.send('setup:progress',{phase:state.phase,total:state.total,completed:state.completed})
       }})
       finish(closing?null:paths)
     }catch(error){

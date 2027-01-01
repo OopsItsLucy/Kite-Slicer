@@ -2,6 +2,7 @@
 // Network adapters expose typed observations. Only explicit, confirmed commands can change a device.
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
+const {cloudModel}=require('./anycubic-cloud.mjs')
 const {printerName}=require('./printer-name.mjs')
 const {KobraLan}=require('./kobra-lan.cjs')
 const {record:kobraRecord}=require('./kobra-transport.cjs')
@@ -38,7 +39,8 @@ function deviceConfig(item,prior={}){
   const cameraIp=cameraPath?clean(item.cameraIp,45):''
   if(cameraPath&&!local(cameraIp))throw Error('Die private IPv4-Adresse der separaten Kamera eingeben.')
   if(cameraPath&&(!/^\/(?!\/)/.test(cameraPath)||/[\s\\#]|(?:^|\/)\.\./.test(cameraPath)))throw Error('Lokalen Kamerapfad mit einem Schrägstrich angeben.')
-  return {id:prior.id||randomUUID(),type,name,places,ip:'',profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),
+  const cloud=item.cloud==='anycubic'&&cloudModel(item.profile)&&!item.hardware&&!item.variant
+  return {id:prior.id||randomUUID(),type,...(cloud?{cloud:'anycubic'}:{}),name,places,ip:'',profile:clean(item.profile,255),variant:clean(item.variant,80),hardware:clean(item.hardware,2450),
    cameraIp,cameraPath,cameraPort:cameraPath?port(item.cameraPort,80):80,cameraRate:[2,5,10,15,30,60].includes(+item.cameraRate)?+item.cameraRate:10,
    cameraMode:item.cameraMode==='snap'?'snap':'stream',enabled:!!cameraPath&&item.enabled!==false}
  }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anycubic Cloud · Kite Slicer</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ui/anycubic/portal.css">
+</head>
+<body>
+  <div id="portal" hidden>
+    <div id="brand"><img width="29" height="29" alt="" src="/assets/mark.svg"><b>Kite</b><span></span>Anycubic Cloud</div>
+    <div id="bar">
+      <span id="host"></span>
+      <button type="button" class="btn small ghost" id="reload" hidden></button>
+      <button type="button" class="btn small ghost" id="forget" hidden></button>
+      <button type="button" class="btn small" id="close"></button>
+    </div>
+    <aside id="ac-left">
+      <div id="job"></div>
+      <div id="guide"></div>
+      <div id="controls" hidden>
+        <label id="review"><input type="checkbox" id="ok"><span></span></label>
+        <button type="button" id="handoff" class="btn full primary" disabled></button>
+        <p id="feedback" aria-live="polite"></p>
+        <button type="button" id="save" class="btn full outline"></button>
+        <p id="saved" role="status" hidden></p>
+      </div>
+      <p class="fine" id="local"></p>
+    </aside>
+    <div id="ac-stage">
+      <div id="about">
+        <div id="path" aria-hidden="true"></div>
+        <h1 id="title"></h1>
+        <p id="info"></p>
+        <button type="button" class="btn primary big" id="connect"></button>
+        <small id="hosts"></small>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/ui/anycubic/portal.mjs"></script>
+</body>
+</html>

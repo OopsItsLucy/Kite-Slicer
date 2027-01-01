@@ -1,12 +1,12 @@
 # Direkt drucken
 
-**Kite Slicer 0.22.4** · [English instructions](#print-over-lan)
+**Kite Slicer 0.22.5** · [English instructions](#print-over-lan)
 
 Wähle die Verbindung, die auf deinem Drucker oder Druckserver tatsächlich eingerichtet ist. Das [Druckerprofil](PRINTERS.md) legt fest, wie Kite das Modell slict. Für den Start braucht Kite zusätzlich eine erreichbare Gegenstelle mit passenden Rechten. Die folgenden Verbindungen sind in Kite implementiert. Die Tests verwenden simulierte Geräte. Die Firmware deines Druckers kann einzelne Funktionen einschränken.
 
 ## Drucker im Heimnetz finden
 
-Dein Computer und Drucker können über WLAN oder Netzwerkkabel mit dem Heimnetz verbunden sein. Mit LAN-Modus ist der lokale Zugriff auf den Drucker gemeint. Dafür genügt WLAN, sofern die Firmware dieses Verfahren unterstützt. Beim [Kobra 2 Pro](ANYCUBIC.md) mit Serienfirmware wählst du stattdessen **Ohne IP einrichten**.
+Dein Computer und Drucker können über WLAN oder Netzwerkkabel mit dem Heimnetz verbunden sein. Mit LAN-Modus ist der lokale Zugriff auf den Drucker gemeint. Dafür genügt WLAN, sofern die Firmware dieses Verfahren unterstützt. Beim [Kobra 2 Pro](ANYCUBIC.md) mit Serienfirmware wählst du **Anycubic Cloud** für die Dateiübergabe per WLAN oder **USB**. Beide Wege funktionieren ohne Drucker-IP.
 
 Kite sucht beim ersten Einrichten ohne gespeicherte Geräte und unter **Drucker → Drucker hinzufügen** ein paar Sekunden nach lokalen Druckern. Mit **Stoppen** beendest du die Suche. Unter **Einstellungen → Lokale Daten** kannst du die automatische Suche abschalten. **Suchen** und die manuelle Adresse bleiben verfügbar.
 
@@ -49,7 +49,7 @@ Die LAN-Zuordnung für AMS und ACE unterstützt bis zu vier gemeldete Vierergrup
 
 ## Print over LAN
 
-Wi-Fi and Ethernet both work on a shared home network. LAN mode refers to direct local communication with a supported printer, including over Wi-Fi. On a stock Kobra 2 Pro select **Set up without an IP**.
+Wi-Fi and Ethernet both work on a shared home network. LAN mode refers to direct local communication with a supported printer, including over Wi-Fi. On a stock Kobra 2 Pro choose [Anycubic Cloud](ANYCUBIC.md#anycubic-cloud-in-english) to share a file over Wi-Fi or **USB**. Neither requires a printer IP.
 
 **Find a printer**. Kite briefly looks for compatible printers during first setup without saved devices and under **Printers → Add printer**. You can stop the search, repeat it or disable automatic discovery under **Settings → Local data**. Choose **Select**, check the model, nozzle and address on the printer, then confirm **Add**. On macOS, allow access to the local network if you want to use discovery. Use manual entry when the printer does not announce itself, including on isolated Wi-Fi. Edit an existing printer to change its address.
 

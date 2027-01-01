@@ -79,7 +79,7 @@ function render(catalogue, results) {
     '',
     'The test sliced a small offset cube. A passing result says nothing about a specific printer, firmware, camera, network connection or colour changer. Check dimensions, excluded areas and installed hardware before printing. The slot column shows the maximum available to the profile, including optional accessories. Round beds show their bounding square. Dimensions and nozzle diameters use millimetres.',
     '',
-    'Use Ctrl+F or Command+F to find a model. [Anycubic test details](ANYCUBIC.md) · [Test data by exact profile ID](../compatibility.json) · [Back to Kite](../README.md)',
+    'Use Ctrl+F or Command+F to find a model. [Direct printing and LAN requirements](LAN-PRINTING.md) · [Anycubic Cloud and profile tests](ANYCUBIC.md) · [Test data by exact profile ID](../compatibility.json) · [Back to Kite](../README.md)',
     '',
     names.map((v) => '[' + escape(title(v)) + '](#' + anchor(v) + ')').join(' · '),
   ]

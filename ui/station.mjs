@@ -1,4 +1,7 @@
 import {S,h,ic,tag,btn,chip,act,fmt,time,grams,call,toast,modal,hint,opt,confirmFoot,date,clone} from './base.mjs'
+import {acceptsCloud} from '../core/anycubic-cloud.mjs'
+import {canShare} from './anycubic.mjs'
+import {lx,isEnglish} from './language.mjs'
 import {stationMaterials,manualSlots,manualTool} from '../core/station.mjs'
 import {offlineReceipts} from '../core/offline-records.mjs'
 import {binding} from '../core/ledger.mjs'
@@ -13,7 +16,7 @@ export function stationPoster(d){
  const e=entry(d)
  const size=S.profiles.machines?.find(m=>m.id===d.variant&&m.setup.id===d.profile)?.setup.machine?.size
  const dims=size?[size.width,size.depth,size.height]:e?[e.W,e.D,e.H]:[]
- return '<div class="station-poster"><div class="station-cover">'+(e?printerImage(e,'',true,d):ic('printer',54))+'</div><div class="station-details">'+tag('USB / Speicherkarte')+
+ return '<div class="station-poster"><div class="station-cover">'+(e?printerImage(e,'',true,d):ic('printer',54))+'</div><div class="station-details">'+tag(d.cloud==='anycubic'?'Anycubic Cloud · WLAN':lx('USB / Speicherkarte'))+
  '<h2>'+h(e?.model||'Druckerprofil prüfen')+'</h2><p>'+h(dims.map(n=>fmt(n)).join(' × '))+' mm · Düse '+fmt(e?.nozzle,2)+' mm</p>'+
  '<p>'+fmt(d.places,0)+(d.places===1?' Filamentplatz':' Filamentplätze')+(d.places>1&&e?.system?' · '+h(e.system):'')+'</p>'+
  '<div class="mt">'+btn('editDevice','Separate Kamera einrichten','video','small outline',d.id)+'</div></div></div>'
@@ -22,6 +25,20 @@ export function stationOverview(d){
  const match=matchesCurrent(d)
  const sliced=match&&S.previews.get(S.plate?.id)
  const ready=!!sliced?.token&&!sliced.external
+ if(acceptsCloud(d)){
+  const t=(de,en)=>isEnglish()?en:de
+  const send=ready&&canShare(sliced)
+  const title=send?sliced.name:!match?t('Profil auswählen','Select profile'):t('Druck vorbereiten','Prepare a print')
+  const share=send?btn('shareCloud',t('G-Code an Anycubic Cloud','Share to Anycubic Cloud'),'cloud-upload','primary full'):
+   match?btn('navigate',t('Druck vorbereiten','Prepare a print'),'box','primary full','prepare'):btn('useDeviceProfile',t('Druckerprofil laden','Load profile'),'box','primary full',d.id)
+  return '<div class="line"><h3>Anycubic Cloud</h3>'+ic('cloud',20,'accent')+'</div><div class="station-job">'+
+   (ready?'<small>'+h(t('Berechnete Platte','Sliced plate'))+'</small>':'')+'<h3 class="clip">'+h(title)+'</h3>'+
+   (ready?'<div class="row gap12">'+ic('clock',16)+time(sliced.stats.seconds)+ic('spool',16)+grams(sliced.stats.total)+'</div>':'')+
+   '<p class="copy">'+h(ready&&!send?t('Mehrere Filamente bitte lokal übertragen.','Use local transfer for multiple filaments.'):
+   t('Übertrage G-Code per WLAN ohne IP-Adresse. Starte den Druck in der Anycubic-App. USB bleibt verfügbar.','Send G-code over Wi-Fi without an IP. Start the job in the Anycubic app. You can still use USB.'))+
+   '</p></div><div class="column">'+share+btn('openCloud',t('Konto und Dateien','Account and files'),'cloud','full',d.profile)+
+   (ready?btn('printMedia',t('Auf USB-Stick kopieren','Copy to USB'),'usb','full'):'')+btn('offline',lx('Offline-Aufträge'),'receipt-text','full')+'</div>'
+ }
  const primary=match?ready?btn('printMedia','Auf Datenträger kopieren','usb','primary full'):btn('navigate','Druck vorbereiten','box','primary full','prepare'):btn('useDeviceProfile','Druckerprofil laden','box','primary full',d.id)
  return '<div class="line"><h3>Druck über Datei</h3>'+ic('hard-drive',18,'dim')+'</div><div class="station-job">'+
  (ready?'<small>Berechnete Platte</small><h3 class="clip">'+h(sliced.name)+'</h3><div class="row gap12">'+ic('clock',16)+time(sliced.stats.seconds)+ic('spool',16)+grams(sliced.stats.total)+'</div>':'<h3>Direkt am Gerät starten</h3>')+

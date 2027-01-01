@@ -439,10 +439,10 @@ internal sealed class SetupWindow : Form
         status.Text = T("Beim ersten Start", "On first launch");
         int download = Package.DownloadMB;
         note.Text = download > 0 ? T(
-            "Rechenmodule einmalig laden (" + download + " MB) oder aus einem Ordner einrichten.",
-            "Download the slicing engines once (" + download + " MB) or choose a local folder.") :
-            T("Alle Rechenmodule sind enthalten. Du kannst direkt offline arbeiten.",
-              "All slicing engines are included. You can start working offline.");
+            "Kite Slicer lädt einmalig bis zu " + download + " MB. Danach kannst du offline slicen.",
+            "Kite Slicer downloads up to " + download + " MB once. Then you can slice offline.") :
+            T("Kite Slicer ist vollständig enthalten. Du kannst offline slicen.",
+              "Kite Slicer is ready for offline use.");
         title.Text = repair ? T("Kite Slicer reparieren", "Repair Kite Slicer") :
             T("Kite Slicer installieren", "Install Kite Slicer");
         copy.Text = repair ? T("Diese Version ist bereits installiert. Ersetze fehlende Programmdateien.",
@@ -454,7 +454,7 @@ internal sealed class SetupWindow : Form
         if (Busy)
         {
             waiting.Text = T("Bitte lass das Fenster geöffnet.", "Please keep this window open.");
-            title.Text = T("Kite wird eingerichtet", "Setting up Kite");
+            title.Text = T("Kite Slicer wird installiert", "Installing Kite Slicer");
             switch (phase)
             {
                 case Phase.Verify:
@@ -468,14 +468,14 @@ internal sealed class SetupWindow : Form
                     copy.Text = T("Die installierte App wird geprüft …", "Checking the installed application…");
                     break;
                 default:
-                    title.Text = T("Kite wird gestartet", "Opening Kite");
+                    title.Text = T("Kite Slicer wird gestartet", "Opening Kite Slicer");
                     copy.Text = T("Die App wird geöffnet …", "The application is starting…");
                     break;
             }
         }
         else if (phase == Phase.Complete || phase == Phase.Restart)
         {
-            title.Text = T("Kite ist installiert", "Kite is installed");
+            title.Text = T("Kite Slicer ist installiert", "Kite Slicer is installed");
             copy.Text = T("Starte Kite Slicer jetzt oder öffne die App später über das Startmenü.",
                           "Open Kite Slicer now or use the Start menu later.");
             primary.Text = T("Kite starten", "Open Kite");
@@ -491,7 +491,7 @@ internal sealed class SetupWindow : Form
         }
         else if (phase == Phase.Error)
         {
-            title.Text = retryLaunch ? T("Kite ist installiert", "Kite is installed") :
+            title.Text = retryLaunch ? T("Kite Slicer ist installiert", "Kite Slicer is installed") :
                 T("Einrichtung gestoppt", "Setup stopped");
             copy.Text = retryLaunch && Result != 32 ?
                 T("Kite konnte nicht starten. Öffne die App über das Startmenü oder repariere die Installation.",

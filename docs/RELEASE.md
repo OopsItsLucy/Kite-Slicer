@@ -2,9 +2,9 @@
 
 See [installation and updates](INSTALL.md) for user instructions. The [manual desktop build](../.github/workflows/desktop.yml) packages a neutral, per-user Windows x64 setup and one universal macOS disk image. It has read-only repository access. Publishing is a separate maintainer action.
 
-## Reproducing 0.22.4
+## Reproducing 0.22.5
 
-Use the exact v0.22.4 tag for both desktop packages and the PDF source. The build downloads pinned archives from [artifacts.json](../tools/artifacts.json). The first launch installs the selected upstream components into local application data after a SHA-256 check. [Component sources and licenses](COMPONENTS.md) list their origins.
+Use the exact v0.22.5 tag for both desktop packages and the PDF source. The build downloads pinned archives from [artifacts.json](../tools/artifacts.json). The first launch installs the selected upstream components into local application data after a SHA-256 check. [Component sources and licenses](COMPONENTS.md) list their origins.
 
 1. Check out the tag. Run `node --test "test/*.test.cjs"` with Node.js 24. Build and verify the desktop packages using the steps in the manual workflow. Use disposable environments for installation and removal tests.
 2. The Windows runner tests the hidden setup window with a fake payload, including the transition from launching Kite to closing setup. It checks release metadata with offline fixtures. It then downloads the public 0.22.3 installer, verifies its pinned SHA-256 and extracts the embedded MSI. It installs the prior version, stages sample data and upgrades with the new installer. The runner compares the workspace and printer byte for byte and checks downgrade refusal, repair, launch and uninstall. Without -PreviousSetup the script can still build a synthetic older fixture for development.

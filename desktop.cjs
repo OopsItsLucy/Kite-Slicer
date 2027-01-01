@@ -130,11 +130,11 @@ async function choose(kind){
  const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'||kind==='preset'?[]:['multiSelections'])],filters})
  return r.canceled?null:loadFiles(r.filePaths)
 }
-async function save(name,format,content){
+async function save(name,format,content,owner=main){
  if(!allowedOutput.has(format))throw Error('Unbekanntes Ausgabeformat.')
  const [label,ext]=fileTypes[format]
  const title=safeName(name),full=title.toLowerCase().endsWith('.'+ext)?title:title+'.'+ext
- const r=await dialog.showSaveDialog(main,{title:label+' speichern',defaultPath:full,filters:[{name:label,extensions:[ext]}],properties:['showOverwriteConfirmation','createDirectory']})
+ const r=await dialog.showSaveDialog(owner,{title:label+' speichern',defaultPath:full,filters:[{name:label,extensions:[ext]}],properties:['showOverwriteConfirmation','createDirectory']})
  if(r.canceled||!r.filePath)return null
  if(extension(r.filePath)!==ext)throw Error('Dateiendung .'+ext+' erforderlich.')
  const bytes=typeof content==='function'?await content():content
@@ -216,6 +216,11 @@ function registerIPC(updates){
  expose('findPrinters',()=>hiddenTest?{state:'ok',printers:[]}:finder.find())
  expose('cancelPrinterSearch',()=>finder.cancel())
  let transfers=0,installing=false
+ const cloud=require('./core/anycubic-portal.cjs').cloudPortal({electron:require('electron'),hidden:hiddenTest,saveCopy:save})
+ expose('anycubicCloud',request=>{
+  if(installing||!bootData)throw Error('Kite Slicer ist beschäftigt.')
+  return cloud.open({parent:main,catalog:bootData.catalog,slices,settings:currentReviewSettings()},request)
+ })
  expose('updateCheck',mode=>{
   const automatic=mode==='startup'?'startup':mode===true
   return automatic&&hiddenTest?{state:'skip'}:updates.check(automatic)
@@ -375,6 +380,7 @@ function registerIPC(updates){
  })
  expose('close',async({discard=false,update=false}={})=>{
   if(installing)throw Error('Kite Slicer startet das Update.')
+  if(cloud.busy)throw Error('Bitte zuerst das Anycubic-Fenster schließen.')
   if(media.busy)throw Error('Datenträger wird noch geprüft. Bitte die Prüfung abschließen oder abbrechen.')
   if(update===true){
    const en=store.read().config.language==='en'

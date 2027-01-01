@@ -98,7 +98,7 @@ def common(db, version, private, root):
         ("Installed OR VersionNT64", "Kite Slicer erfordert 64-Bit-Windows."),
         ("Installed OR NOT KITENEWER", "Eine gleich neue oder neuere Ausgabe ist bereits installiert."),
     ])
-    m.add_data(db, "Feature", [("KiteDesktop", None, PRODUCT, "Desktop, Rechenmodule und Profile", 1, 1, "KiteFolder", 0)])
+    m.add_data(db, "Feature", [("KiteDesktop", None, PRODUCT, "Kite Slicer und Druckerprofile", 1, 1, "KiteFolder", 0)])
     m.add_data(db, "Icon", [(ICON, m.Binary(str(root / "resources/app/assets/icon.ico")))])
     # Detect related products before checking the version. Uninstall older
     # versions in the new transaction, before generation of the script.
@@ -215,9 +215,9 @@ def dialogs(db, label, private, root):
                                            text, links[(j + 1) % len(links)][0], None)
         return dialog, nodes
 
-    privacy = "Diese Ausgabe enthält persönliche Druckerdaten. Bitte nicht weitergeben." if private else "Die App enthält alle Rechenmodule. Ein Konto ist nicht erforderlich."
+    privacy = "Diese Ausgabe enthält persönliche Druckerdaten. Bitte nicht weitergeben." if private else "Kite Slicer ist vollständig enthalten. Kein Konto erforderlich."
     if (root / "resources/app/runtime.json").is_file():
-        privacy = "Beim ersten Start richtet Kite die Rechenmodule ein. Danach kannst du offline arbeiten."
+        privacy = "Beim ersten Start schließt Kite Slicer die Installation ab. Danach kannst du offline slicen."
     dlg, buttons = page("KiteWelcome", "Kite Slicer installieren",
                         "Kite Slicer wird für dein Windows-Konto installiert. Du findest die Anwendung danach im Startmenü.\r\n\r\n" + privacy,
                         [("Go", "&Installieren"), ("Abort", "&Abbrechen")], "Go")

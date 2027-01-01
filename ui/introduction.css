@@ -16,7 +16,8 @@
 .lan-results small,#intro-address small{color:var(--muted);font-size:.92em;line-height:1.4;margin-top:3px}
 .lan-results strong{font-size:.94em;font-weight:600}
 .lan-results button:disabled strong{color:var(--muted)}
-#intro-no-ip{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--soft);border-radius:11px;margin-top:8px;font-size:.965em;line-height:1.45}
+#intro-no-ip{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;background:var(--soft);border-radius:11px;margin-top:8px;font-size:.965em;line-height:1.45}
+#intro-no-ip>span{flex:1 1 11em}
 #intro-no-ip button{flex:none}
 #intro-address{padding:11px 15px;border-radius:10px;background:var(--soft);margin-top:7px;display:grid;gap:8px}
 #intro-address label{display:flex;gap:9px;align-items:center;flex-wrap:wrap}

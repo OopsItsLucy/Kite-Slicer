@@ -39,6 +39,7 @@ async function desktop(first){
       await page.waitForFunction(()=>document.querySelector('#bytes')?.textContent?.includes('MB'))
       assert.match(page.url(),/setup\/index.html$/)
       console.log('Setup',await page.locator('#bytes').textContent())
+      assert.doesNotMatch(await page.locator('body').innerText(),/creality|orca|\.zip|\.dmg/i)
       const original=await page.locator('h1').innerText()
       await page.locator('#lang').click()
       assert.notEqual(await page.locator('h1').innerText(),original)
@@ -46,6 +47,7 @@ async function desktop(first){
       await page.locator('#lang').click()
       if(cache){
         await app.evaluate(({dialog},empty)=>{dialog.showOpenDialog=async()=>({filePaths:[empty],canceled:false})},home)
+        await page.locator('#details').click()
         await page.locator('#offline').click()
         await page.waitForSelector('#error:visible',{timeout:15000})
         await app.evaluate(({dialog},dir)=>{dialog.showOpenDialog=async()=>({filePaths:[dir],canceled:false})},cache)
@@ -91,11 +93,13 @@ async function desktop(first){
         },id)
         assert.equal(center.id,id)
         const diagnostic=await page.evaluate(async job=>{
-          const {stats:s}=await window.slicer.slice(job)
-          return {layers:s.layerCount,seconds:s.seconds,grams:s.total}
+          const {stats:s,token}=await window.slicer.slice(job)
+          return {token,layers:s.layerCount,seconds:s.seconds,grams:s.total}
         },{id,models:[cube(center)]})
-        console.log(id,diagnostic)
+        const {token,...metrics}=diagnostic
+        console.log(id,metrics)
         assert.ok(diagnostic.layers>3&&diagnostic.seconds>0&&diagnostic.grams>0)
+        if(id.includes('Kobra 2 Pro'))await require('../test/desktop-anycubic.cjs').portalSmoke(app,page,{profile:id,token,name:'Bracket 15mm'})
       }
     }
     assert.deepEqual(errors,[])

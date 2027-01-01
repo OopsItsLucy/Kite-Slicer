@@ -1,8 +1,26 @@
 # Anycubic in Kite Slicer
 
-## Mit einem Kobra 2 Pro beginnen
+## Per WLAN über Anycubic Cloud
 
-**Keine IP-Adresse nötig.** Suche in der Einführung nach **Kobra 2 Pro**, wähle das Profil und klicke **Ohne IP einrichten**. Kontrolliere die Düse und bestätige **Hinzufügen**. Bei bereits abgeschlossener Einrichtung wähle **Drucker → Drucker hinzufügen → USB oder Speicherkarte** und suche nach dem Modell.
+Für den Kobra 2 Pro genügt das passende Profil. Die IP-Adresse brauchst du dafür nicht.
+
+1. Verbinde den Drucker mit dem WLAN und kopple ihn einmal über die [Anycubic-App](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start) mit deinem Konto.
+2. Suche in der Einrichtung nach **Kobra 2 Pro** und wähle **Anycubic Cloud**. Nach der Einrichtung findest du die Option unter **Drucker → Drucker hinzufügen**. Wer schon ein passendes Profil hat, kann die Cloud direkt in der Vorschau öffnen.
+3. Slice eine Platte mit einem Material. Prüfe Modell, Düse und Material unter **Vorschau → Anycubic Cloud**. Melde dich auf der eingebetteten Herstellerseite mit demselben Konto an.
+4. Öffne den [Dateibereich](https://cloud-universe.anycubic.com/file), bestätige die Datei und wähle **G-Code übergeben**. Der Upload kann unmittelbar beginnen. Bestätige bei Bedarf die Abfrage auf der Seite. Prüfe vor einem erneuten Versuch, ob die Datei schon vorhanden ist. Wenn die Webseite keine passende Auswahl anbietet oder die Datei größer als 96 MiB ist, wähle **Kopie speichern** und lade sie selbst im Dateibereich hoch.
+5. Prüfe den Dateinamen in der Anycubic-App, wähle den Kobra 2 Pro und kontrolliere das leere Druckbett. Starte dort. Eine Übergabe an die Seite bestätigt weder einen erfolgreichen Upload noch einen laufenden Druck.
+
+Die Funktion ist experimentell. Kite hat die Anmeldeseite und eine simulierte Dateiübergabe getestet. Ein Kontotest mit realem Drucker steht aus. Beim Anmelden gilt die Datenverarbeitung des Anbieters. Die Website erhält nach deiner Freigabe den Dateinamen und den G-Code einschließlich darin enthaltener Metadaten. Die Anmeldung bleibt im Arbeitsspeicher, bis du Kite beendest oder **Sitzung löschen** wählst. Bereits gespeicherte Dateien im Konto bleiben dort. Die Offline-Funktionen brauchen keine Anmeldung.
+
+## Anycubic Cloud in English
+
+Pair the printer to your account in the [Anycubic app](https://help.anycubic.com/en/software-and-app/anycubic-app/quick-start) once. Choose **Kobra 2 Pro → Anycubic Cloud** during setup, or open **Preview → Anycubic Cloud** after slicing a single-material plate. No printer IP is needed. Sign in on the manufacturer's page, open [Cloud files](https://cloud-universe.anycubic.com/file), check the nozzle, model and material, then approve sharing. The page can start uploading immediately. Verify the file appears in your account before retrying. Select the correct printer and file in the Anycubic app, verify the bed is clear and start there.
+
+This experimental feature has been tested with the live sign-in page and a simulated file transfer. A paired account and physical printer have not been tested. A handoff does not verify acceptance, account storage or printing. If the file picker is unavailable or the G-code exceeds 96 MiB, use **Save a copy** and upload manually. The manufacturer receives the file name, G-code and embedded metadata when you share it. The sign-in session is kept in memory until you exit Kite or choose **Clear session**. Files in the cloud are unaffected.
+
+## Mit einem USB-Stick beginnen
+
+**Keine IP-Adresse nötig.** Suche in der Einführung nach **Kobra 2 Pro**, wähle das Profil und klicke **USB**. Kontrolliere die Düse und bestätige **Hinzufügen**. Bei bereits abgeschlossener Einrichtung wähle **Drucker → Drucker hinzufügen → USB oder Speicherkarte** und suche nach dem Modell.
 
 Ein Heimnetz kann über WLAN oder Netzwerkkabel laufen. Entscheidend für die direkte Übertragung ist der lokale Zugriff, den der Drucker seiner Software erlaubt. Das [Anycubic-Handbuch, Seite 4](https://wiki.anycubic.com/kobra-2/user/Anycubic%20Kobra%202%20Pro%20User%20Manual-EN-V1.3.pdf#page=4) nennt für den Kobra 2 Pro den USB-Stick und AC Cloud. Die WLAN-Verbindung der Serienfirmware zum Hersteller ermöglicht in Kite keinen lokalen Druckstart. Die automatische Suche ersetzt keine Cloud-Anmeldung. Du kannst direkt mit dem USB-Profil arbeiten.
 

@@ -32,7 +32,9 @@ details{font-size:13px}
 summary{width:fit-content;cursor:pointer;font-weight:550;padding:4px 0}
 summary:hover{color:#fff}
 details p{margin:10px 0 4px}
-ul{padding:0 0 0 18px;font:12px/1.55 ui-monospace,monospace;overflow-wrap:anywhere;margin:6px 0}
+#offline{margin-top:7px;padding:9px 13px;font-size:13px}
+#bytes{white-space:nowrap}
+#title{max-width:100%;text-wrap:balance}
 footer{padding:19px 36px;border-top:1px solid #29313b;background:#181c22;position:sticky;bottom:0}
 footer span{flex:1}
 button{border:none;border-radius:8px;background:#282f3a;color:inherit;font:620 14px/1.25 Inter,system-ui,sans-serif;padding:13px 18px;cursor:pointer}

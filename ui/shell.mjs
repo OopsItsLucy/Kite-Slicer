@@ -2,6 +2,7 @@ import {lx,isEnglish,labels,setLanguage,uiLanguage} from './language.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess} from './base.mjs'
 import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,hasTower,towerRect,checkPlate,canUndo,canRedo,undo,edit,arrange,autoPlates,nextPlate,copyModels,newPlate} from './document.mjs'
 import {fitsDevice} from '../core/machine.mjs'
+import {canShare} from './anycubic.mjs'
 import {canTransfer,canRequestPrint} from '../core/print-capability.mjs'
 const views=[
  ['home','Start','house'],
@@ -41,7 +42,7 @@ export function header(){
  document.title=S.view==='home'?lx('Startseite')+' – Kite Slicer':(S.dirty?'• ':'')+S.name+' – Kite Slicer'
 }
 const modeNames=labels({attention:'Eingriff erforderlich',busy:'Beschäftigt',idle:'Bereit',printing:'Druckt',finished:'Fertig',failed:'Fehler',cancelled:'Abgebrochen',paused:'Pausiert',unknown:'Verbunden'})
-export function deviceStatus(d){return d?.type==='storage'?lx('Datenträger'):d?.status?.online?d.status.attention?lx('Eingriff erforderlich'):d.status.phase||modeNames[d.status.state]||lx('Verbunden'):d?.enabled===false?lx('Getrennt'):'Offline'}
+export function deviceStatus(d){return d?.cloud==='anycubic'?'Anycubic Cloud':d?.type==='storage'?lx('Datenträger'):d?.status?.online?d.status.attention?lx('Eingriff erforderlich'):d.status.phase||modeNames[d.status.state]||lx('Verbunden'):d?.enabled===false?lx('Getrennt'):'Offline'}
 export function footer(){
  const d=S.currentDevice,status=d?.status
  const separate=d&&d.profile!==S.setup?.id&&['prepare','preview'].includes(S.view)
@@ -77,6 +78,7 @@ export function plates(){
   const direct=targets.some(d=>canRequestPrint(d,S.meta.model,S.preview.tools?.length))
   const copy=targets.length?btn('transfer',lx('Nur übertragen'),'send','big store-plate'):btn('printMedia',lx('Datenträger'),'usb','big')
   if(direct)actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('printNow',lx('Druck starten'),'printer','big primary')
+  if(!direct&&canShare(S.preview))actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('shareCloud','Anycubic Cloud','cloud-upload','big primary')
   actions=ib('enqueue','list-plus',lx('Für später vormerken'),'','outline')+copy+actions
  }
  if(busy)actions='<div class="row busy-action">'+ic('loader-circle',20,'spin')+'<span class="clip" id="progress-label">'+h(S.progress||lx('Berechne …'))+'</span>'+btn('abortWork',lx('Abbrechen'),'x','small')+'</div>'

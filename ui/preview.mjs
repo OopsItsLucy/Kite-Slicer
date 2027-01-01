@@ -1,4 +1,5 @@
 import {lx, isEnglish} from './language.mjs'
+import {canShare,shareCloud,openCloud} from './anycubic.mjs'
 import {needsProof,checkPrintedCopy,localRelay} from './relay-session.mjs'
 import {spoolRelay} from './spool-relay.mjs'
 import {layerReach} from './reach.mjs'
@@ -603,11 +604,11 @@ function sliceMenu(v,b){
 }
 function exportMenu(v,b){
  const external=S.preview.external
- menu(b,menuItem('export',lx('G-Code speichern'),'download')+(!external?menuItem('printMedia',lx('Auf Datenträger kopieren'),'usb'):'')+(S.preview.hasPacket?menuItem('exportPacket',lx('Druckpaket (.gcode.3mf)'),'package-check'):'')+(!external?menuItem('archive',lx('Berechnete Platten als ZIP'),'archive')+menuItem('enqueue',lx('Für später vormerken'),'list-plus')+menuItem('export3MF',lx('Modell als 3MF speichern'),'package'):'')+'<hr>'+menuItem('printDetail',lx('Auswertung'),'chart-column')+menuItem('diagnosis',lx('Druckhilfe'),'scan-search')+menuItem('report',lx('Druckbericht speichern'),'file-text')+menuItem('snapshot',lx('Bildschirmfoto'),'image'),262)
+ menu(b,menuItem('export',lx('G-Code speichern'),'download')+(canShare(S.preview)?menuItem('shareCloud','Anycubic Cloud','cloud-upload'):'')+(!external?menuItem('printMedia',lx('Auf Datenträger kopieren'),'usb'):'')+(S.preview.hasPacket?menuItem('exportPacket',lx('Druckpaket (.gcode.3mf)'),'package-check'):'')+(!external?menuItem('archive',lx('Berechnete Platten als ZIP'),'archive')+menuItem('enqueue',lx('Für später vormerken'),'list-plus')+menuItem('export3MF',lx('Modell als 3MF speichern'),'package'):'')+'<hr>'+menuItem('printDetail',lx('Auswertung'),'chart-column')+menuItem('diagnosis',lx('Druckhilfe'),'scan-search')+menuItem('report',lx('Druckbericht speichern'),'file-text')+menuItem('snapshot',lx('Bildschirmfoto'),'image'),262)
 }
 export function registerPreview(){
  registerBearing({refreshKey,moveLayer,previewSidebar,analyzeBearing,resetKey})
- use({imprint,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast(lx('Druckpaket gespeichert.'))},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer:()=>sendCurrent(),printNow:()=>sendCurrent(true),compare,
+ use({imprint,shareCloud,openCloud,exportPacket:async()=>{const p=S.preview;if(p?.hasPacket&&await api.packet({name:p.name,token:p.token}))toast(lx('Druckpaket gespeichert.'))},slice,preview,showSlice,externalCode,previewSidebar,sliceMenu,export:exportCode,exportMenu,enqueue,archive,transfer:()=>sendCurrent(),printNow:()=>sendCurrent(true),compare,
   stopPreview:stop,reach,restRolls:()=>spoolRelay(S.preview),jumpChange:ev=>{
    if(!S.preview||!ui)return
    const l=S.preview.layers[ev.layer-1]
