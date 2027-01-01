@@ -53,6 +53,8 @@ Vergleiche bei einer breiten Brücke in der Suche **Abreißstützen testen**. La
 
 ## 4. Mehrfarbig drucken und Material sparen
 
+Bei flachen Schildern und Anhängern kannst du [Farbwechsel sparen](FARBSTUFEN.md). Probiere zuerst den Kite-Anhänger. Wähle zwischen unveränderten Außenmaßen, abgestuften Farben und Pausen für den Handwechsel.
+
 Über das Palettensymbol kannst du mehrere Plätze auf einmal einrichten. Für ausgewählte Profile sind mit passender Hardware bis zu 19 Farben möglich. Bewege einen Platz mit den Pfeilen, damit Markierungen und gespeicherte Spülmengen der Farbe folgen. Das verändert die physische Reihenfolge der Spulen am Gerät nicht.
 
 Öffne nach dem Slicen in der Vorbereitung **Filament → Spülmatrix**. Die Zeile gibt die bisherige Farbe und die Spalte die nächste Farbe an. Die Markierung am unteren Rand kennzeichnet in dieser Platte verwendete Übergänge. Beim Anpassen siehst du die rechnerische Änderung anhand der Wechselzahl. Der tatsächliche Gesamtverbrauch berücksichtigt weitere Faktoren wie Mindestmengen und Spülturm. Vergleiche dafür die neu geslicten Platten und teste das Ergebnis mit deinen Filamenten.
@@ -76,7 +78,7 @@ Nach einer Trennung, einem Spulenwechsel oder bei uneindeutigen Meldungen wird k
 Ergänze weitere Platten mit dem Plus. Gib ihnen aussagekräftige Namen und bei Bedarf ein eigenes Prozessprofil. Der **Druckplan** rechnet fehlende Platten nach, fasst das Material zusammen und berücksichtigt Bettwechsel und erlaubte Startzeiten. Er gilt für einen einzelnen Drucker. Ein Zeitfenster begrenzt nur den geschätzten Beginn eines Auftrags. Drucke können länger dauern.
 
 - Ein **Kite-Projekt** bewahrt bearbeitbare Modelle, Markierungen, Platten und Einstellungen.
-- **3MF** speichert eine einzelne Modellplatte. Andere Programme können einzelne Erweiterungen unterschiedlich interpretieren.
+- **3MF** speichert eine oder mehrere [Modellplatten](MULTIPLATE.md). Beim Öffnen kannst du Platten einzeln auswählen. Andere Programme können einzelne Erweiterungen unterschiedlich interpretieren.
 - **G-Code** enthält die Druckbewegungen für das gewählte Gerät. Ein fertiges **Druckpaket** mit G-Code steht bei unterstützten Profilen zusätzlich zur Verfügung.
 - **ZIP** bündelt die ausgewählten Druckdateien und den Zeitplan. **Vormerken** legt eine Kopie für später in die lokale Auftragsliste.
 

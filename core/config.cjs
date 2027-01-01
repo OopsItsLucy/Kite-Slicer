@@ -4,7 +4,7 @@ const {filamentVariant}=require('./variant.mjs')
 const {headSettings}=require('./heads.mjs')
 const {customBed,towerPosition,towerSize}=require('./bed.mjs')
 const {checkFeed}=require('./feeds.mjs')
-const {towerUse,k1TowerProfile}=require('./tower-clearance.mjs')
+const {towerUse,cfsTowerProfile}=require('./tower-clearance.mjs')
 const {normalizeMachine,applyLimits,script,checkTemperature,materialOptions}=require('./machine.mjs')
 const {validate}=require('./options.mjs')
 const {checkAnycubicFeed}=require('./material-guard.mjs')
@@ -132,7 +132,7 @@ function config(catalog,job){
  if(n>1){
   const vector=(e.multi&&n===4?saved.flush_volumes_vector.split('|'):Array(n*2).fill('140'))
   const automatic=()=>{
-   if(!k1TowerProfile(shape)&&!shape.feeder)return towerPosition(shape,n,towerSize(shape,n,a))
+   if(!cfsTowerProfile(shape)&&!shape.feeder)return towerPosition(shape,n,towerSize(shape,n,a))
    const values={...a,...job.settings}
    const activity={...towerUse(job.models,values,job.events),matrix,colors}
    return towerPosition(shape,n,towerSize(shape,n,values,activity))

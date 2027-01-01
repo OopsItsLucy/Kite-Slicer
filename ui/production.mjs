@@ -99,7 +99,7 @@ function optimizeMaterial(v,b){
   return '<div class="scenario '+(why?'unavailable':'')+'"><label><input type="checkbox" name="variant" value="'+id+'" '+(why?'disabled':['spare','merge'].includes(id)?'':'checked')+'>'+ic(icon,20)+'<span><b>'+h(label)+'</b><small>'+h(why||copy)+'</small></span></label>'+(why?'':'<div>'+controls(id,info)+'</div>')+'</div>'
  }).join('')
  const body='<p class="copy">Wir slicen deine Platte mit jeder gewählten Variante. Du siehst Material, Druckzeit und Kosten pro Satz. Spülmengen und Temperaturprofile bleiben unverändert.</p><div class="scenarios mt">'+rows+'</div>'
- const d=modal({title:'Material sparen',icon:'columns-2',subtitle:S.plate.name+' · '+S.models.filter(m=>m.printable&&m.role==='part').length+' druckbare Teile',width:814,body,foot:confirmFoot('Varianten berechnen','layers-3'),submit:async f=>{
+ const d=modal({title:'Material sparen',icon:'columns-2',subtitle:S.plate.name+' · '+S.models.filter(m=>m.printable&&m.role==='part').length+' druckbare Teile',width:814,body,foot:(S.models.length>=3?btn('colorSteps','Farbwechsel sparen','layers-3','ghost small','','Für flache Schilder mit mehreren gleich hohen Aufsätzen')+'<span class="grow"></span>':'')+confirmFoot('Varianten berechnen','layers-3'),submit:async f=>{
   const ids=f.getAll('variant')
   if(!ids.length)throw Error('Wähle mindestens eine Variante aus.')
   const cfg={ids,info,copies:+f.get('copies'),target:f.get('target'),source:+f.get('source'),replacement:+f.get('replacement'),plate:S.plate.id,serial:S.serial}

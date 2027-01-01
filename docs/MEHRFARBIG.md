@@ -1,5 +1,7 @@
 # Filamentplätze, Düsen und gekoppelter Druck
 
+Unter [Farbwechsel sparen](FARBSTUFEN.md) findest du den Schichtvergleich für Schilder und Anhänger mit und ohne automatischen Filamentwechsler.
+
 ## Ein neues Projekt anlegen
 
 1. Stelle zuerst den tatsächlichen Drucker und die Düse ein. Prüfe, welche Zusatzausstattung an deinem Gerät installiert ist. Ein Profil kann mehr Plätze anbieten als an deinem Drucker vorhanden sind.

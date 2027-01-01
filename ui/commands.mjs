@@ -93,6 +93,7 @@ const extra=[
  newCommand('precision','Wanddicke messen','ruler','Vorbereiten','wall','Stärke Dicke'),
  newCommand('precision','Teile ausrichten','move-3d','Vorbereiten','align','Montage Bohrung Achse Abstand'),
  newCommand('joints','Schnitt und Verbinder','scissors','Vorbereiten',undefined,'Schneiden Winkel Trennen Passstift Magnettaschen Zapfen Dübel Stütze'),
+ newCommand('colorSteps','Farbwechsel sparen','layers-3','Vorbereiten',undefined,'Farbflächen Spülturm sparen Anhänger AMS CFS manuell Pausen Schichtung'),
  newCommand('badgeExample','Kite-Anhänger einfügen','layers-3','Vorbereiten',undefined,'Mehrfarbig Schlüsselanhänger Beispiel Logo Farbtest'),
  newCommand('studyOverhang','Überhangvarianten testen','columns-2','Vorbereiten',undefined,'Überhänge Auflage Stützen G-Code vergleichen'),
  newCommand('imprint','Schichtlupe','microscope','Vorschau',undefined,'Abstand messen QR-Code lesen Bahnen Unterseite Bild PNG'),

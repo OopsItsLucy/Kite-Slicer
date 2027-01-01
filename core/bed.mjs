@@ -1,6 +1,6 @@
 // Bed coordinates are in millimetres. Polygon tests include the boundary.
 import {feedClearance} from './feeds.mjs'
-import {k1Clearance} from './tower-clearance.mjs'
+import {cfsClearance} from './tower-clearance.mjs'
 
 export function within(x,y,poly,tol=.0002){
  let inside=false
@@ -100,9 +100,9 @@ export function towerSize(e,count,settings={},activity={}){
   }
  }
  const r=(parseFloat(settings.wipe_tower_rotation_angle??profile?.wipe_tower_rotation_angle)||0)*Math.PI/180
- const k1=k1Clearance(e,count,settings,profile,activity)??feedClearance(e,count,settings,profile,activity)
- const brim=k1?.brim??4+extra
- if(k1){w=k1.w;d=k1.d}
+ const sized=cfsClearance(e,count,settings,profile,activity)??feedClearance(e,count,settings,profile,activity)
+ const brim=sized?.brim??4+extra
+ if(sized){w=sized.w;d=sized.d}
  if(!r)return {w,d,dx:-brim,dy:-brim}
  // Rotation is about the commanded anchor, not about the centre. This is
  // significant e.g. for the stock Creality Hi's 90 degree tower.

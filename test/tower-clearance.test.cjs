@@ -2,7 +2,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { towerSize } = require('../core/bed.mjs')
-const { towerUse, k1TowerProfile } = require('../core/tower-clearance.mjs')
+const { towerUse, cfsTowerProfile } = require('../core/tower-clearance.mjs')
 const { defaultMatrix } = require('../core/channels.mjs')
 const { solidPaint } = require('../core/annotations.mjs')
 const { cube } = require('../tools/matrix.cjs')
@@ -15,6 +15,16 @@ const base = {
 }
 const cfs = { ...base, model: 'Creality K1_CFS-C', purgeToTower: true }
 const four = [1, 2, 3, 4]
+
+test('tower · corner ribs extend beyond the anchor on a SPARKX i8', () => {
+  const profile = { ...base, model: 'SPARKX i8', purgeToTower: true }
+  assert.ok(cfsTowerProfile(profile))
+  const dim = towerSize(profile, 4, {
+    layer_height: 0.2, prime_tower_enhance_type: 'corner_rib', prime_volume: 1, prime_tower_brim_width: 3,
+  }, { slots: four, colors: ['#283247', '#53E4BA', '#9C81FA', '#FFAB54'] })
+  assert.ok(dim.dx <= -8.2 && dim.dy <= -8.2)
+  assert.ok(dim.w + dim.dx >= 113.2 && dim.d + dim.dy >= 97.2)
+})
 const usage = (slots, extra = {}) => ({ slots, colors, ...extra })
 const size = (slots, settings = {}, extra = {}) => towerSize(cfs, 4, settings, usage(slots, extra))
 
@@ -40,10 +50,10 @@ test('tower · Creality K1 and K1 CFS-C use different purge volumes', () => {
   assert.ok(enhanced.w > classic.w * 2 && enhanced.d > classic.d * 2)
   assert.ok(enhanced.w < 150 && Math.abs(enhanced.w - enhanced.d) < 10)
   assert.deepEqual(enhanced, size(four, { prime_tower_width: '44' }))
-  assert.ok(k1TowerProfile({ ...cfs, model: 'Creality K1C 2025_CFS-C' }))
-  assert.ok(!k1TowerProfile({ ...cfs, model: 'Creality K2 Plus' }))
-  assert.ok(!k1TowerProfile({ ...base, nozzle: 0.6 }))
-  assert.ok(!k1TowerProfile({ ...base, engine: 'orca' }))
+  assert.ok(cfsTowerProfile({ ...cfs, model: 'Creality K1C 2025_CFS-C' }))
+  assert.ok(!cfsTowerProfile({ ...cfs, model: 'Creality K2 Plus' }))
+  assert.ok(!cfsTowerProfile({ ...base, nozzle: 0.6 }))
+  assert.ok(!cfsTowerProfile({ ...base, engine: 'orca' }))
   for (const e of [{ ...base, engine: 'orca' }, { ...base, model: 'Creality K2' }, { ...base, v: 'Anycubic', model: 'Kobra 3' }]) {
     assert.deepEqual(towerSize(e, 4), towerSize(e, 4, {}, usage([1, 4])))
   }

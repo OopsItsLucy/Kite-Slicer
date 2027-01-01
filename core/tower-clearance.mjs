@@ -36,8 +36,8 @@ export function towerUse(models=[],settings={},events=[],known){
  }
  return {slots:[...slots],forced,minHeight}
 }
-export function k1TowerProfile(e){
- return e.engine==='cp'&&e.system==='CFS'&&+e.nozzle===.4&&/^Creality K1(?:C)?(?:\b|_)/i.test(e.model||e.machine||'')
+export function cfsTowerProfile(e){
+ return e.engine==='cp'&&e.system==='CFS'&&+e.nozzle===.4&&/^(?:Creality K1(?:C)?(?:\b|_)|SPARKX i8(?:\b|_))/i.test(e.model||e.machine||'')
 }
 
 function largestPurge(e,n,settings,activity,slots){
@@ -54,8 +54,8 @@ function largestPurge(e,n,settings,activity,slots){
  }
  return volume
 }
-export function k1Clearance(e,count,settings,profile={},activity={}){
- if(count<2||count>4||!k1TowerProfile(e))return null
+export function cfsClearance(e,count,settings,profile={},activity={}){
+ if(count<2||count>4||!cfsTowerProfile(e))return null
  const read=(key,fallback)=>{
   const v=parseFloat(settings[key]??profile[key])
   return Number.isFinite(v)&&v>=0?v:fallback
@@ -79,7 +79,11 @@ export function k1Clearance(e,count,settings,profile={},activity={}){
  // chamfered footprint in two dimensions. A nominal width is insufficient.
  // Bound the busiest layer by one transition per additional active slot.
  const side=Math.sqrt((slots.length-1)*volume*spacing*extra/h)
- const brim=read('prime_tower_brim_width',purge?0:3)+1
+ // Corner ribs on the SPARKX extend on both sides of the commanded
+ // anchor, outside the nominal brim. Include them before rotation.
+ const rib=(settings.prime_tower_enhance_type??profile.prime_tower_enhance_type)==='corner_rib'
+ const edge=rib?Math.ceil(read('prime_tower_corner_rib_length',10)/2)+1:0
+ const brim=read('prime_tower_brim_width',purge?0:3)+1+edge
  const w=Math.ceil(side*(prime<30?1.24:1.12)+2.5)+2*brim
  const d=Math.ceil(side*1.08+2.5)+2*brim
  return {w,d,brim}

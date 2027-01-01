@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {colorSteps} from './color-steps.mjs'
 import {printBadge} from '../core/kite-sample.mjs'
 import {typeface,fonts} from './fonts.mjs'
 import {backend,asPoints} from '../core/solid.mjs'
@@ -124,7 +125,7 @@ function shapeDialog(value,revision=null){
 function addMenu(v,b){
  let basic=['cube','cylinder','sphere','prism','cone','torus','text']
  if(v==='modifier')basic=['cube','cylinder','sphere','text']
- menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('bores','Bohrungsprobe …','drill','mixed')+menuItem('photoRelief','Farbrelief aus Bild …','image-plus')+menuItem('relief','Einfaches Höhenrelief …','image')+menuItem('examples','Beispiele','library'))
+ menu(b,basic.map(k=>menuItem('shape',form[k][0],form[k][1],k+(v?'/'+v:''))).join('')+'<hr>'+menuItem('shape','Spiralbecher','cylinder','ripple')+menuItem('shape','Ablageschale','square','tray')+menuItem('shape','Zahnradmodell','cog','gear')+'<hr>'+menuItem('plaque','Schild mit Text oder Grafik','tags')+menuItem('plaque','QR-Schild','qr-code','qr')+menuItem('bores','Bohrungsprobe …','drill','mixed')+menuItem('colorSteps','Farbwechsel sparen …','layers-3')+menuItem('photoRelief','Farbrelief aus Bild …','image-plus')+menuItem('relief','Einfaches Höhenrelief …','image')+menuItem('examples','Beispiele','library'))
 }
 async function badgeExample(){
  await call('navigate','prepare')
@@ -144,7 +145,7 @@ function examplesDialog(){
  const d=modal({title:'Beispiele',subtitle:'Bearbeite die Form, weise Farben zu oder teste eine Druckeinstellung.',icon:'library',body:'<div class="grid2">'+[...examples,{id:'badge',icon:'layers-3',name:'Kite-Anhänger',desc:'Eine Öse und drei erhabene Flächen. Nutzt bis zu vier eingerichtete Filamentplätze.'}].map((x,i)=>'<button type="button" class="example-card"'+act('sample',x.id)+'>'+ic(x.icon,25)+'<b>'+x.name+'</b><p>'+x.desc+'</p></button>').join('')+'</div>',foot:btn('dismiss','Schließen')})
 }
 export function registerShapes(){
- use({addMenu,badgeExample,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
+ use({addMenu,badgeExample,colorSteps,shape:v=>shapeDialog(v),reviseShape:revision=>shapeDialog(revision.base.recipe.name,revision),examples:examplesDialog,
   sample:async(id,b)=>{
    if(id==='badge'){b?.closest('dialog')?.close();return badgeExample()}
    const sample=examples.find(x=>x.id===id)

@@ -9,7 +9,7 @@ import {readMask,flipPaint} from '../core/annotations.mjs'
 import {normalizeMachine,machineKey,fitsDevice} from '../core/machine.mjs'
 import {placementVerified} from '../core/nest-proof.mjs'
 import {mateIssue} from '../core/tandem.mjs'
-import {k1TowerProfile,towerUse} from '../core/tower-clearance.mjs'
+import {cfsTowerProfile,towerUse} from '../core/tower-clearance.mjs'
 
 const RAD=Math.PI/180
 export const matchesCurrent=d=>fitsDevice(d,S.meta.id,machineKey(S.meta,S.setup.machine))
@@ -135,7 +135,7 @@ export function hasTower(plate=S.plate){
 }
 function towerDimensions(plate){
  const current=process(plate)
- const activity=S.tools.length>1&&(k1TowerProfile(S.meta)||S.meta.feeder)?
+ const activity=S.tools.length>1&&(cfsTowerProfile(S.meta)||S.meta.feeder)?
   {...towerUse(plate.models,current,plate.events),matrix:S.setup.matrix,colors:S.tools.map(t=>t.color)}:{}
  return towerSize(S.meta,S.tools.length,current,activity)
 }

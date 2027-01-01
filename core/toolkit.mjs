@@ -5,6 +5,7 @@ const sections=[
  ['open','Datei öffnen','Modelle, Projekte oder G-Code laden.','3MF stl obj amf ply svg step iges glb off importieren'],
  ['library','Bibliothek','Gespeicherte Baugruppen wiederverwenden.'],
  ['librarySave','In Bibliothek ablegen','Teile für andere Projekte aufheben.'],
+ ['colorSteps','Farbwechsel sparen','Gleich hohe oder gestufte Farbflächen am eigenen Modell vergleichen.','Farbstufen Handwechsel Konturen Schlüsselanhänger AMS CFS Spülturm'],
  ['badgeExample','Kite-Anhänger','Geprägtes Beispiel für bis zu vier Farben.','Schlüsselanhänger Logo Farbtest'],
  ['examples','Beispielmodelle','Mit einer fertigen Form beginnen.'],
  ['plaque','Schilder und Serien','Gravierte oder erhabene Beschriftung.','nummerieren nummernschild laser'],

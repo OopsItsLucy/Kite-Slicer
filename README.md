@@ -2,7 +2,7 @@
 
 ![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)
 
-[Build for Windows or macOS](#build-a-standalone-copy) · [Check a printer](#what-has-been-tested) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
+[Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
 
 Kite Slicer is an open-source desktop application for FFF and FDM printing. This preview has a German user interface. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
@@ -57,6 +57,8 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 ## Material planning and painting
 
+[Colour layers](docs/FARBSTUFEN.md) compare a solid-colour design with a thin colour skin and a stepped version. For a test key fob on the K1 CFS-C preset, two layers per colour brought the change count from 13 to 5 at equal height or to 3 with stepped faces. The stepped option changes the shape. Single-slot profiles can generate a plan with confirmed pause locations.
+
 The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to the layer preview. Inspect the estimated balance with a reserve, try a different weight without changing inventory, export a CSV, or review a suggested pause. The built-in Kite key fob is an original four-part print that adapts to one through four material slots.
 
 - [Print journal and reports](docs/DRUCKTAGEBUCH.md) track quality, failures, rework and material across filtered time periods.
@@ -74,9 +76,9 @@ The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to
 
 ## What has been tested
 
-The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
+The [printer catalogue](docs/PRINTERS.md) lists bed dimensions, nozzle sizes, material slots and disabled profiles, grouped by vendor. The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
-The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 recheck reproduced the complete baseline, tool and Anycubic results. An additional 145 feature cases passed on Windows.
+The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 recheck reproduced the complete baseline, tool and Anycubic results. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 

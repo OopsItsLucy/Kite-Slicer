@@ -361,7 +361,7 @@ export function registerProfiles(){
   },
   materialsMenu:(v,b)=>{
    const multi=S.meta.cap>1,status=linkedDevice()?.status
-   const html=menuItem('material','Material bearbeiten','pencil',S.slot)+menuItem('navigate','Spulen verwalten','spool','filaments')+menuItem('manageMaterials','Eigene Materialien','bookmark')+(multi?'<hr>'+menuItem('channels','Filamentplätze einrichten','palette')+menuItem('addMaterial','Platz hinzufügen','plus','','',S.tools.length>=S.meta.cap)+menuItem('reassign','Farben zuordnen','palette')+menuItem('syncColors',sourceLabel(linkedDevice())+' übernehmen','refresh-cw','','',!status?.online||!status.slots?.length)+menuItem('flushDialog','Spülmatrix','grid-3x3','','',S.tools.length<2)+menuItem('towerDialog','Turmposition','move','','',S.tools.length<2):'')
+   const html=menuItem('material','Material bearbeiten','pencil',S.slot)+menuItem('navigate','Spulen verwalten','spool','filaments')+menuItem('manageMaterials','Eigene Materialien','bookmark')+menuItem('colorSteps','Farbwechsel sparen …','layers-3')+(multi?'<hr>'+menuItem('channels','Filamentplätze einrichten','palette')+menuItem('addMaterial','Platz hinzufügen','plus','','',S.tools.length>=S.meta.cap)+menuItem('reassign','Farben zuordnen','palette')+menuItem('syncColors',sourceLabel(linkedDevice())+' übernehmen','refresh-cw','','',!status?.online||!status.slots?.length)+menuItem('flushDialog','Spülmatrix','grid-3x3','','',S.tools.length<2)+menuItem('towerDialog','Turmposition','move','','',S.tools.length<2):'')
    menu(b,html)
   },
   addMaterial:()=>{

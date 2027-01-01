@@ -6,6 +6,7 @@ import {supportMap} from '../core/support.mjs'
 import {adaptJob} from '../core/overhang.mjs'
 function progress(percent){postMessage({percent})}
 const actions={
+ colorContacts:async({models,layout})=>(await import('../core/color-steps.mjs')).checkStepContacts(models,layout),
  pack:({doc,level})=>packProject(doc,level),
  unpack:bytes=>unpackProject(bytes),
  mf:bytes=>read3MF(bytes),

@@ -49,7 +49,7 @@ async function request(method,data,progress){
   active=new AbortController()
   try{
    progress('Modell prüfen')
-   const opts={progress,signal:active.signal,background:true,geometry:method==='study',packet:method==='slice'&&data.packet&&catalog.get(data.id).e.engine==='orca'}
+   const opts={progress,signal:active.signal,background:true,geometry:method==='study',objectTools:method==='estimate'&&data.verifyColors===true,packet:method==='slice'&&data.packet&&catalog.get(data.id).e.engine==='orca'}
    let output
    try{output=await slice(catalog,data,opts)}
    catch(e){
@@ -59,7 +59,7 @@ async function request(method,data,progress){
    }
    const {code,info,ctx,stats,packet,packetError}=output
    progress('Druckdatei auswerten')
-   const parsed=output.parsed||parseMotion(code,{geometry:method==='study'})
+   const parsed=output.parsed||parseMotion(code,{geometry:method==='study',objectTools:opts.objectTools})
    if(!parsed.layers.length||!parsed.stats.firstPrint)throw Error('Die Druckdatei enthält keine druckbaren Bahnen.')
    const {e,n,tools,processName}=ctx
    const warnings=[]
@@ -77,7 +77,11 @@ async function request(method,data,progress){
    if(output.relocated)warnings.push('Spülturm automatisch versetzt · X '+output.relocated.x+' mm · Y '+output.relocated.y+' mm. Lage in der Vorschau prüfen.')
    if(method==='estimate'){
     const {events,...stats}=parsed.stats
-    return {stats:{...stats,layerCount:parsed.layers.length},warnings}
+    const proof=opts.objectTools?{
+     pauses:events.filter(e=>e.type==='pause').map(({layer,z})=>({layer,z})),
+     paths:parsed.layers.slice(0,4096).map(row=>[row.z,...(row.objectTools||[])])
+    }:{}
+    return {stats:{...stats,layerCount:parsed.layers.length},warnings,...proof}
    }
    if(method==='study'){
     progress('Auflage vergleichen')

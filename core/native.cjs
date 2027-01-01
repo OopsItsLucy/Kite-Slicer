@@ -108,7 +108,7 @@ async function slice(catalog,job,opts={}){
   let stats=evaluate(raw,ctx,job)
   const code=addImages(raw,job.pictures?.images,ctx.a,stats.layers)
   const clip=job.machine?.size||e.keepOut?.length||e.v==='Anycubic'&&e.operation?bedCheck(e,n).segment:null
-  const parsed=n>1||clip||e.operation?parseMotion(code,{geometry:!!opts.geometry,clip}):null
+  const parsed=n>1||clip||e.operation?parseMotion(code,{geometry:!!opts.geometry,clip,objectTools:opts.objectTools}):null
   if(parsed){
    const areas=[stats.tower,parsed.stats.towerBounds]
    if(areas.some(t=>!towerFits(e,n,t,parts,1.5)))throw Object.assign(Error('Der Spülturm braucht mehr freien Platz. Turm oder Modell verschieben.'),{overlap:true,areas})

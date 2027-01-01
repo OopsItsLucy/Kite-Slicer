@@ -368,7 +368,7 @@
   "BenFab/BenFab 450 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "BIQU/BIQU B1 (0.4 nozzle)": {
@@ -986,109 +986,109 @@
   "Elegoo/Elegoo Centauri 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Centauri 2 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.9
   },
   "Elegoo/Elegoo Centauri Carbon 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 40,
     "g": 0.96
   },
   "Elegoo/Elegoo Centauri Carbon 2 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.9
   },
   "Elegoo/Elegoo Neptune 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Neptune 2 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Neptune 2D 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Neptune 2S 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Neptune 3 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo Neptune 3 Max 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 3 Plus 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 3 Pro 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Max 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Plus 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Pro 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune X 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.5
   },
   "Elegoo/Elegoo OrangeStorm Giga 0.4 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 40,
     "g": 0.46
   },
   "Eryone/Eryone ER20 0.4 nozzle": {
@@ -3338,7 +3338,7 @@
   "BenFab/BenFab 450 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "BBL/Bambu Lab X2D 0.8 nozzle": {
@@ -3350,13 +3350,13 @@
   "BenFab/BenFab 450 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "BenFab/BenFab 450 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Blocks/BLOCKS Pro S100 0.8 nozzle": {
@@ -3950,331 +3950,331 @@
   "Elegoo/Elegoo Centauri 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 80,
     "g": 0.49
   },
   "Elegoo/Elegoo Centauri 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 28,
+    "layers": 27,
     "g": 0.58
   },
   "Elegoo/Elegoo Centauri 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 21,
+    "layers": 20,
     "g": 0.6
   },
   "Elegoo/Elegoo Centauri 2 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.89
   },
   "Elegoo/Elegoo Centauri 2 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.99
   },
   "Elegoo/Elegoo Centauri 2 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 1
   },
   "Elegoo/Elegoo Centauri Carbon 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 81,
+    "layers": 80,
     "g": 0.96
   },
   "Elegoo/Elegoo Centauri Carbon 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 28,
+    "layers": 27,
     "g": 1.05
   },
   "Elegoo/Elegoo Centauri Carbon 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 21,
+    "layers": 20,
     "g": 1.07
   },
   "Elegoo/Elegoo Centauri Carbon 2 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.89
   },
   "Elegoo/Elegoo Centauri Carbon 2 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.99
   },
   "Elegoo/Elegoo Centauri Carbon 2 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 1
   },
   "Elegoo/Elegoo Neptune 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 2 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 2 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 2D 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 2D 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 2S 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 2S 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 3 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 3 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 3 Max 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 3 Max 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 3 Max 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 3 Max 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 3 Plus 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 3 Plus 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 3 Plus 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 3 Plus 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 3 Pro 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 3 Pro 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 3 Pro 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 3 Pro 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 4 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 4 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 4 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 4 Max 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Max 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 4 Max 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 4 Max 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 4 Plus 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Plus 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 4 Plus 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 4 Plus 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune 4 Pro 0.2 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 161,
+    "layers": 80,
     "g": 0.45
   },
   "Elegoo/Elegoo Neptune 4 Pro 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune 4 Pro 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo Neptune 4 Pro 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.59
   },
   "Elegoo/Elegoo Neptune X 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.51
   },
   "Elegoo/Elegoo Neptune X 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.56
   },
   "Elegoo/Elegoo OrangeStorm Giga 0.6 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 55,
+    "layers": 27,
     "g": 0.53
   },
   "Elegoo/Elegoo OrangeStorm Giga 0.8 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 41,
+    "layers": 20,
     "g": 0.59
   },
   "Elegoo/Elegoo OrangeStorm Giga 1.0 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 33,
+    "layers": 16,
     "g": 0.62
   },
   "Eryone/Eryone ER20 0.2 nozzle": {
@@ -4886,31 +4886,31 @@
   "Lulzbot/Lulzbot Mini 1 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 62,
+    "layers": 31,
     "g": 0.47
   },
   "Lulzbot/Lulzbot Taz 4 or 5 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 62,
+    "layers": 31,
     "g": 0.47
   },
   "Lulzbot/Lulzbot Taz 6 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 62,
+    "layers": 31,
     "g": 0.47
   },
   "Lulzbot/Lulzbot Taz Pro Dual 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 64,
+    "layers": 32,
     "g": 0.47
   },
   "Lulzbot/Lulzbot Taz Pro S 0.5 nozzle": {
     "pass": true,
     "engine": "orca",
-    "layers": 62,
+    "layers": 31,
     "g": 0.47
   },
   "Mellow/M1 0.2 nozzle": {

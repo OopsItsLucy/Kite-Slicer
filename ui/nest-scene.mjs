@@ -3,7 +3,7 @@ import * as T from 'three'
 import {S,clone,call,toast,uid} from './base.mjs'
 import {bed,activeProcess,process,grouped,makeMatrix,transformed,copyModels,newPlate,applyAround,shift,edit,select,checkPlate,hasTower,tower} from './document.mjs'
 import {towerSize} from '../core/bed.mjs'
-import {k1TowerProfile,towerUse} from '../core/tower-clearance.mjs'
+import {cfsTowerProfile,towerUse} from '../core/tower-clearance.mjs'
 import {allowances} from '../core/nest-clearance.mjs'
 import {rememberPlacement} from '../core/nest-proof.mjs'
 
@@ -22,7 +22,7 @@ function tooling(p,values,minHeight){
  if(n<=1||values.enable_prime_tower==='0')return null
  const context={matrix:S.setup.matrix,colors:S.tools.map(t=>t.color),minHeight}
  const sizes={}
- if(n<=4&&(k1TowerProfile(S.meta)||S.meta.feeder)){
+ if(n<=4&&(cfsTowerProfile(S.meta)||S.meta.feeder)){
   // A plate can gain or lose an active slot during the search. Send only
   // the dimensions for its possible subsets to the geometry worker.
   for(let mask=1;mask<(1<<n);mask++){

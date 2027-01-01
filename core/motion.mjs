@@ -58,7 +58,24 @@ function arc(x,y,X,Y,p,cw,scale){
 const sum=arr=>arr.reduce((s,n)=>s+n,0)
 const round=n=>+n.toFixed(3)
 const names=/^;\s*(?:TYPE|FEATURE)\s*:\s*(.*)/i
-const mark=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER|LAYER\s*:\s*-?\d+)\b/i
+const namedMark=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER)\b/i
+const numberedMark=/^;\s*LAYER\s*:\s*-?\d+\b/i
+// A profile can emit a display counter (including LAYER:0 before priming)
+// as well as native layer markers. Count a physical layer only once.
+function markerFamily(code,declared){
+ const named=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER)\b/im.test(code)
+ const numbered=/^;\s*LAYER\s*:\s*-?\d+\b/im.test(code)
+ if(!named)return numbered?numberedMark:null
+ if(numbered&&declared){
+  const count=pattern=>{
+   let n=0
+   for(const _ of code.matchAll(new RegExp(pattern.source,'gim')))if(++n>declared)break
+   return n
+  }
+  if(count(namedMark)!==declared&&count(numberedMark)===declared)return numberedMark
+ }
+ return namedMark
+}
 const num=/([A-Z])\s*(-?(?:\d+(?:\.\d*)?|\.\d+))/gi
 const cmd=/^(?:N\d+\s*)?([GMT])0*(\d+)(?:\s|[A-Z]|$)/i
 const arr=s=>s?.split(/[,;]/).map(v=>parseFloat(v)||0)||[]
@@ -84,7 +101,7 @@ export function summarize(code){
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
  return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes},tandemMode(printer,code))
 }
-export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,layerFlow=false}={}){
+export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,layerFlow=false,objectTools=false}={}){
  const summary=summarize(code)
  let x=0,y=0,z=0,E=0,F=0,unit=1,absolute=true,relativeE=initialRelative,tool=0,prevTool=-1,role=15,fan=0,temp=0,lh=.2,width=summary.nozzle||.4
  let travel=0,printed=0,arcCount=0,badArcs=0,changes=0,retracts=0,dwell=0,totalTime=0,flush=0
@@ -92,7 +109,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
  let maxSpeed=0,maxFlow=0,maxTemp=0,maxBed=0,maxHeight=0,maxWidth=0,firstPrint=false,maxTravel=0,violation=null
  const pathBounds=emptyBounds(),objectBounds=emptyBounds(),wallBounds=emptyBounds(),towerBounds=emptyBounds(),layerBounds=emptyBounds(),used=new Set()
  const layers=[],events=[],extruded=[],roleLengths=Array(roles.length).fill(0),roleSeconds=Array(roles.length).fill(0),materialMM=[]
- const hasMarks=/^;\s*(?:LAYER_CHANGE|CHANGE_LAYER|LAYER\s*:\s*-?\d+)\b/im.test(code)
+ const mark=markerFamily(code,summary.layerCount),hasMarks=!!mark
  const chunks=[],sourceChunks=[],chunkSize=65536
  let chunk,source,lineAt=0
  // Sparse quadruplets for preview only. Layer and tool are zero based.
@@ -145,7 +162,7 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
   if((lastLine&32767)===0)progress?.(i/code.length)
   if(!line)continue
   if(line[0]===';'){
-   if(mark.test(line)){begin(z);continue}
+   if(mark?.test(line)){begin(z);continue}
    let r
    if((r=line.match(names)))role=identify(r[1])
    else if((r=line.match(/^;\s*(?:Z_HEIGHT|Z)\s*:\s*([\d.-]+)/i))&&layer&&Number.isFinite(+r[1])){layer.z=+r[1];if(layer.z>prevZ)layer.height=round(layer.z-prevZ);prevZ=layer.z;markedZ=true}
@@ -216,6 +233,10 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
    printed+=length
    extruded[tool]=(extruded[tool]||0)+de
    if(consumption)collect(de,false)
+   if(objectTools&&((kind>=1&&kind<=9)||kind===14||kind===19||kind===20)&&Math.hypot(X-x,Y-y)>.0001){
+    const paths=layer.objectTools??=[]
+    if(!paths.includes(tool))paths.push(tool)
+   }
    const byRole=materialMM[tool]??=Array(roles.length).fill(0)
    byRole[kind]+=de
    used.add(tool)
