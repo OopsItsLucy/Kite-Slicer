@@ -1,15 +1,17 @@
 // Setup runs at first launch and remains available from Home. No remote
 // connection is created until the user saves an individual device.
-import { $, $$, S, h, ic, fmt, modal, run, call, saveSoon, toast, err } from './base.mjs'
+import { $, $$, S, api, h, ic, fmt, opt, modal, run, call, saveSoon, toast, err } from './base.mjs'
 import { lx, isEnglish } from './language.mjs'
 import { printerName } from '../core/printer-name.mjs'
+import { printerQuery, kobraTwo } from '../core/printer-finder.mjs'
+import { discovery } from './printer-discovery.mjs'
+import { matchingProfiles, existingPrinter, acceptsProfile } from '../core/printer-match.mjs'
 import { bed } from './document.mjs'
 import { displayPrinter, displayedDevice, welcomeName } from './printer-name.mjs'
 import { printerImage } from './printer-picture.mjs'
 import { theme, repaint, switchLanguage } from './shell.mjs'
 
 const t=(de,en)=>isEnglish()?en:de
-const normal=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'')
 function connectionChoice(action,icon,title,description){
  return '<button class="intro-link" type="button" data-connect="'+action+'"><span>'+ic(icon,22)+'</span><span><b>'+
    h(title)+'</b><small>'+h(description)+'</small></span>'+ic('chevron-right',17)+'</button>'
@@ -26,18 +28,19 @@ export function introduction(callbacks,pending){
    '<button type="button" class="btn" id="intro-back">'+ic('chevron-left',16)+lx('Zurück')+'</button>'+
    '<button type="button" class="btn" id="start-lessons">'+ic('compass',16)+lx('Mit Rundgang')+'</button>'+
    '<button type="button" class="btn primary" id="intro-next"></button>'
- const body='<ol class="intro-steps">'+steps.map((label,i)=>'<li><span>'+(i+1)+'</span>'+h(label)+'</li>').join('')+'</ol>'+
+ const body='<button type="button" class="btn small" id="intro-update-now" hidden></button><ol class="intro-steps">'+steps.map((label,i)=>'<li><span>'+(i+1)+'</span>'+h(label)+'</li>').join('')+'</ol>'+
  '<section class="intro-step" data-step="0"><h3>'+t('Welchen Drucker hast du?','Which printer do you use?')+'</h3>'+
+ '<div id="intro-lan"></div>'+
  '<div class="intro-find"><label>'+ic('search',17)+'<input type="search" id="intro-query" autocomplete="off" placeholder="'+lx('Modell oder Hersteller suchen')+'" aria-label="'+lx('Modell oder Hersteller suchen')+'"></label>'+
  '<button type="button" class="btn" id="intro-catalog">'+ic('layout-grid',16)+t('Alle Drucker','All printers')+'</button></div>'+
- '<div id="intro-matches"></div><div id="intro-device"></div>'+
+ '<div id="intro-matches"></div><div id="intro-device"></div><div id="intro-address" hidden></div><div id="intro-no-ip" hidden></div>'+
  '<label class="intro-nickname"><span>'+lx('Anzeigename in Kite')+' <small>'+lx('Optional')+'</small></span><input id="intro-printer-name" autocomplete="off" maxlength="60"></label>'+
  '<p class="intro-explain">'+t('Prüfe auch den Düsendurchmesser. Du kannst später weitere Drucker hinzufügen.','Check your nozzle diameter too. You can add more printers later.')+'</p></section>'+
  '<section class="intro-step" data-step="1" hidden><h3>'+t('Wie möchtest du arbeiten?','How do you like to work?')+'</h3>'+
  '<div class="start-grid"><div><p class="eyebrow">'+t('Bedienung','Controls')+'</p><div id="intro-modes">'+modeChoices(data.mode)+'</div></div>'+
  '<div><p class="eyebrow">'+t('Darstellung','Appearance')+'</p><div id="intro-themes">'+themeChoices(data.theme)+'</div>'+
  '<p class="intro-explain">'+t('Die Startseite, das Design und die Anzahl sichtbarer Einstellungen kannst du jederzeit anpassen.','Change your start view, theme and the number of visible settings at any time.')+'</p></div></div>'+
- '<label class="home-start intro-updates"><input type="checkbox" id="intro-updates"'+(data.autoUpdates?' checked':'')+'>'+t('Einmal täglich bei GitHub nach Updates suchen','Check GitHub for updates once a day')+'</label></section>'+
+ '<label class="home-start intro-updates"><input type="checkbox" id="intro-updates"'+(data.autoUpdates?' checked':'')+'>'+t('Beim Start und täglich bei GitHub nach Updates suchen','Check GitHub for updates on launch and daily')+'</label></section>'+
  '<section class="intro-step" data-step="2" hidden><h3>'+t('Möchtest du deinen Drucker verbinden?','Would you like to connect your printer?')+'</h3>'+
  '<div class="intro-current"></div><div id="intro-options"></div>'+
  '<p class="intro-explain">'+t('Zum Slicen brauchst du keine Druckerverbindung. Zugangsdaten bleiben auf diesem Computer.','You can slice without connecting a printer. Credentials stay on this computer.')+'</p></section>'
@@ -56,7 +59,21 @@ export function introduction(callbacks,pending){
    width:790,cls:'welcome',body,closable:!first,foot:footer,submit:finish})
  const get=sel=>$(sel,d)
  const nickname=get('#intro-printer-name'),query=get('#intro-query')
- get('#intro-updates').onchange=e=>{data.autoUpdates=e.currentTarget.checked}
+ const update=get('#intro-update-now')
+ const checkVersion=async()=>{
+  if(!first||!data.autoUpdates||!api.updateCheck)return
+  const result=await api.updateCheck('startup').catch(()=>null)
+  if(!result?.version||!d.open||!data.autoUpdates)return
+  update.textContent=t('Update auf ','Update to ')+result.version+t(' verfügbar · Ansehen',' available · View')
+  update.hidden=false
+ }
+ update.onclick=()=>call('updates')
+ get('#intro-updates').onchange=e=>{
+  data.autoUpdates=e.currentTarget.checked
+  if(!data.autoUpdates)update.hidden=true
+  else void checkVersion()
+ }
+ void checkVersion()
  const lang=document.createElement('button')
  lang.id='intro-language';lang.type='button';lang.className='btn small'
  lang.lang=isEnglish()?'de':'en'
@@ -74,18 +91,56 @@ export function introduction(callbacks,pending){
   d.close('language')
  }
  get('.dialog-head .grow').after(lang)
- function setPrinter(key,preset){
+ const lan=discovery(get('#intro-lan'),{
+  initial:data.found,automatic:first&&!resume&&!S.devices.length,preferred:()=>data.id,
+  choose:(row,profile)=>setPrinter(profile?.id||data.id,profile?null:data.preset,row.type==='storage'?null:row)
+ })
+ function setPrinter(key,preset,found){
   data.id=key;data.preset=preset||null
+  data.found=found===undefined?(accepts(data.found)?data.found:null):found
+  if(!data.found)lan?.stop()
+  lan?.select(data.found)
   query.value=''
   connected=committed=null
   printer();search()
  }
+ function accepts(row){
+  return !row||acceptsProfile(row,state(),data.preset)
+ }
+ function showMatch(){
+  const box=get('#intro-address'),row=data.found
+  box.hidden=!row
+  if(!row){box.replaceChildren();return}
+  const profiles=matchingProfiles(row,S.boot.catalog,data.id)
+  box.innerHTML='<div class="row gap12">'+ic('wifi',16)+'<b class="grow">'+h(row.ip)+'</b>'+
+   '<button type="button" class="btn small" id="intro-clear">'+t('Auswahl lösen','Clear selection')+'</button></div>'+
+   (profiles.length>1?'<label>'+t('Modell und Düse prüfen','Check model and nozzle')+
+     '<select id="intro-nozzle">'+profiles.map(p=>opt(p.id,p.model+' · '+fmt(p.nozzle,2)+' mm',data.id)).join('')+'</select></label>':'')+
+   (!accepts(row)?'<button type="button" class="btn small" id="intro-pick">'+t('Passendes Profil wählen','Choose a matching profile')+'</button>':
+    !profiles.length?'<small>'+t('Nur die Adresse wurde erkannt. Prüfe das Druckerprofil.','Only the address was detected. Check the printer profile.')+'</small>':'')+
+   (row.lanNeeded?'<small>'+t('Aktiviere am Drucker den LAN-Modus.','Enable LAN mode on the printer.')+'</small>':'')
+  get('#intro-clear').onclick=()=>setPrinter(data.id,data.preset,null)
+  const nozzle=get('#intro-nozzle')
+  if(nozzle)nozzle.onchange=()=>{setPrinter(nozzle.value,null,row);get('#intro-nozzle')?.focus()}
+  if(get('#intro-pick'))get('#intro-pick').onclick=choose
+ }
  function printer(){
+  showMatch()
   if(nickname.dataset.key)draftNames.set(nickname.dataset.key,nickname.value)
   const e=state(),device=displayedDevice(e,data.preset||null)
+  const offline=get('#intro-no-ip')
+  offline.hidden=!!device||!kobraTwo(e)
+  if(!offline.hidden){
+   offline.innerHTML='<span>'+h(t('Auch im WLAN nutzt dieses Modell mit Serienfirmware die Anycubic-Cloud. Kite speichert den G-Code für den USB-Stick. Dafür brauchst du keine IP-Adresse.','Even on Wi-Fi, stock firmware uses Anycubic Cloud. Kite saves G-code to a USB drive without an IP address.'))+'</span>'+
+    '<button type="button" class="btn small" id="intro-usb">'+ic('usb',16)+t('Ohne IP einrichten','Set up without an IP')+'</button>'
+   get('#intro-usb').onclick=async()=>{
+    await connect('storage')
+    if(connected&&S.devices.some(x=>x.id===connected&&x.type==='storage'))step(1)
+   }
+  }
   nickname.dataset.key=JSON.stringify([e.id,data.preset?.id,device?.id])
   nickname.dataset.device=device?.id||''
-  nickname.placeholder=displayPrinter(e,data.preset||null)
+  nickname.placeholder=data.found&&device&&!existingPrinter(data.found,S.devices)?e.model:displayPrinter(e,data.preset||null)
   nickname.value=draftNames.get(nickname.dataset.key)||''
   const dim=data.preset?.setup.machine?.size
   const details=dim?fmt(e.nozzle,2)+' '+lx('mm Düse ·')+' '+['width','depth','height'].map(k=>fmt(dim[k])).join(' × ')+' mm':machineDesc(e)
@@ -98,11 +153,11 @@ export function introduction(callbacks,pending){
   machineCatalog({active:data.id,variant:data.preset?.id||null,choose:setPrinter})
  }
  function search(){
-  const q=normal(query.value)
+  const q=query.value.trim(),match=printerQuery(q)
   const holder=get('#intro-matches')
   holder.hidden=!q
   if(!q){holder.replaceChildren();return}
-  const entries=S.boot.catalog.filter(x=>!x.block&&[x.model,x.machine,x.v+' '+x.series].some(y=>normal(y).includes(q)))
+  const entries=S.boot.catalog.filter(x=>!x.block&&match([x.model,x.machine,x.v,x.series],x.system))
    .sort((a,b)=>Number(b.nozzle===.4)-Number(a.nozzle===.4)||a.model.length-b.model.length)
   holder.innerHTML=entries.length?entries.slice(0,40).map(x=>'<button type="button" data-printer="'+h(x.id)+'">'+
    printerImage(x,'small',false)+'<b class="clip">'+h(x.model||x.machine)+'</b><span>'+fmt(x.nozzle,2)+' mm</span>'+
@@ -113,24 +168,32 @@ export function introduction(callbacks,pending){
   const name=nickname.value.trim()?printerName(nickname.value):''
   if(committed===JSON.stringify([data.id,data.preset?.id,name]))return
   if(await activatePrinter(data.id,data.preset,first)===false)throw Error(lx('Abgebrochen'))
-  if(name&&name!==nickname.placeholder)await welcomeName(name,nickname.dataset.device)
+  if(name&&name!==nickname.placeholder&&(!data.found||!nickname.dataset.device))await welcomeName(name,nickname.dataset.device)
   committed=JSON.stringify([data.id,data.preset?.id,name])
  }
  function redrawConnection(){
   if(!d.open||data.step!==2)return
-  const e=state(),current=connected?S.devices.find(x=>x.id===connected):displayedDevice(e,data.preset||null)
+  const e=state(),current=connected?S.devices.find(x=>x.id===connected):
+   data.found?existingPrinter(data.found,S.devices):displayedDevice(e,data.preset||null)
   const code=[e.id,current?.id,current?.status?.online,current?.enabled,current?.name].join('|')
   if(code===route)return
   route=code
   const profile=nickname.value.trim()||nickname.placeholder
   get('.intro-current b').textContent=profile
   const options=get('#intro-options')
+  const usbFirst=kobraTwo(e)&&!data.found
+  const usb=!current||current.type!=='storage'?connectionChoice('storage','usb',
+    usbFirst?t('Ohne IP einrichten','Set up without an IP'):t('USB oder Speicherkarte einrichten','Set up USB or memory card'),
+    usbFirst?t('G-Code auf den USB-Stick speichern und am Drucker starten. Die WLAN-Funktion dieses Modells nutzt die Anycubic-Cloud.','Save G-code to USB and start at the printer. This model uses Anycubic Cloud for Wi-Fi printing.'):
+     t('Lege eine Station mit eigenen Filamentplätzen für die manuelle Übertragung an.','Create an offline station with your own filament slots for manual transfers.')):''
   options.innerHTML=(current?connectionChoice('edit',current.type==='storage'?'usb':'printer',current.name,
     (current.type==='storage'?lx('Datenträger'):current.status?.online?lx('Verbunden'):current.enabled===false?lx('Getrennt'):t('Verbindung wird geprüft','Checking connection'))+' · '+lx('Drucker bearbeiten')):'')+
-   (!current||current.type==='storage'?connectionChoice('network','wifi',t('Drucker verbinden','Connect printer'),
+   (usbFirst?usb:'')+
+   (!current||current.type==='storage'?connectionChoice('network','wifi',usbFirst?t('Separaten Druckserver verbinden','Connect a separate print server'):t('Drucker verbinden','Connect printer'),
+     usbFirst?t('Nur für einen bereits eingerichteten, kompatiblen Druckserver.','Only for an existing compatible print server.'):
+     data.found?data.found.ip+' · '+t('Verbindung prüfen und bestätigen','Review and confirm connection'):
      t('Für kompatible Geräte im Heimnetz. Adresse und Kamera im nächsten Fenster einrichten.','For compatible printers on your local network. Enter the address and camera settings in the next window.')):'')+
-   (!current||current.type!=='storage'?connectionChoice('storage','usb',t('USB oder Speicherkarte einrichten','Set up USB or memory card'),
-     t('Lege eine Station mit eigenen Filamentplätzen für die manuelle Übertragung an.','Create an offline station with your own filament slots for manual transfers.')):'')
+   (usbFirst?'':usb)
   get('#intro-next').innerHTML=(current?lx('Loslegen'):t('Erst mal offline arbeiten','Start offline'))+ic('arrow-right',16)
  }
  async function connect(which){
@@ -139,13 +202,14 @@ export function introduction(callbacks,pending){
   try{
    await apply()
    const dev=displayedDevice(state(),data.preset||null)
-   const editor=call('setupDevice',which==='edit'?connected||dev?.id:null,which)
+   const suggested=which==='network'&&data.found&&accepts(data.found)?{...data.found,nickname:nickname.value.trim()||nickname.placeholder}:null
+   const editor=call('setupDevice',which==='edit'?connected||dev?.id:null,which,suggested)
    if(!editor)return
    await new Promise(resolve=>editor.addEventListener('close',resolve,{once:true}))
    if(editor.returnValue==='ok'){
     connected=S.config.device
     const actual=S.devices.find(x=>x.id===connected)
-    if(actual?.profile===data.id){nickname.value='';printer()}
+    if(actual?.profile===data.id){data.found=null;lan?.select(null);nickname.value='';printer()}
    }
    route='';redrawConnection()
    document.documentElement.dataset.theme=data.theme
@@ -154,6 +218,7 @@ export function introduction(callbacks,pending){
  }
  function step(n,focus=true){
   if(d.busy)return
+  if(n>0)lan?.stop()
   data.step=n;route=''
   for(const node of $$('.intro-step',d))node.hidden=+node.dataset.step!==n
   $$('.intro-steps li',d).forEach((el,i)=>{
@@ -189,6 +254,11 @@ export function introduction(callbacks,pending){
  get('#intro-back').onclick=()=>step(Math.max(0,data.step-1))
  const submit=lesson=>{tour=lesson;get('form').requestSubmit()}
  get('#intro-next').onclick=()=>{
+  if(data.step===0&&!accepts(data.found)){
+   get('#intro-pick')?.focus()
+   toast(t('Wähle das passende Modell oder löse die Netzwerkauswahl.','Choose the correct printer or clear the network selection.'),'info')
+   return
+  }
   if(data.step===0&&query.value.trim()){
    const first=get('#intro-matches button')
    if(first){first.focus();toast(t('Wähle zuerst ein Suchergebnis aus.','Choose a search result first.'),'info')}

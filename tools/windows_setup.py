@@ -132,7 +132,8 @@ def build(msi, dest):
             "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
             "/win32manifest:" + str(TOOLS / "Setup.manifest"), "/win32icon:" + str(assets / "icon.ico"),
             "/resource:icon.png,icon.png", "/resource:knot.png,knot.png",
-            TOOLS / "Setup.cs", "Package.cs"
+            "/reference:System.Runtime.Serialization.dll",
+            TOOLS / "Setup.cs", TOOLS / "SetupUpdate.cs", "Package.cs"
         ], cwd=stage, check=True)
         subprocess.run([target, "--verify"], cwd=stage, check=True, timeout=120)
         target.rename(dest)

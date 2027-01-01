@@ -2,16 +2,16 @@
 
 See [installation and updates](INSTALL.md) for user instructions. The [manual desktop build](../.github/workflows/desktop.yml) packages a neutral, per-user Windows x64 setup and one universal macOS disk image. It has read-only repository access. Publishing is a separate maintainer action.
 
-## Reproducing 0.22.3
+## Reproducing 0.22.4
 
-Use the exact v0.22.3 tag for both desktop packages and the PDF source. The build downloads pinned archives from [artifacts.json](../tools/artifacts.json). The first launch installs the selected upstream components into local application data after a SHA-256 check. [Component sources and licenses](COMPONENTS.md) list their origins.
+Use the exact v0.22.4 tag for both desktop packages and the PDF source. The build downloads pinned archives from [artifacts.json](../tools/artifacts.json). The first launch installs the selected upstream components into local application data after a SHA-256 check. [Component sources and licenses](COMPONENTS.md) list their origins.
 
 1. Check out the tag. Run `node --test "test/*.test.cjs"` with Node.js 24. Build and verify the desktop packages using the steps in the manual workflow. Use disposable environments for installation and removal tests.
-2. The Windows runner downloads the public 0.22.2 installer, verifies its pinned SHA-256 and extracts the embedded MSI. It installs the prior version, stages sample data and upgrades with the new installer. The runner compares the workspace and printer byte for byte and checks downgrade refusal, repair, launch and uninstall. Without -PreviousSetup the script can still build a synthetic older fixture for development.
+2. The Windows runner tests the hidden setup window with a fake payload, including the transition from launching Kite to closing setup. It checks release metadata with offline fixtures. It then downloads the public 0.22.3 installer, verifies its pinned SHA-256 and extracts the embedded MSI. It installs the prior version, stages sample data and upgrades with the new installer. The runner compares the workspace and printer byte for byte and checks downgrade refusal, repair, launch and uninstall. Without -PreviousSetup the script can still build a synthetic older fixture for development.
 3. On the Mac runners, validate the disk image, copy the app from the mounted volume and run the installed copy. Both processors must test identical bytes. On a host without WebGL 2 the viewport can render in software. It simplifies lighting, and very large previews sample older layers. Slicing and the selected layer use the original data.
 4. To reproduce the two-page guide, install `reportlab` and `pypdf` and run `python tools/quickstart.py` from the repository root. Check both rendered pages and the links. The guide uses the bundled Inter typeface and project artwork.
 
-[Windows and macOS results](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) include first launch and a second run with the components already installed. They exercise a small model on Creality K1, Anycubic Kobra 2 Pro, Anycubic Kobra S1 and Bambu Lab A1 presets. Physical printing, device firmware, camera availability and operating-system trust decisions remain separate checks. This release has a locally signed Mac app without notarization and an unsigned Windows installer.
+[Windows and macOS results](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) include first launch and a second run with the components already installed. They check automatic profile suggestions with synthetic local printer responses. They also exercise a small model on Creality K1, Anycubic Kobra 2 Pro, Anycubic Kobra S1 and Bambu Lab A1 presets. Physical printing, device firmware, camera availability and operating-system trust decisions remain separate checks. This release has a locally signed Mac app without notarization and an unsigned Windows installer.
 
 ## Keeping the update path working
 

@@ -199,7 +199,9 @@ internal sealed class SetupWindow : Form
     private readonly float scale;
     private readonly Image logo, knot;
     private readonly Label title, copy, detail, note, status, waiting;
-    private readonly Button language, primary, secondary;
+    private readonly Button language, primary, secondary, upgrade;
+    private Version available;
+    private bool checkFinished, updateDisabled, openFailed;
     private readonly Timer timer = new Timer { Interval = 30 };
     private readonly bool repair = Setup.Installed;
     private bool english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "de";
@@ -298,11 +300,14 @@ internal sealed class SetupWindow : Form
             ContentAlignment.MiddleRight;
         status = Caption(Box(72, 303, 620, 25), 16, true, Ink, "");
         note = Caption(Box(72, 329, 620, 27), 14, false, Muted, "");
-        waiting = Caption(Box(32, 390, 246, 42), 14, true, Muted, "");
+        waiting = Caption(Box(32, 390, 333, 42), 14, true, Muted, "");
+        upgrade = new ActionButton(Box(32, 390, 319, 42), scale, false) { TabIndex = 3 };
+        upgrade.Click += delegate { LoadUpdate(); };
+        Shown += delegate { CheckForUpdate(); };
         primary = new ActionButton(Box(524, 390, 168, 42), scale, true) { TabIndex = 0 };
         secondary = new ActionButton(Box(382, 390, 130, 42), scale, false) { TabIndex = 1 };
         language = new ActionButton(Box(599, 17, 93, 34), scale, false) { TabIndex = 2 };
-        Controls.AddRange(new Control[] { primary, secondary, language });
+        Controls.AddRange(new Control[] { primary, secondary, language, upgrade });
         language.Click += delegate { english = !english; UpdateView(); };
         primary.Click += delegate { StartAction(); };
         secondary.Click += delegate { Close(); };
@@ -388,6 +393,44 @@ internal sealed class SetupWindow : Form
     private bool Busy { get { return phase == Phase.Verify || phase == Phase.Install ||
                 phase == Phase.Confirm || phase == Phase.Opening; } }
 
+    private async void CheckForUpdate()
+    {
+        Version next = await Task.Run(delegate {
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlicerDesktop");
+            updateDisabled = !SetupUpdate.Enabled(folder);
+            return updateDisabled ? null : SetupUpdate.Latest(Package.Version);
+        });
+        if (IsDisposed || Disposing) return;
+        available = next;
+        checkFinished = true;
+        UpdateVersion();
+    }
+
+    private void UpdateVersion()
+    {
+        bool welcome = phase == Phase.Welcome || phase == Phase.Complete;
+        bool newer = available != null && available > Version.Parse(Package.Version.Split('-')[0]);
+        upgrade.Visible = welcome && newer && !openFailed;
+        if (newer) upgrade.Text = T("Version " + available + " über GitHub laden", "Get version " + available + " on GitHub");
+        if (Busy) return;
+        waiting.Visible = welcome && (!newer || openFailed) && !updateDisabled;
+        waiting.Text = openFailed ? T("Download im Browser fehlgeschlagen", "Could not open the download") :
+            !checkFinished ? T("Suche bei GitHub nach Updates …", "Checking GitHub for updates…") :
+            available == null ? T("Updateprüfung gerade nicht möglich", "Update check unavailable") :
+            T("Diese Version ist aktuell.", "This version is up to date.");
+    }
+
+    private void LoadUpdate()
+    {
+        if (Busy || available == null || available <= Version.Parse(Package.Version.Split('-')[0])) return;
+        try {
+            using (Process browser = Process.Start(new ProcessStartInfo(SetupUpdate.Download(available)) {
+                UseShellExecute = true
+            })) { }
+        }
+        catch (Exception) { openFailed = true; UpdateVersion(); }
+    }
+
     private void UpdateView()
     {
         Text = T("Kite Slicer – Einrichtung", "Kite Slicer Setup");
@@ -459,7 +502,9 @@ internal sealed class SetupWindow : Form
             secondary.Text = T("Schließen", "Close");
         }
         timer.Enabled = Busy;
+        waiting.Width = Px(Busy ? 246 : 333);
         waiting.Visible = Busy;
+        UpdateVersion();
         primary.Visible = !Busy;
         secondary.Visible = !Busy && phase != Phase.Restart;
         CancelButton = Busy ? null : (phase == Phase.Restart ? primary : secondary);
@@ -495,9 +540,27 @@ internal sealed class SetupWindow : Form
         bool launch = phase == Phase.Complete || retryLaunch;
         phase = launch ? Phase.Opening : Phase.Verify;
         UpdateView();
-        Progress<Phase> progress = new Progress<Phase>(state => { phase = state; UpdateView(); });
+        Progress<Phase> progress = new Progress<Phase>(state => {
+            if (IsDisposed || Disposing || (phase != Phase.Verify && phase != Phase.Install)) return;
+            phase = state;
+            UpdateView();
+        });
         int result = await Task.Run(() => Setup.Run(launch, progress));
-        if (launch && result == 0) { Close(); return; }
+        FinishAction(launch, result);
+    }
+
+    internal void FinishAction(bool launch, int result)
+    {
+        if (IsDisposed || Disposing) return;
+        if (launch && result == 0)
+        {
+            // Close() raises UserClosing too. Leave the protected Opening
+            // phase first or our own FormClosing guard cancels the close.
+            phase = Phase.Complete;
+            Result = 0;
+            Close();
+            return;
+        }
         retryLaunch = launch;
         Result = result;
         phase = result == 0 ? Phase.Complete :

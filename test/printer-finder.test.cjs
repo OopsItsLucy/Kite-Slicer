@@ -23,7 +23,7 @@ const machine = {
 }
 test('search by nickname, model number, German umlaut or system, without mixing accessory and model numbers', () => {
   const k2 = ['Anycubic Kobra 2 Pro', 'Büro Süd']
-  for (const query of ['Buro', 'Buero Sued', '2 pro kobra', 'KoBrA2Pro', 'süd anycubic', 'Kobra2', 'Üro Süd'])
+  for (const query of ['Buro', 'Buero Sued', '2 pro kobra', 'Cobra Pro 2', 'Anycubic Cobra 2 Pro', 'Cobra2Pro', 'KoBrA2Pro', 'süd anycubic', 'Kobra2', 'Üro Süd'])
     A.ok(printerQuery(query)(k2), query)
   const k4 = ['Anycubic Kobra 4 0.4 nozzle', 'Anycubic']
   A.ok(!printerQuery('Kobra 2 Pro')(k4, 'ACE 2 Pro'))

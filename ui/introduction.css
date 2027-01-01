@@ -1,3 +1,28 @@
+.lan-find{border:1px solid var(--line);border-radius:11px;background:var(--base);margin-bottom:14px;overflow:hidden}
+.lan-head,.lan-results button,#intro-address>div{display:flex;align-items:center;gap:11px}
+.lan-head{min-height:48px;padding:8px 11px;color:var(--muted)}
+.lan-head>.icon,.lan-results button[aria-pressed=true]>.icon,.lan-results strong,#intro-address .icon{color:var(--accent)}
+.lan-head span{flex:1;line-height:1.4;font-size:.965em}
+.lan-head button{flex:none}
+.lan-searching .icon{animation:lan-pulse 1.15s ease-in-out infinite alternate}
+@keyframes lan-pulse{to{opacity:.42}}
+@media(prefers-reduced-motion:reduce){.lan-searching .icon{animation:none}}
+.lan-results{max-height:151px;overflow:auto;overscroll-behavior:contain}
+.lan-results button{padding:10px 13px;width:100%;border-top:1px solid var(--line);text-align:left;outline-offset:-3px}
+.lan-results button:not(:disabled):hover{background:var(--elev)}
+.lan-results button[aria-pressed=true]{background:var(--soft)}
+.lan-results button span{flex:1;min-width:0}
+.lan-results b,.lan-results small{display:block}
+.lan-results small,#intro-address small{color:var(--muted);font-size:.92em;line-height:1.4;margin-top:3px}
+.lan-results strong{font-size:.94em;font-weight:600}
+.lan-results button:disabled strong{color:var(--muted)}
+#intro-no-ip{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--soft);border-radius:11px;margin-top:8px;font-size:.965em;line-height:1.45}
+#intro-no-ip button{flex:none}
+#intro-address{padding:11px 15px;border-radius:10px;background:var(--soft);margin-top:7px;display:grid;gap:8px}
+#intro-address label{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#intro-address select{flex:1;min-width:180px;max-width:100%}
+@media(max-height:760px){.lan-results{max-height:116px}.lan-head{padding:6px 10px}.lan-find{margin-bottom:10px}}
+#intro-update-now{margin:0 0 15px;background:var(--soft);color:var(--accent);white-space:normal}
 .intro-steps{display:flex;list-style:none;padding:0;gap:14px;margin:0 0 23px}
 .intro-steps li{font-size:.98em;font-weight:600;display:flex;align-items:center;color:var(--dim);gap:10px}
 .intro-steps li:not(:last-child){flex:1}

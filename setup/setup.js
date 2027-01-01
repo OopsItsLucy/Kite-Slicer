@@ -29,6 +29,54 @@ function drawProgress(){
   if(busy&&p?.phase!=='download')$('bar').removeAttribute('value')
   else $('bar').value=total?(p?.completed||0)/total:1
 }
+let update=null,updateAction='',transfer=null
+function drawUpdate(){
+  const area=$('update'),button=$('updateButton')
+  area.hidden=!info.checkUpdates
+  if(area.hidden)return
+  const state=update?.state,version=update?.version
+  const loading=updateAction==='updateDownload',opening=updateAction==='updateOpen'
+  const ready=state==='ready'
+  let title='Kite '+info.version
+  let text=''
+  if(loading)title=transfer?.verifying?tr('Update wird geprüft …','Verifying update…'):
+    tr('Update wird geladen …','Downloading update…')+(transfer?' '+Math.floor(transfer.bytes*100/transfer.size)+' %':'')
+  else if(opening)title=tr('Update wird geöffnet …','Opening update…')
+  else if(!update)title=tr('Suche bei GitHub nach Updates …','Checking GitHub for updates…')
+  else if(ready){
+    title=tr('Update geprüft','Update verified')+' · '+version
+    text=info.mac?tr('Beenden und DMG öffnen','Quit and open DMG'):tr('Beenden und Setup öffnen','Quit and open setup')
+  }else if(version){
+    title=tr('Neue Version','New version')+' · '+version
+    text=tr('Update laden und prüfen','Download and verify update')
+  }else if(state==='current')title+=tr(' ist aktuell',' is up to date')
+  else if(state==='error'){
+    title=update.code==='integrity'?tr('Updateprüfung fehlgeschlagen','Verification failed'):
+      update.code==='open'?tr('Update konnte nicht geöffnet werden','Could not open update'):
+      update.code==='space'?tr('Zu wenig Speicherplatz','Low on disk space'):
+      tr('Update nicht verfügbar','Update unavailable')
+    text=tr('Erneut prüfen','Retry')
+  }
+  $('updateText').textContent=title
+  button.textContent=text
+  button.hidden=!text
+  button.disabled=busy||!!updateAction
+  area.classList.toggle('available',!!version||loading)
+}
+async function requestUpdate(command){
+  if(!info.checkUpdates||busy||updateAction)return
+  const download=command==='updateDownload',open=command==='updateOpen'
+  updateAction=command
+  transfer=null
+  if(!download&&!open)update=null
+  draw()
+  let response
+  try{response=await installer.run(command)}catch{}
+  updateAction=''
+  if(download||open)cancelling=false
+  if(response?.code!=='cancelled')update=response||{state:'error'}
+  draw()
+}
 function draw(){
   document.documentElement.lang=english?'en':'de'
   $('lang').textContent=tr('English','Deutsch')
@@ -36,7 +84,8 @@ function draw(){
   $('title').textContent=tr('Kite zum Slicen einrichten','Get Kite ready to slice')
   $('intro').textContent=tr('Kite lädt die Rechenmodule direkt in deinen Benutzerordner. Danach kannst du offline arbeiten. Deine Modelle und Druckerdaten bleiben auf diesem Computer.','Kite downloads the slicing components to your user folder. You can then work offline. Models and printer data stay on this computer.')
   $('security').textContent=tr('Originalquellen auf GitHub · Prüfung mit SHA-256','Official releases on GitHub · Verified with SHA-256')
-  $('later').textContent=busy?tr('Abbrechen','Cancel'):tr('Beenden','Quit')
+  const updating=updateAction==='updateDownload'||updateAction==='updateOpen'
+  $('later').textContent=busy||updating?tr('Abbrechen','Cancel'):tr('Beenden','Quit')
   $('offline').textContent=tr('Ordner wählen','Choose folder')
   $('start').textContent=failure(info.error)?tr('Erneut versuchen','Retry'):tr('Herunterladen und starten','Download and start')
   $('details').textContent=tr('Benötigte Dateien und Offline-Einrichtung','Required files and offline setup')
@@ -44,9 +93,10 @@ function draw(){
   $('files').replaceChildren(...info.items.map(({file})=>Object.assign(document.createElement('li'),{textContent:file})))
   $('error').textContent=busy?'':failure(info.error)
   $('error').hidden=!$('error').textContent
-  $('start').hidden=$('offline').hidden=busy
-  $('later').disabled=cancelling
+  $('start').hidden=$('offline').hidden=busy||updating
+  $('later').disabled=cancelling||updateAction==='updateOpen'
   drawProgress()
+  drawUpdate()
 }
 async function run(command){
   if(busy)return
@@ -60,14 +110,17 @@ async function run(command){
 async function init(){
   info=await installer.run('info')
   english=info.lang==='en'
+  installer.onUpdate(value=>{transfer=value;drawUpdate()})
+  $('updateButton').onclick=()=>requestUpdate(update?.state==='ready'?'updateOpen':update?.version?'updateDownload':'updateCheck')
   installer.onProgress(p=>{progress=p;drawProgress()})
   $('lang').onclick=()=>{english=!english;draw()}
   $('start').onclick=()=>run('online')
   $('offline').onclick=()=>run('offline')
   $('later').onclick=()=>{
-    if(!busy)return installer.run('exit')
+    if(!busy&&updateAction!=='updateDownload')return installer.run('exit')
     cancelling=true;draw();installer.run('cancel')
   }
   draw()
+  if(info.checkUpdates)void requestUpdate('updateCheck')
 }
 init()

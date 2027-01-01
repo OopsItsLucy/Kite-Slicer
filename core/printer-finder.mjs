@@ -7,10 +7,12 @@ export const foldPrinter = (value) =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/[^a-z0-9\p{L}\p{N}]+/gu, '')
+export const kobraTwo = (entry) => entry?.v === 'Anycubic' && /^Anycubic Kobra 2 (Pro|Plus|Max)$/.test(entry.model)
 export function printerQuery(input) {
   const simple = (s) => s.replace(/([aou])e/g, '$1')
   const text = String(input ?? '')
     .slice(0, 160)
+    .replace(/\bcobra(?=[\s-]*(?:\d|pro[\s-]*\d|s1|x))/ig, 'Kobra')
     .trim()
   const full = foldPrinter(text),
     tokens = text

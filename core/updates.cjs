@@ -85,7 +85,7 @@ function errorCode(e){
 function createUpdates({home,current,platform=process.platform,arch=process.arch,request,download,open,reveal,
   progress=()=>{},now=Date.now}){
   const stamp=path.join(home,'updates.json'),dir=path.join(home,'Updates')
-  let pending=null,prepared=null,checking=null,job=null,opening=false
+  let pending=null,prepared=null,checking=null,job=null,opening=false,checkedThisRun=false
   const describe=(release,state)=>({state,version:release.version,size:release.size,hash:release.hash,notes:release.notes})
   const report=()=>pending?describe(pending,prepared?'ready':'available'):{state:'current'}
   // Remember only the randomly named local subdirectory. A restart
@@ -108,19 +108,24 @@ function createUpdates({home,current,platform=process.platform,arch=process.arch
   function check(automatic=false){
     if(opening||job)return Promise.resolve({state:'busy'})
     if(checking)return checking
-    if(automatic){
-      const last=readJSON(stamp,{})
-      const age=now()-last?.time
-      if(last?.current===current&&age>=0&&age<day){
-        const version=last.version
-        return Promise.resolve(newer(version,current)&&last.skipped!==version?{state:'remind',version}:{state:'skip'})
-      }
+    // A previous process may have checked minutes before a release. One
+    // startup request spans component setup, the wizard and the main window.
+    const last=automatic?readJSON(stamp,{}):null
+    const age=now()-last?.time
+    const today=last?.current===current&&age>=0&&age<day
+    if(automatic&&today&&(automatic!=='startup'||checkedThisRun)){
+      const version=last.version
+      if(!newer(version,current)||last.skipped===version)return Promise.resolve({state:'skip'})
+      return Promise.resolve(pending?.version===version?report():{state:'remind',version})
     }
     checking=(async()=>{
       try{
         const release=await latest({current,platform,arch,request})
         prepared=release?await cached(release):null
         pending=release
+        checkedThisRun=true
+        // Do not extend an existing “Later” choice on every relaunch.
+        if(automatic&&today&&release&&last.skipped===release.version)return {state:'skip'}
         remember({time:now(),current,version:release?.version||null})
         return report()
       }catch(e){return {state:'error',code:errorCode(e)}}

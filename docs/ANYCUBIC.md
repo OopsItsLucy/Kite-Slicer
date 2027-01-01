@@ -2,6 +2,10 @@
 
 ## Mit einem Kobra 2 Pro beginnen
 
+**Keine IP-Adresse nötig.** Suche in der Einführung nach **Kobra 2 Pro**, wähle das Profil und klicke **Ohne IP einrichten**. Kontrolliere die Düse und bestätige **Hinzufügen**. Bei bereits abgeschlossener Einrichtung wähle **Drucker → Drucker hinzufügen → USB oder Speicherkarte** und suche nach dem Modell.
+
+Ein Heimnetz kann über WLAN oder Netzwerkkabel laufen. Entscheidend für die direkte Übertragung ist der lokale Zugriff, den der Drucker seiner Software erlaubt. Das [Anycubic-Handbuch, Seite 4](https://wiki.anycubic.com/kobra-2/user/Anycubic%20Kobra%202%20Pro%20User%20Manual-EN-V1.3.pdf#page=4) nennt für den Kobra 2 Pro den USB-Stick und AC Cloud. Die WLAN-Verbindung der Serienfirmware zum Hersteller ermöglicht in Kite keinen lokalen Druckstart. Die automatische Suche ersetzt keine Cloud-Anmeldung. Du kannst direkt mit dem USB-Profil arbeiten.
+
 1. Öffne bei **Vorbereiten** die Druckerkarte links oben. Suche nach „Kobra 2 Pro“. Wähle die tatsächlich eingebaute **0,4-mm-Düse**.
 2. Das Infosymbol an der Karte zeigt den Bauraum und die Grenzwerte. Wähle unter **Probeschnitt** ein Material und eine Platte. **Höhen vergleichen** berechnet für jede Höhe eine Probe ohne Netzwerkzugriff. Gemessen wird ein versetzter Körper mit 12 × 12 × 6 mm. So fällt auch ein falsch verwendeter Ursprung auf.
 3. Über **Drucker wählen** wechselst du die Maschine. Die Einstellungen des Probeschnitts bleiben im Test. Wähle danach im eigentlichen Projekt den passenden Kunststoff, die tatsächliche Druckplatte und den Prozess.

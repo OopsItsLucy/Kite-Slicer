@@ -1,5 +1,12 @@
 // Only authored labels belong here. IDs and user content stay untouched.
 export const english = Object.freeze({
+  "Ohne IP einrichten. Die Serienfirmware nutzt WLAN für die Anycubic-Cloud. Speichere den G-Code auf einen USB-Stick und starte am Drucker.": "Set up without an IP. Stock firmware uses Wi-Fi for Anycubic Cloud. Save G-code to a USB drive and start at the printer.",
+  "Aktiviere den LAN-Modus am Kobra. Das geht auch über WLAN. Verwende nur ein vertrauenswürdiges Netz. Anmeldung und Druckdateien laufen über lokales HTTP.": "Enable LAN mode on the Kobra. Wi-Fi also works. Use only a trusted network. Sign-in and print files use local HTTP.",
+  "Creality · WLAN/LAN": "Creality · Wi-Fi/LAN",
+  "Bambu Lab · WLAN/LAN": "Bambu Lab · Wi-Fi/LAN",
+  "Anycubic · WLAN/LAN": "Anycubic · Wi-Fi/LAN",
+  "Beim Start und täglich bei GitHub nach Updates suchen": "Check GitHub for updates on launch and daily",
+  "Beim Einrichten im Heimnetz nach Druckern suchen": "Find printers on the local network during setup",
   "Eine unveränderte Bambu-Vorlage und Port 8883 wählen.": "Select a stock Bambu profile and port 8883.",
   "Bambu-Drucker muss frei sein. Speicherkarte und Dateifreigabe prüfen.": "Wait for the Bambu printer to be idle. Check its memory card and file access.",
   "Die Firmware erlaubt keinen lokalen Druckstart. LAN-Freigabe am Bambu prüfen.": "Firmware does not allow local print starts. Check LAN permissions on your Bambu printer.",

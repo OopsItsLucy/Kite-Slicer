@@ -1,5 +1,7 @@
 import {lx,labels,numberLocale} from './language.mjs'
 import {S,api,$,$$,uid,h,ic,ib,btn,act,opt,field,hint,tag,numberInput,toggle,modal,confirmFoot,menu,menuItem,textPrompt,ask,clone,clamp,fmt,grams,time,money,date,chip,readable,shortMat,run,use,emit,on,call,toast,saveSoon,color,err,empty} from './base.mjs'
+import {printerQuery,kobraTwo} from '../core/printer-finder.mjs'
+import {discovery} from './printer-discovery.mjs'
 import {isDuet,allowsDuet,duetFileProfile,duetUploadBlock} from '../core/duet-profile.mjs'
 import {allowsElegoo} from '../core/elegoo-lan-profile.mjs'
 import {stationPoster,stationOverview,stationCopies,stationSpools,stationSync} from './station.mjs'
@@ -20,7 +22,7 @@ import {isKobraLan,kobraProfile,bambuProfile,canTransfer,canRequestPrint,startSu
 const allowsKobra=x=>!!x&&!x.variant&&!x.hardware&&isKobraLan(kobraProfile(x.id))
 const allowsBambu=x=>!!x&&!x.variant&&!x.hardware&&!!bambuProfile(x.id)
 const hasHistory=d=>d.type==='creality'||d.type==='moonraker'
-const adapters=labels({storage:'USB oder Speicherkarte',creality:'Creality LAN',bambu:'Bambu Lab · LAN',anycubic:'Anycubic · LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
+const adapters=labels({storage:'USB oder Speicherkarte',creality:'Creality · WLAN/LAN',bambu:'Bambu Lab · WLAN/LAN',anycubic:'Anycubic · WLAN/LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
 const latestHistory=new Map(),sampleData=new Map()
 const connections=new Map()
 let lastUpdate=0,lastTrack=0,tracks,monitor=new Monitor()
@@ -191,12 +193,12 @@ async function applyDevice(value){
  saveSoon()
  header();footer();call('sidebar');devices()
 }
-function editor(id,pref,setup=false){
+function editor(id,pref,setup=false,found=null){
  setup=setup===true
  const dev=id&&target(id)
  const variant=dev?dev.variant:S.setup.preset
- const choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
- const type=dev?.type||(pref==='storage'?'storage':
+ let choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
+ const type=dev?.type||found?.type||(pref==='storage'?'storage':pref==='network'&&kobraTwo(S.meta)?'octoprint':
   allowsKobra(S.meta)&&!variant?'anycubic':allowsBambu(S.meta)&&!variant?'bambu':
   (S.meta.v==='BBL'||S.meta.v==='Anycubic')?'storage':
   (S.meta.v==='Creality'||S.meta.k1)&&startSupported('creality',S.meta.model)?'creality':
@@ -210,7 +212,8 @@ function editor(id,pref,setup=false){
  })
  const picks=[...variants,...originals].filter(x=>!setup||(x.key||x.id)===choice)
  const match=x=>(x.custom?'★ '+x.custom+' · ':'')+(x.machine||x.label||x.model+' · '+fmt(x.nozzle,2)+' mm')
- const body='<div class="grid2">'+field('Name','<input name="name" required maxlength="60" value="'+h(dev?.name||displayPrinter())+'">')+
+ const body=(!dev&&!setup&&pref!=='storage'?'<div id="device-find"></div>':'')+
+ '<div class="grid2">'+field('Name','<input name="name" required maxlength="60" value="'+h(dev?.name||found?.nickname||displayPrinter())+'">')+
  field(lx('Verbindung'),'<select name="type">'+Object.entries(adapters).map(([v,n])=>opt(v,n,type)).join('')+'</select>')+'</div>'+
  '<div class="mt20">'+field(lx('Druckerprofil'),('<input type="search" name="modelQuery" placeholder="'+lx('Modell oder Hersteller suchen')+'">'))+
  ('<select class="mt6 full" aria-label="'+lx('Druckerprofil auswählen')+'" name="profile" required></select></div>')+
@@ -218,12 +221,12 @@ function editor(id,pref,setup=false){
  '<div id="storage-fields" class="mt20"><div class="grid2">'+field(lx('Eingerichtete Filamentplätze'),'<select name="places"></select>')+'<div id="storage-model" class="row gap12"></div></div><div class="mt">'+hint(lx('Speichere Druckdateien auf USB-Stick oder Speicherkarte. Am Drucker selbst starten. Ohne zusätzliche Kamera bleibt die Einrichtung vollständig offline.'),'usb')+'</div></div>'+
  '<div id="duet-fields" class="mt20">'+hint(lx('Nur im vertrauenswürdigen Heimnetz verwenden. Duet überträgt das Passwort beim Anmelden unverschlüsselt per HTTP. Beim Standalone-Betrieb RepRapFirmware wählen, beim Einplatinencomputer DSF.'),'info')+'<div class="mt" id="duet-model"></div></div>'+
  '<div id="elegoo-fields" class="mt20">'+hint(lx('Für den ursprünglichen Centauri Carbon. Einfarbige Aufträge ohne CANVAS lassen sich direkt starten. Zum Pausieren und Abbrechen den Drucker bedienen.'),'info')+'</div>'+
- '<div id="address-fields" class="grid2 mt20">'+field(lx('Lokale IPv4-Adresse'),'<input name="ip" value="'+h(dev?.ip||'')+'" placeholder="192.168.1.25" maxlength="45" required autocomplete="off">')+
- field(lx('HTTP-Port'),numberInput('port',dev?.port|| (type==='bambu'?8883:type==='anycubic'?18910:type==='moonraker'?7125:80),1,65535,1,'','required'))+'</div>'+
- '<div id="kobra-fields" class="mt20">'+hint(lx('Aktiviere den LAN-Modus am Kobra. Verwende nur ein vertrauenswürdiges Netz. Anmeldung und Druckdateien laufen über lokales HTTP.'))+
+ '<div id="address-fields" class="grid2 mt20">'+field(lx('Lokale IPv4-Adresse'),'<input name="ip" value="'+h(dev?.ip||found?.ip||'')+'" placeholder="192.168.1.25" maxlength="45" required autocomplete="off">')+
+ field(lx('HTTP-Port'),numberInput('port',dev?.port||found?.port||(type==='bambu'?8883:type==='anycubic'?18910:type==='moonraker'?7125:80),1,65535,1,'','required'))+'</div>'+
+ '<div id="kobra-fields" class="mt20">'+hint(lx('Aktiviere den LAN-Modus am Kobra. Das geht auch über WLAN. Verwende nur ein vertrauenswürdiges Netz. Anmeldung und Druckdateien laufen über lokales HTTP.'))+
  '<div class="mt">'+toggle('uploadOnly',dev?.uploadOnly===true,lx('Nur übertragen und am Drucker starten'))+'</div>'+
  (dev?.type==='anycubic'?toggle('kobraPair',false,lx('Drucker und Zertifikat erneut prüfen')):'')+'</div>'+
- '<div id="bambu-fields" class="mt20">'+field(lx('Seriennummer'),'<input name="serial" autocomplete="off" required maxlength="32" value="'+h(dev?.serial||'')+'">')+
+ '<div id="bambu-fields" class="mt20">'+field(lx('Seriennummer'),'<input name="serial" autocomplete="off" required maxlength="32" value="'+h(dev?.serial||found?.serial||'')+'">')+
  '<div class="mt">'+hint(lx('Nutze den LAN-Zugangscode vom Drucker. Für den Direktstart muss die Firmware lokale Druckbefehle zulassen. Je nach Modell ist dafür der Entwicklermodus nötig.'))+'</div>'+
  '<div class="mt">'+toggle('bambuFiles',dev?.bambuFiles===true,lx('Dateiübertragung und Druckstart über LAN einrichten'))+'</div>'+
  (dev?.type==='bambu'?'<details class="mt"><summary>'+lx('Vertrauenswürdige Verbindung')+'</summary><p style="overflow-wrap:anywhere" class="small">SHA-256 · '+h(dev.fingerprint)+'</p>'+(dev.cameraFingerprint?'<p style="overflow-wrap:anywhere" class="small">'+lx('Kamera')+' · '+h(dev.cameraFingerprint)+'</p>':'')+(dev.fileFingerprint?'<p style="overflow-wrap:anywhere" class="small">FTPS · '+h(dev.fileFingerprint)+'</p>':'')+toggle('pairAgain',false,lx('Zertifikat erneut prüfen und Zugangscode neu eingeben'))+'</details>':'')+'</div>'+
@@ -277,7 +280,8 @@ function editor(id,pref,setup=false){
    fileFingerprint:inp('bambuFiles').checked,uploadOnly:inp('uploadOnly').checked}
   let label=''
   if(selected&&kind==='storage'){
-   if(selected.v==='Anycubic'&&!allowsKobra(selected))label=lx('Dieses Profil nutzt USB oder Speicherkarte. Einen vorhandenen OctoPrint- oder Moonraker-Server kannst du separat auswählen.')
+   if(kobraTwo(selected))label=lx('Ohne IP einrichten. Die Serienfirmware nutzt WLAN für die Anycubic-Cloud. Speichere den G-Code auf einen USB-Stick und starte am Drucker.')
+   else if(selected.v==='Anycubic'&&!allowsKobra(selected))label=lx('Dieses Profil nutzt USB oder Speicherkarte. Einen vorhandenen OctoPrint- oder Moonraker-Server kannst du separat auswählen.')
   }else if(selected&&!isDuet(kind)&&kind!=='elegoo'){
    if(!canTransfer(preview))label=lx('Nur Status und Bedienung. Für Druckdateien die LAN-Übertragung aktivieren.')
    else if(kind==='bambu'&&dualBambu(selected.model))label=lx('Druckpaket übertragen. Düse und Start am Gerät bestätigen.')
@@ -309,15 +313,22 @@ function editor(id,pref,setup=false){
   $('#storage-model',d).innerHTML=printerImage(selected,'small')+'<small>'+[selected.W,selected.D,selected.H].map(v=>fmt(v)).join(' × ')+' mm</small>'
  }
  inp('places').onchange=()=>{original=+inp('places').value}
- inp('profile').onchange=showPrinter
  const draw=()=>{
-  const keys=inp('modelQuery').value.toLowerCase().split(/\s+/)
-  const list=picks.filter(x=>inp('type').value==='anycubic'?allowsKobra(x):inp('type').value==='bambu'?allowsBambu(x):isDuet(inp('type').value)?allowsDuet(x):inp('type').value!=='elegoo'||allowsElegoo(x)).filter(x=>keys.every(k=>(match(x)+' '+x.v+' '+x.model+' '+x.nozzle).toLowerCase().includes(k)))
+  const matches=printerQuery(inp('modelQuery').value)
+  const list=picks.filter(x=>inp('type').value==='anycubic'?allowsKobra(x):inp('type').value==='bambu'?allowsBambu(x):isDuet(inp('type').value)?allowsDuet(x):inp('type').value!=='elegoo'||allowsElegoo(x)).filter(x=>matches([match(x),x.v,x.model],x.system))
   const missing=!picks.some(x=>(x.key||x.id)===choice)
   inp('profile').innerHTML=(missing&&list.length?opt('',lx('Variante fehlt · bitte neu auswählen')):'')+list.map(x=>opt(x.key||x.id,match(x),choice)).join('')||('<option value="">'+lx('Kein Treffer')+'</option>')
   showPrinter()
  }
- inp('modelQuery').oninput=draw;draw()
+ const offlineChoice=()=>{
+  const selected=picks.find(x=>(x.key||x.id)===inp('profile').value)
+  if(dev||setup||!kobraTwo(selected)||inp('type').value!=='creality')return
+  inp('type').value='storage'
+  inp('type').onchange()
+ }
+ inp('profile').onchange=()=>{showPrinter();offlineChoice()}
+ inp('modelQuery').oninput=()=>{draw();if(inp('profile').options.length===1)offlineChoice()}
+ draw()
  function fields(){
   const storage=inp('type').value==='storage'
   const bambu=inp('type').value==='bambu'
@@ -387,6 +398,38 @@ function editor(id,pref,setup=false){
  }
  inp('cam').onchange=inp('cameraMode').onchange=fields
  inp('auth').onchange=()=>{inp('apiKey').value='';fields()};fields()
+ if(!dev&&!setup&&pref!=='storage'){
+  const found=discovery($('#device-find',d),{automatic:true,preferred:()=>inp('profile').value,
+   choose:(row,profile)=>{
+    inp('type').value=row.type
+    inp('modelQuery').value=''
+    inp('bambuFiles').checked=false
+    inp('uploadOnly').checked=false
+    inp('auth').value='digest'
+    inp('user').value='maker'
+    inp('type').onchange()
+    inp('ip').value=row.type==='storage'?'':row.ip
+    inp('port').value=String(row.port||80)
+    inp('serial').value=row.serial||''
+    if(profile&&Array.from(inp('profile').options).some(o=>o.value===profile.id)){
+     choice=profile.id
+     inp('profile').value=choice
+    }else{
+     // A server or an unidentified model cannot confirm a hardware profile.
+     // Require an explicit selection instead of accepting the first option.
+     choice=''
+     draw()
+     inp('profile').selectedIndex=-1
+     if(autoName!==null)inp('name').value=''
+    }
+    showPrinter()
+    fields()
+   }
+  })
+  for(const field of ['ip','port','serial','type']){
+   inp(field).addEventListener('input',()=>found?.select(null))
+  }
+ }
  if(setup){
   inp('modelQuery').closest('label').hidden=true
   inp('profile').setAttribute('aria-readonly','true')
@@ -545,7 +588,7 @@ function observe({d,status:s,was}){
 }
 export function registerDevices(){
  registerTransfers();registerWatch();registerAlerts()
- use({devices,deviceShelf,stationSync,setupDevice:(id,kind)=>editor(id,kind,true),addStation:()=>editor(null,'storage'),addNetwork:()=>editor(null,'network'),addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
+ use({devices,deviceShelf,stationSync,setupDevice:(id,kind,found)=>editor(id,kind,true,found),addStation:()=>editor(null,'storage'),addNetwork:()=>editor(null,'network'),addDevice:()=>editor(),editDevice:editor,deviceMenu,unlink,
   chooseDevice:id=>{if(S.config.device!==id){S.config.device=id;saveSoon();deviceChanged()}},
   reconnect:id=>applyDevice({...target(id),enabled:true}),
   useDeviceProfile:async id=>{

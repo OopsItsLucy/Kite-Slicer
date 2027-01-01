@@ -23,9 +23,11 @@ function badge(version){
   el.classList.toggle('has-update',!!version)
   $('span',el).textContent=version?'Update '+version:'v'+S.boot.version
 }
-async function automatic(){
+async function automatic(mode){
   if(S.config.autoUpdates===false||!S.config.introduced||dialog||downloading)return
-  const result=await api.updateCheck(true).catch(()=>null)
+  const result=await api.updateCheck(mode).catch(()=>null)
+  if(!result||result.state==='error')return 'retry'
+  if(result.state==='current')badge()
   if(dialog||S.config.autoUpdates===false||!result?.version)return
   badge(result.version)
   if(result.state==='available'&&S.config.downloadUpdates===true&&
@@ -37,10 +39,13 @@ async function automatic(){
 }
 function startupUpdates(){
   clearTimeout(timer)
-  if(S.config.autoUpdates!==false)timer=setTimeout(async function daily(){
-    await automatic()
-    if(S.config.autoUpdates!==false)timer=setTimeout(daily,86400000)
-  },3500)
+  if(S.config.autoUpdates===false)return
+  let startup=true
+  timer=setTimeout(async function daily(){
+    const outcome=await automatic(startup?'startup':true)
+    startup=outcome==='retry'
+    if(S.config.autoUpdates!==false)timer=setTimeout(daily,startup?900000:86400000)
+  },1000)
 }
 function render(result){
   if(!dialog?.open)return
@@ -136,7 +141,7 @@ async function action(key){
 function updates(){
   if(dialog?.open)return
   const body='<div class="update-content" aria-live="polite"></div>'+
-    '<label class="home-start"><input type="checkbox" id="daily-check"'+(S.config.autoUpdates===false?'':' checked')+'>'+t('Einmal täglich nach Updates suchen','Check for updates once a day')+'</label>'+
+    '<label class="home-start"><input type="checkbox" id="daily-check"'+(S.config.autoUpdates===false?'':' checked')+'>'+t('Beim Start und täglich nach Updates suchen','Check for updates on launch and daily')+'</label>'+
     '<label class="home-start"><input type="checkbox" id="download-updates"'+(S.config.downloadUpdates===true?' checked':'')+(S.config.autoUpdates===false?' disabled':'')+'>'+t('Updates automatisch laden und prüfen','Automatically download and verify updates')+'</label>'+
     '<p class="small">'+t('Kite installiert ein Update erst mit deiner Bestätigung.','Kite always asks before installing an update.')+'</p>'+
     '<p class="small update-privacy">'+t('Kite fragt GitHub nach der neuesten Version. Projekte und Druckerdaten werden nicht gesendet.','Kite asks GitHub for the latest version. Projects and printer data are never sent.')+'</p>'
@@ -154,6 +159,11 @@ function updates(){
   }
   $('#daily-check',d).onchange=e=>{
     S.config.autoUpdates=e.currentTarget.checked
+    const intro=$('#intro-updates')
+    if(intro){
+      intro.checked=S.config.autoUpdates
+      intro.dispatchEvent(new Event('change'))
+    }
     const pref=$('dialog.app-preferences input[name=autoUpdates]')
     if(pref)pref.checked=S.config.autoUpdates
     saveSoon()

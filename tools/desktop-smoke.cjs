@@ -83,6 +83,7 @@ async function desktop(first){
     if(first){
       await page.waitForSelector('.welcome[open]')
       await shot(app,'printer-setup')
+      await require('../test/desktop-discovery.cjs').discoverySmoke(app,page,shot)
       for(const id of ['Creality/Creality K1 0.4 nozzle','Anycubic/Anycubic Kobra 2 Pro 0.4 nozzle','Anycubic/Anycubic Kobra S1 0.4 nozzle','BBL/Bambu Lab A1 0.4 nozzle']){
         const center=await page.evaluate(async id=>{
           const m=await window.slicer.meta(id)

@@ -304,7 +304,9 @@ def mac_info(content):
                 CFBundleIconFile="Kite Slicer.icns", CFBundleIdentifier="org.kiteslicer.desktop",
                 CFBundleShortVersionString=version, CFBundleVersion=version,
                 LSApplicationCategoryType="public.app-category.graphics-design",
-                NSLocalNetworkUsageDescription="Druckerstatus und Kamerabild der von dir eingerichteten Geräte abrufen.",
+                NSLocalNetworkUsageDescription="3D-Drucker im Heimnetz finden und nach deiner Bestätigung verbinden, den Status und das Kamerabild anzeigen.",
+                NSBonjourServices=["_creality._tcp", "_moonraker._tcp", "_octoprint._tcp",
+                                   "_prusalink._tcp", "_http._tcp"],
                 NSHumanReadableCopyright="Kite Slicer contributors. AGPL-3.0-only.")
     for key in ("NSAudioCaptureUsageDescription", "NSMicrophoneUsageDescription", "NSCameraUsageDescription",
                 "NSBluetoothAlwaysUsageDescription", "NSBluetoothPeripheralUsageDescription",

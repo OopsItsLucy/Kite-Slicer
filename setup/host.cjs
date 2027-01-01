@@ -5,7 +5,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const {plan,missing,install,mergeCovers} = require('../core/runtime-install.cjs')
 
-async function ensureRuntime({home,hidden=false}){
+async function ensureRuntime({home,hidden=false,updates,reportUpdates}){
   const base=path.join(__dirname,'..')
   const manifest=JSON.parse(fs.readFileSync(path.join(base,'runtime.json'),'utf8'))
   const data=process.env.SLICER_TEST_DIR ? home : process.platform==='win32'&&process.env.LOCALAPPDATA ?
@@ -27,8 +27,11 @@ async function ensureRuntime({home,hidden=false}){
   const wc=win.webContents
   wc.setWindowOpenHandler(()=>({action:'deny'}))
   wc.on('will-navigate',e=>e.preventDefault())
-  const info=()=>({lang,items:pending.map(({key,file,size})=>({key,file,size}))})
-  let controller=null,closing=false,settled=false,ok
+  const checkUpdates=!!updates&&!hidden&&require('../core/storage.cjs')
+    .readJSON(path.join(home,'workspace.json'),{})?.config?.autoUpdates!==false
+  if(checkUpdates)reportUpdates?.(value=>{if(!wc.isDestroyed())wc.send('setup:update-progress',value)})
+  const info=()=>({lang,version:app.getVersion(),mac:process.platform==='darwin',checkUpdates,items:pending.map(({key,file,size})=>({key,file,size}))})
+  let controller=null,closing=false,settled=false,updating=false,ok
   const result=new Promise(resolve=>{ok=resolve})
   function finish(data){
     if(settled)return
@@ -38,16 +41,34 @@ async function ensureRuntime({home,hidden=false}){
     ok(data)
   }
   win.on('close',e=>{
-    if(controller){e.preventDefault();closing=true;controller.abort()}
+    if(controller||updating){e.preventDefault();closing=true;controller?.abort();updates?.cancel()}
   })
   win.on('closed',()=>finish(null))
-  wc.once('render-process-gone',()=>{controller?.abort();finish(null)})
+  wc.once('render-process-gone',()=>{controller?.abort();updates?.cancel();finish(null)})
   ipcMain.handle('setup:action',async(e,command)=>{
     if(e.sender!==wc||e.senderFrame!==wc.mainFrame||e.senderFrame.url!==entry)return null
     if(command==='info')return info()
-    if(command==='cancel'){controller?.abort();return null}
+    if(command==='cancel'){controller?.abort();updates?.cancel();return null}
     if(command==='exit'){win.close();return null}
-    if(controller||!['online','offline'].includes(command))return null
+    if(controller||updating||closing||settled)return null
+    if(checkUpdates){
+      if(command==='updateCheck')return updates.check('startup')
+      if(command==='updateDownload'||command==='updateOpen'){
+        updating=true
+        try{
+          if(command==='updateDownload')return await updates.fetchPackage()
+          await updates.handoff()
+          finish(null)
+        }catch(error){
+          return {state:'error',code:error.message==='integrity'?'integrity':'open'}
+        }finally{
+          updating=false
+          if(closing)finish(null)
+        }
+        return null
+      }
+    }
+    if(!['online','offline'].includes(command))return null
     controller=new AbortController()
     try{
       let offline

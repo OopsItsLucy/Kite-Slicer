@@ -149,4 +149,5 @@ async function sendFile(d,filename,code,check,request){
  const result=await json(target.upload,{method:'POST',headers:{'X-File-Length':String(Buffer.byteLength(code))},body},request,180000)
  if(result.code!==200||result.data?.gcode!=null&&result.data.gcode!==filename)throw problem('Der Anycubic hat die Übertragung nicht bestätigt.')
 }
-module.exports={record,discover,login,secure,pair,sendFile,sameModel,problem,KobraError,plain,changed,firmware}
+const kobraModel=id=>modelIds.get(String(id))||''
+module.exports={record,discover,login,secure,pair,sendFile,sameModel,problem,KobraError,plain,changed,firmware,kobraModel}

@@ -210,17 +210,16 @@ async function savePlates({name,items,kind}){
  const size=await slices.archive(r.filePath,items,kind,progress=>post('progress',progress))
  return {name:path.basename(r.filePath),size}
 }
-function registerIPC(){
- let transfers=0,installing=false,downloader
- const updates=require('./core/updates.cjs').createUpdates({
-  current:app.getVersion(),home,progress:info=>post('updateProgress',info),
-  download:(...args)=>{
-   downloader??=require('./core/update-download.cjs').downloader(session)
-   return downloader(...args)
-  },
-  open:file=>shell.openPath(file),reveal:file=>shell.showItemInFolder(file)
+function registerIPC(updates){
+ const finder=require('./core/printer-discovery.cjs').printerFinder()
+ app.once('before-quit',()=>finder.cancel())
+ expose('findPrinters',()=>hiddenTest?{state:'ok',printers:[]}:finder.find())
+ expose('cancelPrinterSearch',()=>finder.cancel())
+ let transfers=0,installing=false
+ expose('updateCheck',mode=>{
+  const automatic=mode==='startup'?'startup':mode===true
+  return automatic&&hiddenTest?{state:'skip'}:updates.check(automatic)
  })
- expose('updateCheck',automatic=>automatic===true&&hiddenTest?{state:'skip'}:updates.check(automatic===true))
  expose('updateLater',()=>updates.later())
  expose('updateDownload',()=>updates.fetchPackage())
  expose('updateCancel',()=>updates.cancel())
@@ -408,9 +407,21 @@ function setMenu(){
 }
 async function start(){
  fs.mkdirSync(home,{recursive:true})
+ let downloader,setupProgress
+ const updates=require('./core/updates.cjs').createUpdates({
+  current:app.getVersion(),home,progress:info=>setupProgress?setupProgress(info):post('updateProgress',info),
+  download:(...args)=>{
+   downloader??=require('./core/update-download.cjs').downloader(session)
+   return downloader(...args)
+  },
+  open:file=>shell.openPath(file),reveal:file=>shell.showItemInFolder(file)
+ })
  if(fs.existsSync(path.join(base,'runtime.json'))){
   inSetup=true
-  const installed=await require('./setup/host.cjs').ensureRuntime({home,hidden:hiddenTest})
+  const installed=await require('./setup/host.cjs').ensureRuntime({
+   home,hidden:hiddenTest,updates,reportUpdates:listener=>{setupProgress=listener}
+  })
+  setupProgress=null
   if(!installed){allowClose=true;app.quit();return}
   covers=installed.covers
   process.env.SLICER_RUNTIME=installed.runtime
@@ -425,7 +436,7 @@ async function start(){
  engine=workerClient()
  bootstrap=prepare()
  bootstrap.catch(()=>{})
- registerContent();registerIPC();setMenu()
+ registerContent();registerIPC(updates);setMenu()
  main=new BrowserWindow({title:'Kite Slicer',width:1550,height:975,minWidth:1020,minHeight:690,show:false,backgroundColor:'#101318',icon:path.join(base,'assets','icon.png'),autoHideMenuBar:true,
  webPreferences:{preload:path.join(base,'preload.cjs'),sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,webviewTag:false,allowRunningInsecureContent:false,backgroundThrottling:!hiddenTest,spellcheck:false}})
  inSetup=false

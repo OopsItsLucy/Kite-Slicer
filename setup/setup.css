@@ -7,6 +7,12 @@ header,footer,.row,header div{display:flex;align-items:center;gap:12px}
 header{height:74px;padding:0 40px;justify-content:space-between;font-size:19px;font-weight:720;letter-spacing:-.7px}
 header div{gap:9px}
 main{width:100%;max-width:780px;padding:26px 52px 25px;margin:auto}
+.lead{min-height:32px;flex-wrap:wrap}
+#update{display:flex;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap}
+#update.available span{color:var(--mint);font-weight:620}
+#updateButton{font-size:13px;padding:8px 11px;background:#1a3937;color:var(--mint)}
+#updateButton:enabled:hover{background:#204440}
+@media (max-height:640px){header{height:60px}main{padding-block:12px}section{margin-top:16px}}
 .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:1.55px;color:var(--mint);font-weight:730}
 h1{font-size:clamp(28px,4.2vw,34px);line-height:1.16;letter-spacing:-1.25px;margin:12px 0}
 p,details,.row span{color:var(--muted)}

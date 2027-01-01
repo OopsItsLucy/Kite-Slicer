@@ -37,6 +37,37 @@ async function fixture(t,overrides={}){
     now:()=>time,progress:data=>progress.push(data),...overrides}
   return {home,options,sent,opened,shown,progress,app:createUpdates(options),tick:()=>{time+=86400000}}
 }
+test('One early lookup per process catches a release published after the previous daily check',async t=>{
+  let tag='v0.22.2',requests=0
+  const {app,options}=await fixture(t,{request:async()=>{requests++;return Response.json(payload(tag))}})
+  assert.equal((await app.check(true)).state,'current')
+  tag='v0.22.4'
+  const next=createUpdates(options)
+  assert.equal((await next.check(true)).state,'skip')
+  const [setup,wizard]=await Promise.all([next.check('startup'),next.check('startup')])
+  assert.equal(setup.version,'0.22.4')
+  assert.deepEqual(setup,wizard)
+  assert.equal((await next.check('startup')).version,'0.22.4')
+  assert.equal(requests,2)
+  next.later()
+  assert.equal((await createUpdates(options).check('startup')).state,'skip')
+  tag='v0.22.5'
+  assert.equal((await createUpdates(options).check('startup')).version,'0.22.5')
+  assert.equal(requests,4)
+})
+test('Offline early check can retry. A verified download survives the transition out of setup',async t=>{
+  let online=false
+  const {app,opened}=await fixture(t,{request:async()=>{
+    if(!online)throw Error('offline')
+    return Response.json(payload())
+  }})
+  assert.equal((await app.check('startup')).code,'network')
+  online=true
+  assert.equal((await app.check('startup')).state,'available')
+  assert.equal((await app.fetchPackage()).state,'ready')
+  assert.equal((await app.check('startup')).state,'ready')
+  assert.deepEqual(opened,[])
+})
 test('Only stable, strictly newer numeric versions are upgrades',()=>{
   for(const [a,b,valid] of [['0.22.2','0.22.1',true],['0.9.9','0.10.0',false],['1.0.0','0.99.9',true],
     ['0.22.2','0.22.2',false],['0.22.2','0.22.2-rc.3',true],['0.1.1-rc','0.1.0',false],['0.1.2\n','0.1.1',false],

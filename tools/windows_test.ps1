@@ -115,9 +115,9 @@ function Assert-KiteInstalled([hashtable]$Package = $props, [string]$Label = $ve
 }
 
 function Get-KiteReleasedPackage {
-    $expected = 'c05b3afb136743bb6f1dfac36148a4f815c07ec96e9b6e47bc8a1d884f74c409'
+    $expected = 'eb09e4d503c3ffa53f3873e96d6b0d2863e239d82f2f1b5b7af1d25576325435'
     $path = (Resolve-Path -LiteralPath $PreviousSetup).ProviderPath
-    if ($UpgradeFrom -ne '0.22.2' -or
+    if ($UpgradeFrom -ne '0.22.3' -or
         (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected -or
         (Get-Item -LiteralPath $path).VersionInfo.ProductVersion -ne $UpgradeFrom) {
         throw 'Previous installer does not match the published release'
