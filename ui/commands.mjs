@@ -143,7 +143,7 @@ const extra=[
   ['diffProcess','Profiländerungen anzeigen','columns-2'],['material','Material und Temperatur bearbeiten','thermometer'],['machineEdit','Drucker anpassen','printer'],['flushDialog','Spülmatrix bearbeiten','grid-3x3'],['towerDialog','Spülturm verschieben','move'],['syncColors','Filamentbelegung vom Drucker übernehmen','refresh-cw'],['manageProcesses','Eigene Druckprofile','book-marked'],['saveProcess','Druckprofil speichern','bookmark-plus'],['importSettings','Druckprofil importieren','upload'],['exportSettings','Druckprofil exportieren','download'],
   ['export3MF','3MF-Projekt speichern …','package'],['export3MFOptions','3MF zum Teilen …','share-2'],['exportSTL','Modell als STL speichern','box'],['layerActions','Schichtaktionen und Farbwechsel','list-plus','Vorschau']
  ].map(x=>newCommand(...x)),
- ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['about','Über Kite Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
+ ...[['snapshot','Bildschirmfoto','image'],['backup','Datensicherung erstellen','archive'],['restoreBackup','Datensicherung wiederherstellen','archive-restore'],['costDialog','Druckkosten berechnen','calculator'],['keyHelp','Tastenkürzel','keyboard'],['welcome','Einführung wiederholen','party-popper'],['updates','Nach Updates suchen','refresh-cw'],['about','Über Kite Slicer und Lizenzen','info']].map(x=>newCommand(...x,'Allgemein')),
  ...[['cube','Quader','box'],['sphere','Kugel','circle'],['cylinder','Zylinder','cylinder'],['torus','Ring','torus'],['text','Text','type'],['ripple','Spiralbecher','cylinder'],['gear','Zahnrad','cog'],['tray','Ablageschale','square']].map(([v,t,i])=>newCommand('shape',t+' einfügen',i,'Formen',v)),
  ...trials.map(t=>newCommand('trial',t.title+' testen','wrench','Allgemein',t.id,'Werkstatt Kalibrierung '+t.info))
 ]
@@ -271,7 +271,7 @@ function keydown(e){
 }
 export function registerCommands(){
  use({toolCommands:()=>[...extra,...records],canCommand:availability,bindingText:binding,search,keyHelp,performCommand:execute,nativeCommand:id=>{
-  if(!$('dialog[open]')&&!S.working&&records.some(r=>r.id===id))return call(id)
+  if(!$('dialog[open]')&&!S.working&&(id==='updates'||records.some(r=>r.id===id)))return call(id)
  }})
  window.addEventListener('keydown',keydown)
 }

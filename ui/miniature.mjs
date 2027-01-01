@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createViewportRenderer} from './cpu-viewport.mjs'
 import {color} from './base.mjs'
 
 // A separate small render target lets us preview solids without changing the open scene.
@@ -10,7 +11,7 @@ export function releaseMiniatures(){
 export function miniature(parts,{width=512,height=256,direction=[.58,-1,.58],layer=.26,margin=1.2,paint='#6ddac0',edge=false,shadow=true}={}){
  clearTimeout(drop)
  let scene=new T.Scene(),group=new T.Group(),box=new T.Box3()
- if(!renderer)renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
+ if(!renderer)renderer=createViewportRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
  drop=setTimeout(releaseMiniatures,4200)
  renderer.setSize(width,height,false)
  renderer.setClearColor(0,0)

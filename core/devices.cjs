@@ -3,6 +3,8 @@
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
 const {printerName}=require('./printer-name.mjs')
+const {BambuLan,bambuCamera,bambuCode}=require('./bambu-lan.cjs')
+const {record:bambuRecord}=require('./bambu-device.cjs')
 const {isDuet}=require('./duet-profile.mjs')
 const {DuetLan}=require('./duet-lan.cjs')
 const {ElegooLan}=require('./elegoo-lan.cjs')
@@ -39,6 +41,7 @@ function deviceConfig(item,prior={}){
    cameraMode:item.cameraMode==='snap'?'snap':'stream',enabled:!!cameraPath&&item.enabled!==false}
  }
  if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
+ if(type==='bambu')return bambuRecord({...item,ip},prior)
  if(!['creality','moonraker','octoprint','prusalink','elegoo','duet','dsf'].includes(type))throw Error('Unbekannter Gerätetyp.')
  if(type==='elegoo'&&(!carbonProfile(item.profile)||item.variant||item.hardware||port(item.port,80)!==80))
   throw Error('Für Elegoo LAN ein unverändertes Centauri-Carbon-Profil der ersten Generation und Port 80 verwenden.')
@@ -262,6 +265,7 @@ function uploadName(name){
  return base+'-'+randomUUID().slice(0,8)+'.gcode'
 }
 async function upload(item,key,name,code,proof){
+ if(item?.type==='bambu')throw Error('Bambu LAN unterstützt keine Dateiübertragung.')
  if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{1,78}\.gcode$/.test(name))throw Error('Dateiname ungültig.')
  if(item.type==='prusalink')return uploadPrusa(item,key,name,code,endpoint=>request(item,endpoint,{},key),proof)
  const body=new FormData()
@@ -293,7 +297,7 @@ class DeviceHub{
  start(d){
   if(!d.enabled||d.type==='storage')return
   const send=status=>this.notify({id:d.id,status})
-  const link=isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
+  const link=d.type==='bambu'?new BambuLan(d,send,()=>this.key(d)):isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
   this.links.set(d.id,link)
  }
  key(d){
@@ -327,6 +331,8 @@ class DeviceHub{
   const d=deviceConfig(value,prior)
   if(d.type==='storage'&&this.data.some(x=>x.id!==d.id&&x.type==='storage'&&x.name.toLowerCase()===d.name.toLowerCase()))throw Error('Dieser Name ist bereits vergeben. Wähle einen eindeutigen Druckernamen.')
   if(d.type!=='storage'&&this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
+  if(d.type==='bambu'&&d.enabled&&(value.clearKey||!value.apiKey&&!d.secret))throw Error('Den LAN-Zugangscode vom Drucker eingeben.')
+  if(d.type==='bambu'&&value.apiKey)bambuCode(value.apiKey)
   if(value.clearKey||['creality','storage','elegoo'].includes(d.type))delete d.secret
   else if(value.apiKey){
    if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
@@ -348,6 +354,7 @@ class DeviceHub{
  files(args){
   const link=this.link(args.id),config=link.config
   if(isDuet(config.type))return link.files(args)
+  if(config.type==='bambu')throw Error('Dateien auf der Speicherkarte am Bambu-Drucker verwalten.')
   if(config.type==='elegoo')throw Error('Den Dateispeicher am Centauri Carbon aufrufen.')
   const key=()=>this.key(config)
   return deviceFiles(link,args,endpoint=>request(config,endpoint,{},key(),15000),key)
@@ -364,6 +371,15 @@ class DeviceHub{
  async camera(id,signal){
   const d=this.get(id)
   if(!d.enabled||!d.cameraPath)throw Error('Keine Kamera eingerichtet.')
+  if(d.type==='bambu'){
+   const bytes=await bambuCamera(d,()=>{
+    if(this.get(id)!==d||signal?.aborted)throw Error('Geräteverbindung geändert.')
+    return this.key(d)
+   },signal)
+   if(this.get(id)!==d||signal?.aborted)throw Error('Geräteverbindung geändert.')
+   this.cameraSeen.set(d,Date.now())
+   return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+  }
   const host=d.type==='storage'||isDuet(d.type)?d.cameraIp:d.ip
   if(!local(host))throw Error('Kameraadresse im Heimnetz prüfen.')
   const source='http://'+host+':'+d.cameraPort+d.cameraPath

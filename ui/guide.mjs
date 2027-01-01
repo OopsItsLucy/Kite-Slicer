@@ -27,11 +27,11 @@ function help(topic=''){
 function about(){
  const n=S.boot.catalog.filter(x=>!x.block),vendors=new Set(n.map(x=>x.v))
  const exact=options(S.meta.engine).all.length
- modal({title:lx('Über Kite Slicer'),width:615,cls:'about-dialog',body:'<div class="about-brand"><img src="/assets/mark.svg" alt="" width="62"><div><h2>Kite Slicer</h2><p>Version '+h(S.boot.version)+(' '+lx('· Vorschau')+'</p></div></div>')+
+ modal({title:lx('Über Kite Slicer'),width:615,cls:'about-dialog',body:'<div class="about-brand"><img src="/assets/mark.svg" alt="" width="62"><div><h2>Kite Slicer</h2><p>Version '+h(S.boot.version)+'</p></div></div>'+
  '<div class="summary-pills"><div><strong>'+fmt(n.length,0)+('</strong><small>'+lx('Geräteprofile')+'</small></div><div><strong>')+vendors.size+('</strong><small>'+lx('Profilgruppen')+'</small></div><div><strong>')+exact+('</strong><small>'+lx('Prozessoptionen¹')+'</small></div></div>')+
  ('<p class="copy">'+lx('¹ Für')+' ')+h(displayPrinter())+(lx('. Die Zahl berücksichtigt auch inaktive Optionen. Ein Profil kann eine Düsengröße oder Ausstattungsvariante bezeichnen. Die Unterstützung im lokalen Netz und der physische Druck sind gesondert zu prüfen.')+'</p>')+
  ('<hr><h3>Open Source</h3><p class="copy">'+lx('Die Anwendung und ihre eigenen Komponenten stehen unter der GNU Affero General Public License, Version 3. Die eingebetteten Rechenmodule, Profile, Schriftarten und Bibliotheken behalten ihre jeweiligen Lizenzen.')+'</p>')+
- '<div class="row">'+btn('legal',lx('Lizenz lesen'),'file-text','','license')+btn('legal',lx('Komponenten und Hinweise'),'package','','credits')+'</div>',
+ '<div class="row">'+btn('legal',lx('Lizenz lesen'),'file-text','','license')+btn('legal',lx('Komponenten und Hinweise'),'package','','credits')+btn('updates',lx('Nach Updates suchen'),'refresh-cw','small')+'</div>',
  foot:btn('guideJump',lx('Anleitung'),'book-open','ghost','help')+btn('guideJump',lx('Systemtest'),'scan-line','soft','systemTest')+'<span class="grow"></span>'+btn('dismiss',lx('Schließen'),'','primary')})
 }
 async function legal(v){

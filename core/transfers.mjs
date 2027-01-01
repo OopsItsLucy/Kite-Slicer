@@ -51,10 +51,27 @@ export function canEstimate(d,plan){
  const one=plan?.usage?.[0]
  return !plan?.pellet&&!plan?.manualChanges&&!plan?.relay&&d?.type==='prusalink'&&plan?.usage?.length===1&&!!one.link&&!one.conflict&&one.mm>0&&one.grams>0&&!plan.changes
 }
-export function recordTransfer(inv,d,filename,values,{auto=false,now=Date.now(),prepared}={}){
+// The physical spool used for a direct start can differ from the logical
+// tool in a project. No automatic stock change is made from this receipt.
+function physicalUsage(inv,d,plan,routes){
+ if(d.type!=='creality'||!Array.isArray(routes)||plan.manualChanges||plan.relay||plan.pellet)return plan
+ const usage=plan.usage.map(row=>{
+  const selected=routes.find(r=>r.tool===row.slot)
+  if(!selected)return {...row,spool:null,link:null,conflict:true}
+  const current=d.status?.slots?.find(s=>s.key===selected.key&&s.slot===selected.slot&&s.loaded&&!s.external)
+  const link=current&&signature(current)===signature(selected)?binding(inv,d.id,current.key):null
+  const roll=link?.spool
+  const known=roll&&!roll.archived&&link.signature===signature(current)&&color(roll.color)===color(selected.color)
+    &&roll.type.toUpperCase()===row.type.toUpperCase()&&Math.abs(roll.diameter-row.diameter)<.05
+  return {...row,tool:row.slot,slot:selected.slot,color:color(selected.color),spool:known?roll.id:null,
+   link:known?link.link:null,conflict:!known}
+ })
+ return {...plan,usage}
+}
+export function recordTransfer(inv,d,filename,values,{auto=false,now=Date.now(),prepared,routes}={}){
  normalize(inv)
  if(!filename||!fileKey(filename).endsWith('.gcode')||!d?.id)throw Error('Bestätigung der Druckdatei fehlt.')
- const draft=prepared||prediction(inv,d,values)
+ const draft=physicalUsage(inv,d,prepared||prediction(inv,d,values),routes)
  const plan={id:crypto.randomUUID(),device:d.id,deviceName:d.name,filename:String(filename),title:String(values.name||filename).slice(0,200),
   profile:d.profile,hardware:d.hardware||'',process:values.process||'',at:now,...draft,auto:!!auto&&canEstimate(d,draft)}
  inv.plans.push(plan)

@@ -1,4 +1,4 @@
-name: Build macOS disk image
+name: Build and verify Windows and macOS
 on:
   workflow_dispatch:
 permissions:
@@ -7,9 +7,9 @@ permissions:
 # Manual builds only. Both architectures test the same disk image.
 # No credentials are passed to the desktop app. Publishing stays manual.
 jobs:
-  intel:
-    name: Universal DMG on Intel
-    runs-on: macos-15-intel
+  apple:
+    name: Universal DMG on Apple Silicon
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +24,7 @@ jobs:
           python-version: '3.12'
       - name: Assemble, verify and run the installed application
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = arm64
           export NODE_PATH="$RUNNER_TEMP/desktop-test"
           python tools/desktop-smoke-deps.py "$NODE_PATH"
           python tools/mac_release.py dist/Kite-Slicer-macOS.dmg --test-desktop
@@ -36,12 +36,12 @@ jobs:
           path: dist/
           compression-level: 0
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 4
 
-  apple:
-    name: Install same DMG on Apple Silicon
-    runs-on: macos-26
-    needs: intel
+  intel:
+    name: Install same DMG on Intel
+    runs-on: macos-26-intel
+    needs: apple
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,39 +58,56 @@ jobs:
         with:
           name: macOS
           path: dist/
-      - name: Check checksum, copy from DMG and slice on Apple Silicon
+      - name: Check checksum, copy from DMG and slice on Intel
         run: |
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           (cd dist && shasum -a 256 -c SHA256SUMS.txt)
           export NODE_PATH="$RUNNER_TEMP/desktop-test"
           python tools/desktop-smoke-deps.py "$NODE_PATH"
           python tools/mac_release.py dist/Kite-Slicer-macOS.dmg --verify-only --test-desktop
 
-  draft:
-    name: Stage verified files for manual review
-    needs: apple
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    timeout-minutes: 8
+  windows:
+    name: Windows x64 setup, repair and removal
+    runs-on: windows-2025
+    timeout-minutes: 30
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: macOS
-          path: dist/
-      - name: Create an unpublished preview
-        working-directory: dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Assemble a neutral installer
+        shell: pwsh
         run: |
-          sha256sum -c SHA256SUMS.txt
-          if gh release view v0.22.1-mac.1 >/dev/null 2>&1; then
-            echo "A macOS preview already exists. This run only verifies the disk image."
-            exit 0
-          fi
-          gh release create v0.22.1-mac.1 --draft --prerelease --target "$GITHUB_SHA" \
-            --title "Kite Slicer 0.22.1 · macOS Preview" \
-            --notes "Universal macOS 13+ disk image. Local ad-hoc signature only. No Apple notarization." \
-            Kite-Slicer-macOS.dmg SHA256SUMS.txt
+          $ErrorActionPreference = 'Stop'
+          python tools/build.py --platform win-x64 --managed --out staging/desktop
+          if ($LASTEXITCODE) {throw 'App build failed'}
+          python tools/verify_build.py staging/desktop
+          if ($LASTEXITCODE) {throw 'Desktop verification failed'}
+          python tools/installer.py staging/desktop staging/Kite.msi
+          if ($LASTEXITCODE) {throw 'Packaging failed'}
+          python tools/verify_installer.py staging/Kite.msi staging/desktop
+          if ($LASTEXITCODE) {throw 'Payload verification failed'}
+          python tools/windows_setup.py staging/Kite.msi dist/Kite-Slicer-Windows.exe
+      - name: Install for one user and run the installed application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:NODE_PATH = Join-Path $env:RUNNER_TEMP 'desktop-test'
+          python tools/desktop-smoke-deps.py $env:NODE_PATH
+          if ($LASTEXITCODE) {throw 'Test harness missing'}
+          ./tools/windows_test.ps1 -Setup dist/Kite-Slicer-Windows.exe -Msi staging/Kite.msi -UpgradeFrom 0.22.1 -Smoke
+          $checksum = (Get-FileHash -LiteralPath 'dist/Kite-Slicer-Windows.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Verified Windows setup $checksum"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Windows
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 4

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createViewportRenderer} from './cpu-viewport.mjs'
 import {lx} from './language.mjs'
 import {OrbitControls} from '../lib/OrbitControls.js'
 import {TransformControls} from '../lib/controls/TransformControls.js'
@@ -103,7 +104,7 @@ function repaint(mesh,m){
 export class Stage{
  constructor(host){
   this.host=host
-  this.gl=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false,powerPreference:'high-performance'})
+  this.gl=createViewportRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false,powerPreference:'high-performance'})
   this.gl.setClearColor(0,0);this.gl.outputColorSpace=T.SRGBColorSpace
   this.gl.shadowMap.enabled=true;this.gl.shadowMap.type=T.PCFSoftShadowMap
   const el=this.el=this.gl.domElement

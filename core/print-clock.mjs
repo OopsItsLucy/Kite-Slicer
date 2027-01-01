@@ -101,7 +101,7 @@ export class PrintClock {
       this.entries.set(id,row)
     }
     const finish=result=>{row.at=now;row.percent=p;row.elapsed=elapsed;row.result=result;return result}
-    if(s.state==='paused'||s.blocked||s.attention||s.error){
+    if(s.state==='paused'||(s.blocked&&!s.readOnly)||s.attention||s.error){
       row.pauseAt??=now;row.points.length=0;row.eta=0
       return finish({phase:s.state==='paused'?'paused':'attention'})
     }

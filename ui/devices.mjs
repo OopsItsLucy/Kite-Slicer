@@ -16,8 +16,9 @@ import {printerImage,displayPrinter} from './sidebar.mjs'
 import {activatePrinter} from './profiles.mjs'
 import {normalize,binding,channel,signature,usageFor,isActive,importHistory,Monitor} from '../core/ledger.mjs'
 
+const allowsBambu=x=>!!x&&!x.variant&&!x.hardware&&/^BBL\/Bambu Lab (?:A1(?: mini)?|P1[PS]|X1(?: Carbon|E)?) 0\.[2468] nozzle$/.test(x.id)
 const hasHistory=d=>d.type==='creality'||d.type==='moonraker'
-const adapters=labels({storage:'USB oder Speicherkarte',creality:'Creality LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
+const adapters=labels({storage:'USB oder Speicherkarte',creality:'Creality LAN',bambu:'Bambu Lab · LAN',elegoo:'Elegoo · Centauri Carbon',duet:'Duet · RepRapFirmware 3.5+',dsf:'Duet 3 · SBC mit DSF',prusalink:'PrusaLink',moonraker:'Klipper · Moonraker',octoprint:'OctoPrint'})
 const latestHistory=new Map(),sampleData=new Map()
 const connections=new Map()
 let lastUpdate=0,lastTrack=0,tracks,monitor=new Monitor()
@@ -28,6 +29,7 @@ export function channelLabel(s){return s.external?lx('Extern'):s.slot?(lx('Platz
 export function realSlots(d){
  if(d?.type==='storage')return manualSlots(d)
  const s=d?.status
+ if(d?.type==='bambu')return (s?.slots||[]).filter(x=>!x.external||x.loaded||binding(S.inventory,d.id,x.key))
  if(d?.type==='elegoo'&&s?.canvas)return s.slots||[]
  if(d?.type==='creality'&&(s?.cfs||s?.slots?.some(x=>x.loaded))){
   return (s.slots||[]).filter(x=>!x.external||x.loaded||binding(S.inventory,d.id,x.key))
@@ -61,7 +63,7 @@ function devices(){
  parkCameras()
  const d=S.currentDevice,manual=d?.type==='storage'
  const root=$('#page')
- const bar=('<div class="page-title"><div><h1>'+lx('Drucker')+'</h1><p id="online-count">')+counts()+'</p></div><div class="row">'+(d&&!manual&&d.type!=='elegoo'?btn('deviceShelf',lx('Dateien'),'hard-drive','',d.id,lx('Druckerspeicher öffnen')):'')+btn('openDesk',lx('Druckmonitor'),'monitor','',d?.id||'',lx('Eigenes Statusfenster öffnen'),!d||manual&&!cameraOnly(d))+btn('reels',lx('Aufnahmen'),'film')+btn('navigate',lx('Verlauf'),'history','','history')+btn('addDevice',lx('Drucker hinzufügen'),'plus','primary')+'</div></div>'
+ const bar=('<div class="page-title"><div><h1>'+lx('Drucker')+'</h1><p id="online-count">')+counts()+'</p></div><div class="row">'+(d&&!manual&&!['elegoo','bambu'].includes(d.type)?btn('deviceShelf',lx('Dateien'),'hard-drive','',d.id,lx('Druckerspeicher öffnen')):'')+btn('openDesk',lx('Druckmonitor'),'monitor','',d?.id||'',lx('Eigenes Statusfenster öffnen'),!d||manual&&!cameraOnly(d))+btn('reels',lx('Aufnahmen'),'film')+btn('navigate',lx('Verlauf'),'history','','history')+btn('addDevice',lx('Drucker hinzufügen'),'plus','primary')+'</div></div>'
  const side='<div class="device-list"><div class="column">'+pickerCards()+'</div><div class="device-notice">'+ic('shield-check',17)+('<p>'+lx('Lokale Verbindung')+'<br>'+lx('Geräte und Schlüssel bleiben auf diesem Computer.')+'</p></div></div>')
  const start='<div class="page-card">'+empty('printer',lx('Wie möchtest du drucken?'),lx('Mit USB-Stick oder Speicherkarte brauchst du keine IP-Adresse. Für einen unterstützten Netzwerkdrucker kannst du eine lokale Verbindung einrichten.'),btn('addStation',lx('Über Datenträger'),'usb','primary')+btn('addNetwork',lx('Im Netzwerk'),'wifi','outline'))+'</div>'
  const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small',true,d)+'<div class="grow"><h2 class="clip" data-device-label="'+h(d.id)+'">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+(d.ip?' · '+h(d.ip):'')+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile',lx('Profil laden'),'box','small',d.id):tag(lx('Profil aktiv'),'good'))+ib('renamePrinter','pencil',lx('Drucker umbenennen'),d.id)+ib('editDevice','settings-2',lx('Verbindung bearbeiten'),d.id)+ib('deviceMenu','ellipsis',lx('Gerätemenü'),d.id)+'</div></div>':''
@@ -101,6 +103,11 @@ function statusBox(d){
   const note=s.active?lx('Pausieren, fortsetzen und beenden direkt am Drucker.'):s.uploadIssue||lx('Dateiablage im Leerlauf. Den Druck am Gerät starten.')
   return heading+content+hint(note,s.active||s.canUpload?'info':'triangle-alert',s.active||s.canUpload?'':'warn')
  }
+ if(d.type==='bambu'){
+  if(!current&&!s.busy&&!s.attention&&s.state!=='unknown')content='<div class="idle-state">'+ic('printer',30)+'<h3>'+h(s.model||d.name)+'</h3><p>'+lx('Druckdatei auf die Speicherkarte kopieren und am Gerät starten.')+'</p></div>'
+  if(s.commandPending)return heading+content+hint(lx('Warte auf die Bestätigung des Druckers …'),'info')
+  if(s.readOnly&&!s.attention)return heading+content+hint(lx('Nur Anzeige. Diesen Drucker direkt am Gerät bedienen.'),'info')
+ }
  const buttons=s.blocked?hint(lx('Bitte die Meldung direkt am Drucker prüfen.'),'triangle-alert','warn'):s.active?'<div class="device-control">'+(s.state==='paused'?btn('deviceAction',lx('Fortsetzen'),'play','',d.id+'|resume'):btn('deviceAction',lx('Pausieren'),'pause','',d.id+'|pause'))+btn('deviceAction',lx('Abbrechen'),'square','red',d.id+'|cancel')+'</div>':'<div class="row">'+btn('navigate',lx('Modell vorbereiten'),'box','full','prepare')+'</div>'
  return heading+content+(s.error>0?hint((lx('Gerät meldet Fehler')+' ')+s.error,'triangle-alert','warn'):'')+buttons
 }
@@ -116,9 +123,9 @@ export function deviceSpools(d){
  if(d.type==='storage')return stationSpools(d)
  const s=d.status||{},slots=realSlots(d)
  const src=slots.find(t=>!t.external)
- const top='<div class="line"><h3>'+(s.canvas?'CANVAS · Filament':s.cfs?'CFS · Filament':lx('Filamentzufuhr'))+'</h3><div class="row gap12">'+(src?.humidity!=null?'<small class="row gap4">'+ic('droplet',13)+fmt(src.humidity,0)+' %</small>':'')+(src?.temperature!=null?'<small class="row gap4">'+ic('thermometer',13)+fmt(src.temperature,0)+' °C</small>':'')+ib('navigate','spool',lx('Filamentbestand'),'filaments','tiny')+'</div></div>'
+ const top='<div class="line"><h3>'+(s.ams?'AMS · Filament':s.canvas?'CANVAS · Filament':s.cfs?'CFS · Filament':lx('Filamentzufuhr'))+'</h3><div class="row gap12">'+(src?.humidity!=null?'<small class="row gap4">'+ic('droplet',13)+fmt(src.humidity,0)+' %</small>':src?.humidityLevel?'<small class="row gap4">'+ic('droplet',13)+lx('Stufe')+' '+fmt(src.humidityLevel,0)+'/5</small>':'')+(src?.temperature!=null?'<small class="row gap4">'+ic('thermometer',13)+fmt(src.temperature,0)+' °C</small>':'')+ib('navigate','spool',lx('Filamentbestand'),'filaments','tiny')+'</div></div>'
  if(!s.online)return top+('<p class="copy">'+lx('Warte auf die Verbindung zum Drucker.')+'</p>')
- if(!slots.length)return top+'<p class="copy">'+h(s.canvasNote||lx('Plätze werden abgefragt …'))+'</p>'
+ if(!slots.length)return top+'<p class="copy">'+h(s.canvasNote||(d.type==='bambu'?lx('Keine Filamentbelegung gemeldet.'):lx('Plätze werden abgefragt …')))+'</p>'
  const cards=slots.map(x=>{
   const active=x.selected&&s.active,assigned=binding(S.inventory,d.id,x.key)
   const mismatch=assigned&&assigned.signature!==signature(x)
@@ -130,7 +137,7 @@ export function deviceSpools(d){
    '<span class="mini-wind" style="--fil:'+color(x.color||sp?.color,'#44505c')+'"></span>'+
    '<div class="slot-caption"><small class="clip">'+(active?lx('In Gebrauch'):channelLabel(x))+'</small><b class="'+(mismatch?'warn':sp?'':'accent')+' clip">'+h(txt)+'</b></div></button>'
  }).join('')
- return top+'<div class="slot-grid '+(slots.length<=2?'few':'')+'">'+cards+'</div>'+(s.canvasNote?'<small>'+h(s.canvasNote)+'</small>':'')+((s.cfs||s.canvas)&&matchesCurrent(d)&&slots.some(t=>t.loaded)?('<div class="line"><small>'+lx('Vom Drucker gemeldet')+'</small>')+btn('syncColors',lx('Auf Platte übernehmen'),'refresh-cw','ghost small')+'</div>':'')
+ return top+'<div class="slot-grid '+(slots.length<=2?'few':'')+'">'+cards+'</div>'+(s.canvasNote?'<small>'+h(s.canvasNote)+'</small>':'')+((s.cfs||s.canvas||s.ams)&&matchesCurrent(d)&&slots.some(t=>t.loaded)?('<div class="line"><small>'+lx('Vom Drucker gemeldet')+'</small>')+btn('syncColors',lx('Auf Platte übernehmen'),'refresh-cw','ghost small')+'</div>':'')
 }
 function replaceIfChanged(id,s){
  const el=$(id)
@@ -156,14 +163,14 @@ function paintDevice(force=false){
 function deviceMenu(id,b){
  const d=target(id)
  if(d.type==='storage')return menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Drucker bearbeiten'),'settings-2',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+menuItem('offline',lx('Offline-Aufträge'),'receipt-text')+'<hr>'+menuItem('unlink',lx('Drucker entfernen'),'unlink',d.id),244)
- menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Verbindung bearbeiten'),'settings-2',d.id)+menuItem('reconnect',lx('Neu verbinden'),'refresh-cw',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+(d.type==='elegoo'?'':menuItem('deviceShelf',lx('Druckerspeicher'),'hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory',lx('Verlauf abrufen'),'history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink',lx('Verbindung entfernen'),'unlink',d.id),244)
+ menu(b,menuItem('renamePrinter',lx('Drucker umbenennen'),'pencil',d.id)+menuItem('editDevice',lx('Verbindung bearbeiten'),'settings-2',d.id)+menuItem('reconnect',lx('Neu verbinden'),'refresh-cw',d.id)+menuItem('useDeviceProfile',lx('Druckerprofil laden'),'box',d.id)+(['elegoo','bambu'].includes(d.type)?'':menuItem('deviceShelf',lx('Druckerspeicher'),'hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory',lx('Verlauf abrufen'),'history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink',lx('Verbindung entfernen'),'unlink',d.id),244)
 }
 async function applyDevice(value){
  const prev=value.id?target(value.id):null
  const result=await api.setDevice(value)
  if(prev)await call('cameraChanged',prev.id)
  const fresh=result.list.find(d=>d.id===result.id)
- if(prev&&(fresh.ip!==prev.ip||fresh.type!==prev.type||fresh.type==='storage'&&fresh.profile!==prev.profile)){
+ if(prev&&(fresh.ip!==prev.ip||fresh.type!==prev.type||fresh.type==='bambu'&&fresh.serial!==prev.serial||fresh.type==='storage'&&fresh.profile!==prev.profile)){
   for(let [key,item] of Object.entries(S.inventory.assignments||{}))if(item.device===prev.id)delete S.inventory.assignments[key]
   latestHistory.delete(prev.id)
  }
@@ -182,7 +189,7 @@ function editor(id,pref,setup=false){
  const dev=id&&target(id)
  const variant=dev?dev.variant:S.setup.preset
  const choice=variant?'variant@'+variant:(dev?.profile||S.meta.id)
- const type=dev?.type||(pref==='storage'||pref!=='network'&&S.meta.v==='Anycubic'?'storage':null)||((S.meta.v==='Creality'||S.meta.k1)?'creality':allowsElegoo(S.meta)&&!variant?'elegoo':allowsDuet(S.meta)&&!variant?'duet':/^Prusa/i.test(S.meta.v)?'prusalink':'moonraker')
+ const type=dev?.type||(pref==='storage'||pref!=='network'&&S.meta.v==='Anycubic'?'storage':null)||(allowsBambu(S.meta)&&!variant?'bambu':S.meta.v==='BBL'&&pref!=='network'?'storage':(S.meta.v==='Creality'||S.meta.k1)?'creality':allowsElegoo(S.meta)&&!variant?'elegoo':allowsDuet(S.meta)&&!variant?'duet':/^Prusa/i.test(S.meta.v)?'prusalink':'moonraker')
  const originals=S.boot.catalog.filter(x=>!x.block)
  const variants=(S.profiles.machines||[]).flatMap(item=>{
   const e=originals.find(x=>x.id===item.setup.id)
@@ -199,10 +206,13 @@ function editor(id,pref,setup=false){
  '<div id="duet-fields" class="mt20">'+hint(lx('Nur im vertrauenswürdigen Heimnetz verwenden. Duet überträgt das Passwort beim Anmelden unverschlüsselt per HTTP. Beim Standalone-Betrieb RepRapFirmware wählen, beim Einplatinencomputer DSF.'),'info')+'<div class="mt" id="duet-model"></div></div>'+
  '<div id="elegoo-fields" class="mt20">'+hint(lx('Nur für den ursprünglichen Centauri Carbon. Status und CANVAS werden lokal abgefragt. Für die Ablage von G-Code muss der Drucker frei sein. Bedienung und Start erfolgen am Gerät. Kamera nur mit bekanntem Pfad.'),'info')+'</div>'+
  '<div id="address-fields" class="grid2 mt20">'+field(lx('Lokale IPv4-Adresse'),'<input name="ip" value="'+h(dev?.ip||'')+'" placeholder="192.168.1.25" maxlength="45" required autocomplete="off">')+
- field(lx('HTTP-Port'),numberInput('port',dev?.port|| (type==='moonraker'?7125:80),1,65535,1,'','required'))+'</div>'+
+ field(lx('HTTP-Port'),numberInput('port',dev?.port|| (type==='bambu'?8883:type==='moonraker'?7125:80),1,65535,1,'','required'))+'</div>'+
+ '<div id="bambu-fields" class="mt20">'+field(lx('Seriennummer'),'<input name="serial" autocomplete="off" required maxlength="32" value="'+h(dev?.serial||'')+'">')+
+ '<div class="mt">'+hint(lx('Nutze den lokalen Zugriff deines Druckers. Kite fragt Status und AMS über eine verschlüsselte Verbindung ab. Dateien überträgst du per Speicherkarte.'))+'</div>'+
+ (dev?.type==='bambu'?'<details class="mt"><summary>'+lx('Vertrauenswürdige Verbindung')+'</summary><p style="overflow-wrap:anywhere" class="small">SHA-256 · '+h(dev.fingerprint)+'</p>'+(dev.cameraFingerprint?'<p style="overflow-wrap:anywhere" class="small">'+lx('Kamera')+' · '+h(dev.cameraFingerprint)+'</p>':'')+toggle('pairAgain',false,lx('Zertifikat erneut prüfen und Zugangscode neu eingeben'))+'</details>':'')+'</div>'+
  '<div id="prusa-fields" class="grid2 mt">'+field(lx('Anmeldung'),'<select name="auth">'+opt('digest',lx('Benutzername und Passwort'),dev?.auth)+opt('key',lx('API-Schlüssel'),dev?.auth)+'</select>')+field(lx('Benutzername'),'<input name="user" maxlength="80" autocomplete="off" value="'+h(dev?.user||'maker')+'">')+'</div>'+
  '<div id="device-key" class="mt">'+field(lx('API-Schlüssel'),'<input name="apiKey" type="password" maxlength="1024" autocomplete="off" placeholder="'+(dev?.hasKey?lx('Gespeichert · leer lassen zum Behalten'):lx('Optional'))+'">',lx('Bei geänderter Adresse oder Anmeldung erneut eingeben.'))+(dev?.hasKey?'<div class="mt">'+toggle('clearKey',false,lx('Gespeicherte Zugangsdaten entfernen'))+'</div>':'')+'</div>'+
- '<div class="mt20">'+toggle('cam',dev?!!dev.cameraPath:!['prusalink','storage','elegoo','duet','dsf'].includes(type),lx('Kamera anzeigen'))+'</div><div class="mt" id="camera-address">'+field(lx('Lokale IPv4-Adresse der separaten Kamera'),'<input name="cameraIp" maxlength="45" placeholder="192.168.1.50" value="'+h(dev?.cameraIp||'')+'" autocomplete="off">',lx('Unabhängige HTTP-Kamera im eigenen Netzwerk. Zugangsdaten gehören nicht in die Adresse oder den Pfad.'))+'</div><div class="grid2 mt" id="camera-fields">'+
+ '<div id="camera-check" class="mt20">'+toggle('cam',dev?!!dev.cameraPath:!['prusalink','storage','elegoo','duet','dsf','bambu'].includes(type),lx('Kamera anzeigen'))+'</div><div class="mt" id="camera-address">'+field(lx('Lokale IPv4-Adresse der separaten Kamera'),'<input name="cameraIp" maxlength="45" placeholder="192.168.1.50" value="'+h(dev?.cameraIp||'')+'" autocomplete="off">',lx('Unabhängige HTTP-Kamera im eigenen Netzwerk. Zugangsdaten gehören nicht in die Adresse oder den Pfad.'))+'</div><div class="grid2 mt" id="camera-fields">'+
  field(lx('Kamerapfad'),'<input name="cameraPath" value="'+h(dev?.cameraPath||(['storage','elegoo','duet','dsf'].includes(type)?'/':type==='creality'?'/?action=stream':type==='prusalink'?'/api/v1/cameras/snap':'/webcam/?action=stream'))+'" maxlength="255">')+
  field(lx('Kameraport'),numberInput('cameraPort',dev?.cameraPort||(type==='creality'?8080:80),1,65535,1))+
  field(lx('Bildquelle'),'<select name="cameraMode">'+opt('stream',lx('Live-Stream (MJPEG)'),dev?.cameraMode)+opt('snap',lx('Einzelbilder'),dev?.cameraMode||(type==='prusalink'?'snap':'stream'))+'</select>')+
@@ -223,8 +233,13 @@ function editor(id,pref,setup=false){
   const credentialChange=!!dev&&(dev.ip!==data.ip||dev.type!==data.type||+dev.port!==+data.port||data.type==='prusalink'&&(dev.auth!==data.auth||data.auth==='digest'&&dev.user!==data.user))
   if(data.type==='prusalink'&&data.auth==='digest'&&!data.user?.trim())throw Error(lx('PrusaLink-Benutzername angeben.'))
   if(data.type==='prusalink'&&data.enabled&&(!data.apiKey&&(!dev?.hasKey||credentialChange)||data.clearKey))throw Error(lx('Für PrusaLink die am Gerät eingerichteten Zugangsdaten angeben.'))
+  if(data.type==='bambu'){
+   data.cameraPath=data.cam?'/snapshot':''
+   data.cameraRate=dev?.cameraRate||5
+   if(data.enabled&&!data.apiKey&&(data.pairAgain||data.clearKey||!dev?.hasKey||credentialChange||String(data.serial).toUpperCase()!==dev.serial))throw Error(lx('Den LAN-Zugangscode vom Drucker eingeben.'))
+  }
   if(data.cam&&!data.cameraPath)throw Error(lx('Kamerapfad angeben oder Kamera deaktivieren.'))
-  if(dev&&(dev.ip!==data.ip||dev.type!==data.type)&&!await ask(lx('Adresse ändern?'),lx('Die bisherigen Zuordnungen zwischen Filamentplätzen und Spulen werden gelöst. Bereits erfasste Aufträge bleiben erhalten.'),lx('Adresse ändern')))return false
+  if(dev&&(dev.ip!==data.ip||dev.type!==data.type||data.type==='bambu'&&String(data.serial).toUpperCase()!==dev.serial)&&!await ask(lx('Adresse ändern?'),lx('Die bisherigen Zuordnungen zwischen Filamentplätzen und Spulen werden gelöst. Bereits erfasste Aufträge bleiben erhalten.'),lx('Adresse ändern')))return false
   await applyDevice({...data,id:dev?.id,enabled:!!data.enabled,cameraPath:data.cam?data.cameraPath:''})
   if(!setup&&S.view!=='devices')await navigate('devices')
  }})
@@ -233,6 +248,10 @@ function editor(id,pref,setup=false){
  inp('name').oninput=()=>{autoName=null}
  let original=dev?.places||Math.max(1,S.tools.length),last=choice
  const showPrinter=()=>{
+  const bambu=inp('type').value==='bambu',canCamera=!bambu||/^BBL\/Bambu Lab (?:A1|P1)/.test(inp('profile').value)
+  $('#camera-check',d).hidden=!canCamera
+  inp('cam').disabled=!canCamera
+  if(!canCamera)inp('cam').checked=false
   const selected=picks.find(x=>(x.key||x.id)===inp('profile').value)
   $('#duet-model',d).innerHTML=isDuet(inp('type').value)&&selected?hint(duetFileProfile(selected)?lx('Status und Dateiliste. Ablage unter 0:/gcodes nach Abgleich des Bauraums. Druckstart am Gerät.'):lx('Für diese Vorlage sind nur Status und Dateiliste verfügbar.'),'hard-drive'):''
   if(!selected){$('#storage-model',d).innerHTML='';return}
@@ -250,7 +269,7 @@ function editor(id,pref,setup=false){
  inp('profile').onchange=showPrinter
  const draw=()=>{
   const keys=inp('modelQuery').value.toLowerCase().split(/\s+/)
-  const list=picks.filter(x=>isDuet(inp('type').value)?allowsDuet(x):inp('type').value!=='elegoo'||allowsElegoo(x)).filter(x=>keys.every(k=>(match(x)+' '+x.v+' '+x.model+' '+x.nozzle).toLowerCase().includes(k)))
+  const list=picks.filter(x=>inp('type').value==='bambu'?allowsBambu(x):isDuet(inp('type').value)?allowsDuet(x):inp('type').value!=='elegoo'||allowsElegoo(x)).filter(x=>keys.every(k=>(match(x)+' '+x.v+' '+x.model+' '+x.nozzle).toLowerCase().includes(k)))
   const missing=!picks.some(x=>(x.key||x.id)===choice)
   inp('profile').innerHTML=(missing&&list.length?opt('',lx('Variante fehlt · bitte neu auswählen')):'')+list.map(x=>opt(x.key||x.id,match(x),choice)).join('')||('<option value="">'+lx('Kein Treffer')+'</option>')
   showPrinter()
@@ -258,6 +277,7 @@ function editor(id,pref,setup=false){
  inp('modelQuery').oninput=draw;draw()
  function fields(){
   const storage=inp('type').value==='storage'
+  const bambu=inp('type').value==='bambu'
   const elegoo=inp('type').value==='elegoo'
   const duet=isDuet(inp('type').value)
   const cam=inp('cam').checked
@@ -269,23 +289,27 @@ function editor(id,pref,setup=false){
   group('address-fields',!storage)
   group('elegoo-fields',elegoo)
   group('duet-fields',duet)
-  inp('port').readOnly=elegoo
+  group('bambu-fields',bambu)
+  inp('port').readOnly=elegoo||bambu
+  inp('port').closest('label').querySelector('span').textContent=bambu?lx('MQTT-Port'):lx('HTTP-Port')
   group('storage-fields',storage)
   group('camera-address',(storage||duet)&&cam)
-  group('camera-fields',cam)
+  group('camera-fields',cam&&!bambu)
   group('adapter-enabled',!storage)
-  group('adapter-note',!storage&&!duet)
+  group('adapter-note',!storage&&!duet&&!bambu)
   group('prusa-fields',prusa)
   group('device-key',!storage&&!elegoo&&inp('type').value!=='creality')
   inp('cameraIp').required=(storage||duet)&&cam
   const digest=prusa&&inp('auth').value==='digest'
   inp('user').closest('label').hidden=!digest
-  $('#device-key .field span',d).textContent=duet?lx('Duet-Passwort'):digest?lx('PrusaLink-Passwort'):lx('API-Schlüssel')
+  inp('apiKey').placeholder=dev?.hasKey&&dev.type===inp('type').value?lx('Gespeichert · leer lassen zum Behalten'):bambu?lx('Zugangscode vom Drucker'):lx('Optional')
+  $('#device-key .field span',d).textContent=bambu?lx('LAN-Zugangscode'):duet?lx('Duet-Passwort'):digest?lx('PrusaLink-Passwort'):lx('API-Schlüssel')
   inp('cameraRate').closest('label').hidden=inp('cameraMode').value!=='snap'
  }
  inp('type').onchange=()=>{
   const kind=inp('type').value
   const was=inp('profile').value
+  if(kind==='bambu'&&!picks.some(x=>x.id===was&&allowsBambu(x)))inp('modelQuery').value=''
   if(isDuet(kind)&&!picks.some(x=>x.id===was&&allowsDuet(x)))inp('modelQuery').value=''
   if(kind==='elegoo'&&!picks.some(x=>x.id===was&&allowsElegoo(x)))inp('modelQuery').value=''
   draw()
@@ -299,10 +323,14 @@ function editor(id,pref,setup=false){
    const usual=picks.find(x=>allowsElegoo(x)&&x.nozzle===.4)
    if(usual&&Array.from(inp('profile').options).some(x=>x.value===usual.id)){inp('profile').value=usual.id;showPrinter()}
   }
-  inp('port').value=kind==='moonraker'?7125:80
+  if(kind==='bambu'&&!/^BBL/.test(was)){
+   const usual=picks.find(x=>allowsBambu(x)&&x.nozzle===.4)
+   if(usual&&Array.from(inp('profile').options).some(x=>x.value===usual.id)){inp('profile').value=usual.id;showPrinter()}
+  }
+  inp('port').value=kind==='bambu'?8883:kind==='moonraker'?7125:80
   inp('cameraPort').value=kind==='creality'?8080:80
   inp('apiKey').value=''
-  inp('cam').checked=!['prusalink','storage','elegoo','duet','dsf'].includes(kind)
+  inp('cam').checked=!['prusalink','storage','elegoo','duet','dsf','bambu'].includes(kind)
   inp('cameraMode').value=kind==='prusalink'?'snap':'stream'
   inp('cameraPath').value=['storage','elegoo','duet','dsf'].includes(kind)?'/':kind==='creality'?'/?action=stream':kind==='prusalink'?'/api/v1/cameras/snap':'/webcam/?action=stream'
   fields()

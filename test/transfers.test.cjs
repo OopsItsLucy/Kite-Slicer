@@ -65,6 +65,23 @@ function setup() {
   }
   return { inv, d, values, single, job, filename }
 }
+test('CFS rerouting uses the verified physical spools and forgets a stale channel without debiting', () => {
+  const { inv,d,values,filename }=setup()
+  d.type='creality'
+  const slots=values.tools.map((v,i)=>({key:'1.'+i,slot:i+1,color:v.color,type:v.type,loaded:true}))
+  d.status={online:true,cfs:true,slots}
+  slots.forEach((s,i)=>assign(inv,d.id,s,values.tools[i].spool,true,start))
+  const prepared=prediction(inv,d,values)
+  const routes=[{...slots[1],tool:1},{...slots[0],tool:2}]
+  const p=recordTransfer(inv,d,filename,values,{prepared,routes,auto:true})
+  assert.deepEqual(p.usage.map(r=>[r.slot,r.spool]),[[2,'a1'],[1,'a0']])
+  assert.equal(p.auto,false)
+  slots[1].color='#FFFFFF'
+  const next=recordTransfer(inv,d,filename,values,{prepared,routes})
+  assert.equal(next.usage[0].spool,null)
+  assert.equal(next.usage[1].spool,'a0')
+  assert.deepEqual(inv.spools.map(s=>s.remaining),[100,100])
+})
 test('A receipt never affects stock, matches exact device and file and rejects ambiguous histories', () => {
   const { inv, d, job, values, filename } = setup()
   const p = recordTransfer(inv, d, filename, values, { now: start, auto: true })

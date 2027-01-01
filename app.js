@@ -1,5 +1,5 @@
 import {api,$,$$,S,events,err,h,run,call,use,emit,on,ic,saveSoon,toast,loadIcons} from './ui/base.mjs'
-import {setLanguage} from './ui/language.mjs'
+import {setLanguage,isEnglish} from './ui/language.mjs'
 import {Stage} from './ui/viewport.mjs'
 import {registerSidebar} from './ui/sidebar.mjs'
 import {registerProfiles} from './ui/profiles.mjs'
@@ -39,10 +39,11 @@ import {registerGuide} from './ui/guide.mjs'
 import {registerStudy} from './ui/study.mjs'
 import {registerProduction} from './ui/production.mjs'
 import {registerHome} from './ui/home.mjs'
+import {registerUpdates} from './ui/updates.mjs'
 import {registerShell,theme,showShell,repaint,footer,header} from './ui/shell.mjs'
 import {putSetup,defaultSetup,startDoc} from './ui/document.mjs'
 async function startup(){
- events();registerShell();registerHome();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
+ events();registerShell();registerHome();registerUpdates();registerSidebar();registerProfiles();registerTasks();registerIO();registerLibrary()
  registerShapes();registerStamps();registerEditor();registerRelief();registerNest();registerHeights();registerPaint();registerBores();registerLedges();registerBridges();registerBraces();registerEars();registerLattice();registerPrecision();registerPreview();registerMedia();registerOffline();registerCalculator();registerDevices();registerSpools();registerMaterialBook();registerHistory();registerWorkshop();registerDiagnosis()
  registerCommands();registerToolbox();registerWorkspaces();registerLearning();registerGuide();registerStudy();registerPalette();registerProduction()
  const [data]=await Promise.all([api.boot(),loadIcons()])
@@ -81,7 +82,11 @@ async function startup(){
  call(S.view)
  $('#splash').hidden=true
  document.body.dataset.ready='true'
+ if(S.renderer.gl.isCpuRenderer){
+  document.body.dataset.graphics='cpu'
+  toast(isEnglish()?'Using software rendering. Large previews may show fewer lines in earlier layers.':'Softwaregrafik aktiv. In großen Vorschauen können ältere Schichten weniger Linien zeigen.','info',12000)
+ }
  if(!c.introduced)call('welcome')
- else run('afterWelcome')
+ else {run('afterWelcome');call('startupUpdates')}
 }
 startup().catch(e=>{console.error(e);$('#splash').hidden=false;$('#splash').innerHTML='<img src="/assets/mark.svg" height="48" alt=""><h2>Kite Slicer konnte nicht starten</h2><p>'+h(err(e))+'</p>'})

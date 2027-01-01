@@ -52,7 +52,7 @@ function noteFor(draft){
 }
 export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
  if(S.working||!p?.token||p.external)throw Error(lx('Nur eine aktuell berechnete Datei kann übertragen werden.'))
- const targets=S.devices.filter(d=>d.type!=='storage'&&fitsDevice(d,p.id,p.hardware)&&(!print||startSupported(d.type,S.meta.model)))
+ const targets=S.devices.filter(d=>!['storage','bambu'].includes(d.type)&&fitsDevice(d,p.id,p.hardware)&&(!print||startSupported(d.type,S.meta.model)))
  if(!targets.length)throw Error(lx('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.'))
  const drafts=new Map(),notes=[]
  if(S.config.logJobs!==false)for(const d of targets){
@@ -66,7 +66,7 @@ export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
  const target=device(id)
  if(target&&S.config.logJobs!==false){
   try{
-   recordTransfer(S.inventory,target,filename,{...p,name:result.title},{auto:!!result.estimate,prepared:drafts.get(id)})
+   recordTransfer(S.inventory,target,filename,{...p,name:result.title},{auto:!!result.estimate,prepared:drafts.get(id),routes:result.routes})
    await saveSoon(true)
   }catch(e){toast(lx('Datei übertragen. Lokaler Vergleich konnte nicht gespeichert werden.')+' '+err(e),'warn')}
  }

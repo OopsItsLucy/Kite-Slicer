@@ -21,6 +21,7 @@ function selectContext(hub,d,profile,item,print,notes) {
   const status=d.status||{}
   let link,issue='',deliver
   try {
+    if(d.type==='bambu')throw Error('Bambu LAN unterstützt keine Dateiübertragung.')
     link=hub.link(d.id)
     if (!d.enabled||!status.online||!link.isFresh()) throw Error('Gerät ist offline.')
     if (waiting.has(d.id)) throw Error('Für dieses Gerät läuft bereits eine Übertragung.')
@@ -53,7 +54,7 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
   const profile=catalog.find(e=>e.id===item.id&&!e.block)
   if (!profile) throw Error('Das Druckerprofil fehlt. Bitte neu slicen.')
   const tools=print?materialsOf(item):(item.tools||[]).map((t,index)=>({...t,index})).filter(t=>item.used?.includes(t.index))
-  const match=hub.list().filter(d=>d.type!=='storage'&&fitsDevice(d,item.id,item.hardware)&&
+  const match=hub.list().filter(d=>!['storage','bambu'].includes(d.type)&&fitsDevice(d,item.id,item.hardware)&&
     (!print||startSupported(d.type,profile.model)))
   if (!match.length)throw Error('Kein passendes Ziel. Verbindung und Druckerprofil prüfen.')
   const plans=match.map(d=>selectContext(hub,d,profile,item,print,Array.isArray(request.notes)?request.notes:[]))
@@ -96,6 +97,12 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
       if (print) {
         try {
           result.state=await startStored(ctx,{assertCurrent,progress,key,filename,storage:proof.storage})
+          if(device.type==='creality'&&choice.source==='cfs'){
+            result.routes=tools.map(({index})=>{
+              const slot=plan.target.slots.find(s=>s.key===choice.routes[index])
+              return {tool:index+1,key:slot.key,slot:slot.slot,color:slot.color,type:slot.type}
+            })
+          }else if(device.type==='creality'&&plan.target.cfs)result.routes=[]
         } catch(e) {
           result.state='withheld'
           result.reason=clean(e.message)

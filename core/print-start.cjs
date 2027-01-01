@@ -10,7 +10,7 @@ const { startSupported } = require('./print-capability.mjs')
 const issued = new WeakMap()
 
 const clean = v => String(v ?? '').trim().toUpperCase()
-const k1model = value => clean(value).replace(/^CREALITY[ _-]*/,'').replace(/([_ -]CFS-?C?|[ _-]20\d\d|[ _-]COMBO|[ _-]PRINTER)\b/g,'').replace(/\s/g,'')
+const k1model = value => clean(value).replace(/^CREALITY[ _-]*/,'').replace(/([_ -]CFS-?C?|[ _-]20\d\d|[ _-]COMBO|[ _-]PRINTER)(?=$|[ _-])/g,'').replace(/\s/g,'')
 const available = s => s?.online && !s.active && !s.busy && !s.blocked && !s.attention && !s.error
 
 function verifyIdle(device, state, model) {
@@ -172,7 +172,21 @@ async function startStored(ctx,{assertCurrent,progress,key,filename,storage}) {
   check()
   progress('checking')
   const path=k1?await k1path(link,filename,check):null
-  await verifyRemote(device,key,target.read,item.code)
+  check()
+  let read=target.read
+  if(device.type==='prusalink'){
+    const info=await request(device,target.start,{},key)
+    check()
+    // PrusaLink metadata can point to the legacy raw download route.
+    // Accept only this host, storage and filename, with no redirects.
+    const suggested=info?.refs?.download
+    const legacy=target.read.replace('/api/v1/files/','/api/files/')
+    if(suggested!=null&&suggested!==target.read&&suggested!==legacy)
+      throw Error('Speicherort nicht eindeutig.')
+    if(suggested===legacy)read=legacy
+  }
+  await verifyRemote(device,key,read,item.code)
+  check()
   if (!k1) verifyIdle(device,{...await checkHttp(device,key),online:true},profile.model)
   const mapping=check()
   const calibration=choice.calibrate===true?1:0

@@ -54,7 +54,7 @@ function confirmReplace(){
   $('#discard',d).onclick=()=>{done=true;d.close()}
  })
 }
-async function closeApp(){
+async function closeApp(reason){
  if(lockClose)return false
  lockClose=true
  try{
@@ -68,7 +68,7 @@ async function closeApp(){
   if(await call('beforeShutdown')===false)return false
   await saveSoon(true)
   clearTimeout(saveTimer)
-  await api.close({discard:!S.deferredRecovery});return true
+  await api.close({discard:!S.deferredRecovery,update:reason==='update'});return true
  }catch(e){toast(err(e),'error');return false}
  finally{lockClose=false}
 }

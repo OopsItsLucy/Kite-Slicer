@@ -19,7 +19,7 @@ export function introduction(callbacks,pending){
  const resume=pending?.draftNames instanceof Map?pending:null
  const first=!S.config.introduced
  const e=bed()
- const data=resume?.data||{id:e.id,preset:S.profiles.machines?.find(x=>x.id===S.setup.preset),theme:S.config.theme,mode:S.mode,step:0}
+ const data=resume?.data||{id:e.id,preset:S.profiles.machines?.find(x=>x.id===S.setup.preset),theme:S.config.theme,mode:S.mode,autoUpdates:S.config.autoUpdates!==false,step:0}
  const draftNames=resume?.draftNames||new Map()
  const steps=[lx('Drucker'),t('Arbeitsplatz','Workspace'),lx('Verbindung')]
  const footer='<button class="btn ghost" type="submit" id="intro-skip"></button><span class="grow"></span>'+
@@ -36,7 +36,8 @@ export function introduction(callbacks,pending){
  '<section class="intro-step" data-step="1" hidden><h3>'+t('Wie möchtest du arbeiten?','How do you like to work?')+'</h3>'+
  '<div class="start-grid"><div><p class="eyebrow">'+t('Bedienung','Controls')+'</p><div id="intro-modes">'+modeChoices(data.mode)+'</div></div>'+
  '<div><p class="eyebrow">'+t('Darstellung','Appearance')+'</p><div id="intro-themes">'+themeChoices(data.theme)+'</div>'+
- '<p class="intro-explain">'+t('Die Startseite, das Design und die Anzahl sichtbarer Einstellungen kannst du jederzeit anpassen.','Change your start view, theme and the number of visible settings at any time.')+'</p></div></div></section>'+
+ '<p class="intro-explain">'+t('Die Startseite, das Design und die Anzahl sichtbarer Einstellungen kannst du jederzeit anpassen.','Change your start view, theme and the number of visible settings at any time.')+'</p></div></div>'+
+ '<label class="home-start intro-updates"><input type="checkbox" id="intro-updates"'+(data.autoUpdates?' checked':'')+'>'+t('Beim Start einmal täglich bei GitHub nach Updates suchen','Check GitHub for updates once a day at startup')+'</label></section>'+
  '<section class="intro-step" data-step="2" hidden><h3>'+t('Möchtest du deinen Drucker verbinden?','Would you like to connect your printer?')+'</h3>'+
  '<div class="intro-current"></div><div id="intro-options"></div>'+
  '<p class="intro-explain">'+t('Zum Slicen brauchst du keine Druckerverbindung. Zugangsdaten bleiben auf diesem Computer.','You can slice without connecting a printer. Credentials stay on this computer.')+'</p></section>'
@@ -44,10 +45,10 @@ export function introduction(callbacks,pending){
  const state=()=>S.boot.catalog.find(x=>x.id===data.id)
  const finish=async()=>{
   await apply()
-  Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode})
+  Object.assign(S.config,{introduced:true,theme:data.theme,mode:data.mode,autoUpdates:data.autoUpdates})
   S.mode=data.mode;theme();repaint('all')
   await saveSoon(true)
-  if(first)requestAnimationFrame(()=>run('afterWelcome',tour))
+  if(first)requestAnimationFrame(()=>{run('afterWelcome',tour);call('startupUpdates')})
   else if(tour)requestAnimationFrame(()=>run('startTour','first',true))
  }
  const d=modal({title:first?lx('Willkommen bei Kite Slicer'):t('Kite Slicer einrichten','Set up Kite Slicer'),
@@ -55,6 +56,7 @@ export function introduction(callbacks,pending){
    width:790,cls:'welcome',body,closable:!first,foot:footer,submit:finish})
  const get=sel=>$(sel,d)
  const nickname=get('#intro-printer-name'),query=get('#intro-query')
+ get('#intro-updates').onchange=e=>{data.autoUpdates=e.currentTarget.checked}
  const lang=document.createElement('button')
  lang.id='intro-language';lang.type='button';lang.className='btn small'
  lang.lang=isEnglish()?'de':'en'

@@ -1,5 +1,5 @@
 'use strict'
-const {app,BrowserWindow,dialog,Menu,protocol,ipcMain,session,safeStorage,nativeTheme}=require('electron')
+const {app,BrowserWindow,dialog,Menu,protocol,ipcMain,session,shell,safeStorage,nativeTheme}=require('electron')
 const {Worker}=require('node:worker_threads')
 const {randomUUID,createHash}=require('node:crypto')
 const fs=require('node:fs'),path=require('node:path')
@@ -211,6 +211,20 @@ async function savePlates({name,items,kind}){
  return {name:path.basename(r.filePath),size}
 }
 function registerIPC(){
+ let transfers=0,installing=false,downloader
+ const updates=require('./core/updates.cjs').createUpdates({
+  current:app.getVersion(),home,progress:info=>post('updateProgress',info),
+  download:(...args)=>{
+   downloader??=require('./core/update-download.cjs').downloader(session)
+   return downloader(...args)
+  },
+  open:file=>shell.openPath(file),reveal:file=>shell.showItemInFolder(file)
+ })
+ expose('updateCheck',automatic=>automatic===true&&hiddenTest?{state:'skip'}:updates.check(automatic===true))
+ expose('updateLater',()=>updates.later())
+ expose('updateDownload',()=>updates.fetchPackage())
+ expose('updateCancel',()=>updates.cancel())
+ expose('updateReveal',()=>updates.handoff(true))
  const media=new MediaCopy({
   store:slices,
   confirm:checkEquipment,
@@ -321,13 +335,19 @@ function registerIPC(){
  })
  expose('hub',visibleDevices)
  expose('renamePrinter',({id,name})=>hub.rename(id,name))
- expose('setDevice',d=>{
+ expose('setDevice',async d=>{
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
   if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')
   if(isDuet(d.type)&&(!allowsDuet(e)||d.hardware||d.variant))throw Error('Für Duet eine unveränderte RepRapFirmware-Vorlage wählen.')
   if(d.type==='elegoo'&&(!allowsElegoo(e)||d.hardware||d.variant))throw Error('Diese Verbindung erfordert die unveränderte Vorlage des ursprünglichen Elegoo Centauri Carbon.')
   if(d.type==='storage'&&Number(d.places)>e.cap)throw Error('Dieses Profil unterstützt höchstens '+e.cap+' Filamentplätze.')
   const hardware=machineKey(e,d.hardware?JSON.parse(d.hardware):{})
+  if(d.type==='bambu'){
+   const prior=d.id?hub.get(d.id):undefined
+   const value=await require('./core/bambu-device.cjs').pair({...d,hardware},prior,confirmAction,currentReviewSettings().language)
+   if(prior&&hub.get(d.id)!==prior)throw Error('Geräteverbindung geändert.')
+   return hub.save(value)
+  }
   return hub.save({...d,hardware})
  })
  expose('unlink',id=>hub.remove(id))
@@ -339,16 +359,36 @@ function registerIPC(){
   if(isDuet(d.type))throw Error('Den Druck direkt am Duet steuern.')
   if(d.type==='elegoo')throw Error('Den Centauri Carbon direkt am Gerät bedienen.')
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
+  const execute=d.type==='bambu'?link.prepareCommand(cmd):null
   allowed(cmd,link.latest)
   const label={pause:'Druck pausieren',resume:'Druck fortsetzen',cancel:'Druck abbrechen',lightOn:'Licht einschalten',lightOff:'Licht ausschalten'}[cmd]
   const target=link.latest.jobId
   if(!await confirmAction(label+'?',d.name+' · '+d.ip+'\n'+(link.latest.file||'')+(cmd==='cancel'?'\nDer aktuelle Auftrag wird beendet.':''),label))return false
   if(link!==hub.link(id)||link.latest.jobId!==target)throw Error('Der aktive Auftrag hat gewechselt.')
-  return link.command(cmd)
+  return execute?execute():link.command(cmd)
  })
- expose('upload',request=>deliverJob({hub,slices,catalog:bootData.catalog,review:approval,settings:currentReviewSettings()},request))
- expose('close',({discard=false}={})=>{
+ expose('upload',async request=>{
+  if(installing)throw Error('Kite Slicer startet das Update.')
+  transfers++
+  try{return await deliverJob({hub,slices,catalog:bootData.catalog,review:approval,settings:currentReviewSettings()},request)}
+  finally{transfers--}
+ })
+ expose('close',async({discard=false,update=false}={})=>{
+  if(installing)throw Error('Kite Slicer startet das Update.')
   if(media.busy)throw Error('Datenträger wird noch geprüft. Bitte die Prüfung abschließen oder abbrechen.')
+  if(update===true){
+   const en=store.read().config.language==='en'
+   if(transfers||reels.live||updates.busy||visibleDevices().some(d=>d.status?.active)){
+    throw Error(en?'Finish the active print, recording or transfer before updating.':'Bitte den laufenden Druck, die Aufnahme oder Übertragung vor dem Update beenden.')
+   }
+   installing=true
+   try{await updates.handoff()}
+   catch(e){
+    installing=false
+    if(e.message==='integrity')throw Error(en?'The package has changed. Download it again.':'Die Datei hat sich geändert. Bitte erneut herunterladen.')
+    throw Error(en?'Could not open the update. Check your system settings.':'Das Betriebssystem konnte das Update nicht öffnen.')
+   }
+  }else updates.cancel()
   if(discard)store.checkpoint(null)
   allowClose=true
   setImmediate(()=>{if(main&&!main.isDestroyed())main.close()})
@@ -359,7 +399,7 @@ function setMenu(){
  if(!mac){Menu.setApplicationMenu(null);return}
  const cmd=(label,accelerator,action)=>({label,accelerator,click:()=>post('command',action)})
  Menu.setApplicationMenu(Menu.buildFromTemplate([
-  {label:'Kite Slicer',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'quit'}]},
+  {label:'Kite Slicer',submenu:[{role:'about'},cmd(store.read().config.language==='en'?'Check for updates…':'Nach Updates suchen …',undefined,'updates'),{type:'separator'},{role:'hide'},{role:'quit'}]},
   {label:'Ablage',submenu:[cmd('Neues Projekt','Cmd+N','new'),cmd('Öffnen …','Cmd+O','open'),cmd('Speichern …','Cmd+S','save'),cmd('Druckdatei …','Cmd+E','export'),{role:'close'}]},
   {label:'Bearbeiten',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
   {label:'Fenster',submenu:[{role:'minimize'},{role:'togglefullscreen'}]}

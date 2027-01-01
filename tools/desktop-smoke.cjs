@@ -73,7 +73,7 @@ async function desktop(first){
     const result=await page.evaluate(async()=>{
       const {S}=await import('./ui/base.mjs')
       return {devices:S.devices.length,count:S.boot.catalog.length,images:S.boot.catalog.filter(x=>x.cover).length,
-        models:S.models.length,view:S.view}
+        models:S.models.length,view:S.view,graphics:S.renderer.gl.isCpuRenderer?'CPU':'WebGL',version:S.boot.version}
     })
     console.log(first?'First launch':'Offline relaunch',result)
     assert.equal(result.devices,0)

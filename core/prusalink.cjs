@@ -31,7 +31,8 @@ function authorization(session,user,secret,method,endpoint,cnonce=randomBytes(16
 }
 function forget(d){sessions.delete(d)}
 async function fetchPrusa(d,path,options,key){
- if(!/^\/api\/v1\/[a-z]/i.test(path)||path.includes('..')||/[?#\\\r\n]/.test(path))throw Error('Ungültiger PrusaLink-Pfad.')
+ const raw=(options.method||'GET')==='GET'&&/^\/api\/files\/[a-zA-Z0-9_-]{1,32}\/[A-Za-z0-9_-][A-Za-z0-9_.-]{1,78}\.gcode\/raw$/.test(path)
+ if((!raw&&!/^\/api\/v1\/[a-z]/i.test(path))||path.includes('..')||/[?#\\\r\n]/.test(path))throw Error('Ungültiger PrusaLink-Pfad.')
  const base='http://'+d.ip+':'+d.port
  const method=options.method||'GET'
  const fetchOne=(uri,opts)=>fetch(base+uri,{...opts,redirect:'error'})

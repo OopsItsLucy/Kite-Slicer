@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createViewportRenderer} from './cpu-viewport.mjs'
 import {OrbitControls} from '../lib/OrbitControls.js'
 // Reusable, self-contained view for fabrication dialogs. Nothing is added to
 // the print plate until the user accepts. No loop runs while it is idle.
@@ -8,7 +9,7 @@ export class PartView{
   this.root=new T.Group()
   this.scene=new T.Scene()
   this.camera=new T.OrthographicCamera(-1,1,1,-1,.01,20000)
-  this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
+  this.renderer=createViewportRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
   this.renderer.setClearColor(0,0)
   this.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1))
   const canvas=this.renderer.domElement
