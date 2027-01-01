@@ -13,7 +13,7 @@ import tempfile
 import time
 import zipfile
 
-from build import (NODE, TOOLS, acquire, app_files, log, mac_info, mounted, sha256)
+from build import (NODE, TOOLS, acquire, app_files, log, mac_info, sha256)
 from verify_build import check_app, require
 import mac_layout
 
@@ -135,7 +135,7 @@ def validate(image, cache, test_desktop, layout):
     run("hdiutil", "verify", image)
     with tempfile.TemporaryDirectory(prefix="kite-copy-") as directory:
         copy = Path(directory) / APP
-        with mounted(image, Path(directory) / "volume") as volume:
+        with mac_layout.mounted(image, Path(directory) / "volume") as volume:
             require(os.readlink(volume / "Applications") == "/Applications", "Missing install shortcut")
             mac_layout.check_layout(volume, layout)
             run("ditto", volume / APP, copy)

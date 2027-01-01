@@ -1,6 +1,10 @@
 """Finder layout for the distribution volume. Does not launch Finder."""
+from contextlib import contextmanager
 from pathlib import Path
+import errno
 import os
+import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +31,8 @@ def modules(options):
 
 
 def prepare_art(stage, work):
+    # Keep Spotlight from opening files during the short build mount.
+    (stage / ".metadata_never_index").touch()
     images = []
     for scale, suffix in ((1, ""), (2, "@2x")):
         source = TOOLS / ("mac-background" + suffix + ".png")
@@ -102,45 +108,65 @@ def background_ref(alias, root):
     return ref.to_bytes()
 
 
-def detach(image):
-    # A busy eject may already have unmounted the file system, so its
-    # mount point is no longer a valid detach target. Re-query the
-    # disk identifier belonging to this build's image on each attempt.
-    import plistlib
-    import re
+def image_disk(entities):
+    ids = {m.group(1) for item in entities
+           if (m := re.fullmatch(r"(/dev/disk\d+)(?:s\d+)*", item.get("dev-entry", "")))}
+    require(len(ids) == 1, "Ambiguous disk identifier")
+    return ids.pop()
+
+
+def detach(image, root, expected):
+    # Unmount may succeed while eject is briefly blocked by a macOS
+    # background service. Re-check the image, device and remaining mount
+    # points before each retry. Never detach a device by volume name.
     image = image.resolve(strict=True)
-    for i in range(5):
+    for i in range(6):
         info = subprocess.check_output(["hdiutil", "info", "-plist"])
         records = [row for row in plistlib.loads(info)["images"]
                    if row.get("image-path") and Path(row["image-path"]).resolve() == image]
         if not records:
             return
         require(len(records) == 1, "Ambiguous disk attachment")
-        devices = {re.match(r"^(/dev/disk\d+)(?:s\d+)*$", item.get("dev-entry", ""))
-                   for item in records[0]["system-entities"]}
-        disks = {m.group(1) for m in devices if m}
-        require(len(disks) == 1, "Ambiguous disk identifier")
-        result = subprocess.run(["hdiutil", "detach", disks.pop()])
+        entities = records[0]["system-entities"]
+        require(image_disk(entities) == expected, "Disk identifier changed")
+        require(all(Path(item["mount-point"]).resolve() == root for item in entities
+                    if item.get("mount-point")), "Unexpected disk mount")
+        # Only for a busy, exclusively owned build attachment. All our files
+        # are closed and synced, and we verify the compressed image again.
+        force = ["-force"] if i == 5 else []
+        result = subprocess.run(["hdiutil", "detach", *force, expected])
         if not result.returncode:
             return
-        if i < 4:
-            time.sleep(i + 1)
-    result.check_returncode()
+        if result.returncode != errno.EBUSY or force:
+            result.check_returncode()
+        time.sleep(i + 1)
+
+
+@contextmanager
+def mounted(image, root, *, writable=False):
+    root.mkdir()
+    root = root.resolve(strict=True)
+    mode = "-readwrite" if writable else "-readonly"
+    data = subprocess.check_output(["hdiutil", "attach", mode, "-nobrowse", "-noautoopen",
+                                    "-plist", "-mountpoint", root, image])
+    entities = plistlib.loads(data)["system-entities"]
+    expected = image_disk(entities)
+    require(os.path.ismount(root) and
+            {Path(e["mount-point"]).resolve() for e in entities if e.get("mount-point")} == {root},
+            "Unexpected build mount")
+    try:
+        yield root
+    finally:
+        if writable:
+            os.sync()
+        detach(image, root, expected)
 
 
 def personalise(image, work, libs):
     alias, store = libs
-    root = Path(work).resolve(strict=True) / "design"
-    root.mkdir()
     # Resolve the background alias on the actual disk. An alias constructed
     # in the staging directory points at a different volume after copying.
-    subprocess.run(["hdiutil", "attach", "-readwrite", "-nobrowse", "-noautoopen",
-                    "-mountpoint", root, image], check=True)
-    try:
-        require(os.path.ismount(root) and (root / BACKGROUND).is_file(),
-                "Cannot configure an unmounted staging folder")
+    with mounted(image, Path(work) / "design", writable=True) as root:
         write_layout(store, root, background_ref(alias, root))
         subprocess.run(["/usr/bin/SetFile", "-a", "C", root], check=True)
         check_layout(root, libs)
-    finally:
-        detach(image)
