@@ -1,12 +1,14 @@
 # Kite Slicer
 
-![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)
+[![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1)
+
+**[English trailer · 90 s](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Slicer-Trailer.mp4)** · **[Deutscher Trailer · 90 s](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Slicer-Trailer-DE.mp4)** · [Source preview and seven 3MF projects](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1) · [Offline profile tests](https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.0-preview.1/Kite-Profiltests.html)
 
 [Build for Windows or macOS](#build-a-standalone-copy) · [Find your printer](docs/PRINTERS.md) · [English quick start](docs/ENGLISH.md) · [German user guide](docs/EINSTIEG.md) · [Contribute](CONTRIBUTING.md)
 
 Kite Slicer is an open-source desktop application for FFF and FDM printing. Choose **English** on the welcome screen or switch between German and English in Settings. Translation covers the main workspace, process settings, tours and layer preview. Some tools, device messages and handbook chapters still use German. Press Ctrl+K or Command+K to search commands and settings in either language. The code, help, settings, project format, preview, print planning and local device integrations live here. Installed builds include the two native slicing backends and printer assets. Users can prepare, inspect, export and manage a print inside one app without a separate slicer installation or a cloud account.
 
-**Preview status** — The Windows desktop has been exercised with both embedded engines. The two macOS archives still need native launch tests. The printer catalogue reports digital slicing checks. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
+**Preview status** — The [0.22 release](https://github.com/OopsItsLucy/Kite-Slicer/releases/tag/v0.22.0-preview.1) includes source code, examples and test results. You need to build the app locally. The Windows desktop has been exercised with both embedded engines. Native macOS launch tests and physical printer tests are still pending. Please read the [hardware limits](#what-has-been-tested) before preparing a physical print.
 
 | Prepare a model | Inspect the layers |
 | --- | --- |
