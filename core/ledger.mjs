@@ -175,7 +175,8 @@ export function importHistory(inv,d,history,now=Date.now()){
 }
 export function readSource(inv,d,status){
  if(pelletProfile(d.profile))return null
- const requiresBox=d.type==='creality'&&(status.cfs||status.slots?.some(t=>t.loaded))
+ const requiresBox=d.type==='creality'&&(status.cfs||status.slots?.some(t=>t.loaded))||
+  d.type==='anycubic'&&status.ace||d.type==='bambu'&&(status.ams||status.slotKey==='external')
  let slot=requiresBox?status.slots?.find(t=>t.key===status.slotKey&&t.loaded):{key:'direct',slot:0}
  if(!slot)return null
  const v=binding(inv,d.id,slot.key)

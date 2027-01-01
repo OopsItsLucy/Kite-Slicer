@@ -9,7 +9,7 @@ function senderOK(evt,panel) {
   return active===panel && !panel.isDestroyed() && evt.sender===panel.webContents &&
     evt.senderFrame===panel.webContents.mainFrame && evt.senderFrame.url===address
 }
-function review(main,model,handle,{hidden=false}={}) {
+function review(main,model,handle,{hidden=false,refresh}={}) {
   if (active) {if(!hidden)active.focus();throw Error('Bitte zuerst die offene Druckerabfrage abschließen.')}
   const area=screen.getDisplayMatching(main.getBounds()).workArea
   const prompt=model.kind==='confirm'
@@ -35,6 +35,7 @@ function review(main,model,handle,{hidden=false}={}) {
       if(settled)return
       settled=true
       ipcMain.removeHandler('review:load')
+      ipcMain.removeHandler('review:refresh')
       ipcMain.removeHandler('review:approve')
       ipcMain.removeHandler('review:cancel')
       active=null
@@ -66,6 +67,12 @@ function review(main,model,handle,{hidden=false}={}) {
     panel.once('closed',shutdown)
     wc.once('render-process-gone',shutdown)
     ipcMain.handle('review:load',evt=>{if(senderOK(evt,panel))return model})
+    ipcMain.handle('review:refresh',(evt,id)=>{
+      if(!senderOK(evt,panel)||running||settled||cancelled||prompt||!refresh)return
+      const next=refresh(id)
+      model.targets=model.targets.map(t=>t.id===id?next:t)
+      return next
+    })
     ipcMain.handle('review:cancel',evt=>senderOK(evt,panel)&&cancel())
     ipcMain.handle('review:approve',async(evt,input)=>{
       if(!senderOK(evt,panel)||running||settled||cancelled)return

@@ -66,8 +66,9 @@ async function fixture(t, type = 'moonraker', { cfs = false, direct = true } = {
     get: () => h.device, link: () => h.link, key: () => key,
   }
   const assertOpen = () => { if (!h.open) throw Error('Review closed') }
-  const review = async (data, approve) => {
+  const review = async (data, approve, refresh) => {
     h.review = data
+    h.refresh = refresh
     await h.beforeApproval?.()
     return approve(h.choice, { assertOpen, progress(phase) { assertOpen(); h.phases.push(phase) } })
   }
@@ -104,6 +105,26 @@ async function fixture(t, type = 'moonraker', { cfs = false, direct = true } = {
   })
   return h
 }
+
+test('K1 · a finished job allows the next confirmed print without clearing the panel or repeating a start', async t => {
+  const h = await fixture(t,'creality')
+  h.link.latest={...parseK1({model:'K1C',state:2,deviceState:0,printProgress:100,printLeftTime:0,
+    targetBedTemp0:0,targetNozzleTemp:0,err:{errcode:0}}),online:true}
+  assert.equal((await h.send()).state,'requested')
+  assert.equal(h.frames.length,1)
+  await assert.rejects(h.send(),/bereits angefordert/)
+  assert.equal(h.frames.length,1)
+})
+
+test('K1 · a busy state during the transfer vetoes a previously eligible completed job', async t => {
+  const h = await fixture(t,'creality')
+  const done={model:'K1C',state:2,deviceState:0,printProgress:100,printLeftTime:0,
+    targetBedTemp0:0,targetNozzleTemp:0,err:{errcode:0}}
+  h.link.latest={...parseK1(done),online:true}
+  h.afterUpload=()=>{h.link.latest={...parseK1({...done,deviceState:1}),online:true}}
+  assert.equal((await h.send()).state,'withheld')
+  assert.equal(h.frames.length,0)
+})
 
 for (const type of types) {
   test(type + ' · storing only copies the file, printing verifies that exact copy before one start', async t => {
@@ -297,6 +318,22 @@ for (const type of ['moonraker', 'octoprint', 'prusalink']) {
     assert.equal(h.calls.filter(c => c.method === 'POST' || c.method === 'PUT').length, 1)
   })
 }
+
+test('Refresh an open review after a job finishes without sending or silently changing printers', async t => {
+  const h = await fixture(t, 'creality')
+  const latest = h.link.latest
+  h.link.latest = { ...latest, active:true, state:'printing' }
+  h.beforeApproval = () => {
+    assert.ok(h.review.targets[0].issue)
+    assert.throws(() => h.refresh('another'))
+    h.link.latest = { ...latest, state:'finished', readyAfterFinish:true, percent:100 }
+    assert.equal(h.refresh(h.device.id).issue, '')
+    assert.equal(h.frames.length, 0)
+    assert.equal(h.calls.length, 0)
+  }
+  assert.equal((await h.send()).state, 'requested')
+  assert.equal(h.frames.length, 1)
+})
 
 test('Concurrent transfers are excluded and cancellation during read-back releases the printer', async t => {
   const h = await fixture(t)

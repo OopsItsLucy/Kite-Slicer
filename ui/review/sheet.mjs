@@ -1,6 +1,7 @@
 // Independent, host-owned confirmation window. No project IPC bridge.
 import { $, $$, ic, h, loadIcons, fmt, grams, time, opt, field, hint, chip, shortMat } from '../base.mjs'
 import { lx, setLanguage, isEnglish } from '../language.mjs'
+import { feederName } from '../../core/print-capability.mjs'
 import { accentFor } from '../../core/workspace-style.mjs'
 const api=window.kiteReview
 const t=(de,en)=>isEnglish()?en:de
@@ -12,7 +13,7 @@ function checkbox(key,label,extra='',classes='') {
 const canMap=(slot,tool)=>slot.type && String(tool.type||'').toUpperCase()===slot.type.toUpperCase() && /^#[\da-f]{6}$/i.test(slot.color)
 function materials() {
   const box=$('#review-materials')
-  const cfs=$('#source')?.value==='cfs'
+  const routed=$('#source')?.value===feederName(target.type).toLowerCase()
   const assigned=new Set()
   box.innerHTML=model.tools.map(tool=>{
     const candidates=target.slots.filter(s=>canMap(s,tool))
@@ -20,8 +21,8 @@ function materials() {
     const selected=preferred.find(s=>s.slot===tool.index+1)||preferred[0]||
       candidates.find(s=>s.slot===tool.index+1&&!assigned.has(s.key))
     if(selected)assigned.add(selected.key)
-    const select=cfs?ic('arrow-right',16)+'<label><span class="review-sample"></span><select data-route="'+tool.index+
-      '" aria-label="CFS · '+(tool.index+1)+'">'+opt('',lx('Platz wählen'),selected?.key)+
+    const select=routed?ic('arrow-right',16)+'<label><span class="review-sample"></span><select data-route="'+tool.index+
+      '" aria-label="'+feederName(target.type)+' · '+(tool.index+1)+'">'+opt('',lx('Platz wählen'),selected?.key)+
       candidates.map(s=>opt(s.key,lx('Platz')+' '+s.slot+' · '+s.type+(s.selected?' · '+lx('In Gebrauch'):''),selected?.key)).join('')+'</select></label>':''
     return '<div class="review-route">'+chip(tool.color,tool.index+1)+'<span class="clip" title="'+h(tool.material)+'">'+h(shortMat(tool.material))+'</span>'+select+'</div>'
   }).join('')
@@ -33,11 +34,13 @@ function clearCheck(){
 }
 function refresh(){
   target=model.targets.find(x=>x.id===$('#target').value)
-  const k1=target.type==='creality'&&printing
-  const mustMap=k1&&model.slots>1
-  const cfs=k1&&(target.cfs||mustMap)
-  const source=k1?'<select id="source" aria-label="'+lx('Filament')+'">'+
-    (cfs?opt('cfs','CFS','cfs'):'')+(!mustMap?opt('external',t('Externe Spule','External spool'),cfs?'cfs':'external'):'')+'</select>':''
+  const system=feederName(target.type)
+  const key=system.toLowerCase(), mustMap=model.slots>1
+  const feeder=target[key]||mustMap
+  const source=system&&printing?'<select id="source" aria-label="'+lx('Filament')+'">'+
+    (feeder?opt(key,system,key):'')+(!mustMap?opt('external',t('Externe Spule','External spool'),feeder?key:'external'):'')+'</select>':''
+  const calibration=target.type==='creality'?t('Druckkalibrierung am Gerät durchführen','Run printer calibration before starting'):
+    t('Druckbett vor dem Start nivellieren','Level the bed before starting')
   const detail=[target.info,model.feed,...model.warnings].filter(Boolean).map(s=>hint(lx(s),'triangle-alert','warn')).join('')
   const inventory=target.note?'<details class="review-extra"><summary>'+ic('history',16)+t('Mit Druckverlauf verknüpfen','Link to print history')+'</summary><p>'+h(lx(target.note))+'</p>'+
    (target.estimate?checkbox('estimate',t('Nach Erfolg einmalig ','Deduct an estimated ')+grams(model.grams)+t(' als Schätzung abbuchen',' once after success'),t('Nur bei durchgehend beobachtetem Druck. Du kannst die Buchung stornieren.','Only for fully observed jobs. You can undo this entry.')):'')+'</details>':''
@@ -45,25 +48,52 @@ function refresh(){
     t('Der Drucker kann nach dem Übertragen sofort heizen und sich bewegen.','The printer can heat up and move immediately after transfer.'),'review-verify'):''
   $('#review-options').innerHTML=
     (model.tools.length?'<div class="review-filaments"><div class="review-slot-title"><b>'+lx('Filament')+'</b>'+source+'</div><div id="review-materials"></div><div id="review-route-note" hidden></div></div>':'')+
-    (k1?checkbox('calibrate',t('Druckkalibrierung am Gerät durchführen','Run printer calibration before starting')):'')+
+    (system&&printing?checkbox('calibrate',calibration):'')+
     detail+inventory+checked
   if($('#review-materials'))materials()
   if($('#source'))$('#source').onchange=()=>{materials();clearCheck();validate()}
+  const calibrationToggle=$('[name=calibrate]')
+  if(calibrationToggle)calibrationToggle.onchange=()=>{clearCheck();validate()}
   validate()
 }
+let updating=false
+async function updateTarget(){
+  if(updating||busy||!target)return
+  const picker=$('#target'),button=$('#refresh-target')
+  const id=target.id
+  updating=true
+  clearCheck()
+  picker.disabled=button.disabled=approve.disabled=true
+  try{
+    const next=await api.refresh(id)
+    if(!next||next.id!==id)throw Error()
+    model.targets=model.targets.map(d=>d.id===id?next:d)
+    picker.selectedOptions[0].textContent=targetLabel(next)
+  }catch{
+    target.issue=t('Verbindung hat sich geändert. Bitte den Dialog erneut öffnen.','Connection changed. Please reopen this dialog.')
+  }finally{
+    picker.disabled=button.disabled=updating=false
+    refresh()
+    if(!target.issue)status.textContent=t('Status aktualisiert. Bitte die Auswahl prüfen.','Status updated. Please check the selection.')
+  }
+}
+function targetLabel(x){
+  return x.name+' · '+x.ip+(!x.online?' · Offline':'')
+}
 function validate(){
-  if(!target||busy)return
+  if(!target||busy||updating)return
   let issue=target.issue?lx(target.issue):''
   if(!issue&&!$('#job-name').value.trim())issue=t('Dateinamen eingeben.','Enter a file name.')
   const used=new Set()
   let changed=false
-  if($('#source')?.value==='cfs'){
-    if(!target.cfs)issue||=lx('Kein verbundenes CFS gemeldet.')
+  const system=feederName(target.type)
+  if(system&&$('#source')?.value===system.toLowerCase()){
+    if(!target[system.toLowerCase()])issue||=t('Kein verbundenes '+system+' gemeldet.','No connected '+system+' reported.')
     for(const select of $$('[data-route]')){
       const tool=model.tools.find(x=>x.index===+select.dataset.route)
       const slot=target.slots.find(x=>x.key===select.value)
       $('.review-sample',select.parentElement).innerHTML=slot?chip(slot.color,slot.slot):ic('circle-help',17)
-      if(!slot||used.has(slot.key)||!canMap(slot,tool))issue||=t('Wähle für jedes Material einen eigenen, passenden CFS-Platz.','Choose a different compatible CFS slot for each material.')
+      if(!slot||used.has(slot.key)||!canMap(slot,tool))issue||=t('Wähle für jedes Material einen eigenen, passenden '+system+'-Platz.','Choose a different compatible '+system+' slot for each material.')
       if(slot?.color?.toUpperCase()!==tool?.color?.toUpperCase())changed=true
       used.add(slot?.key)
     }
@@ -90,11 +120,13 @@ function build(){
   approve.innerHTML=ic(printing?'printer':'send',17)+h(title)
   const fact=model.grams>0?'<div class="review-duration"><b>'+time(model.seconds)+'</b><small>'+grams(model.grams)+'</small></div>':''
   body.innerHTML='<div class="review-facts">'+ic('layers-3',24)+'<div><b class="clip">'+h(model.machine)+'</b><small>'+h(model.dimension)+' · '+fmt(model.nozzle,2)+' mm '+t('Düse','nozzle')+'</small></div>'+fact+'</div>'+
-    field(lx('Zielgerät'),'<select id="target">'+model.targets.map(x=>opt(x.id,x.name+' · '+x.ip+(!x.online?' · Offline':''),model.id)).join('')+'</select>')+
+    '<div class="review-target">'+field(lx('Zielgerät'),'<select id="target">'+model.targets.map(x=>opt(x.id,targetLabel(x),model.id)).join('')+'</select>')+
+    '<button class="btn" type="button" id="refresh-target">'+ic('refresh-cw',16)+t('Status prüfen','Refresh status')+'</button></div>'+
     field(lx('Dateiname'),'<input type="text" id="job-name" maxlength="82" autocomplete="off" value="'+h(model.title)+'" required>')+
     (!printing?'<p class="review-info">'+t('Kite legt die Datei mit einem eindeutigen Namen auf dem Drucker ab. Der Druck startet erst am Gerät.','Kite saves the file under a unique name. Start the print at the printer.')+'</p>':'')+
     '<div id="review-options"></div>'
   $('#target').onchange=refresh
+  $('#refresh-target').onclick=updateTarget
   $('#job-name').oninput=validate
   form.addEventListener('change',validate)
   refresh()

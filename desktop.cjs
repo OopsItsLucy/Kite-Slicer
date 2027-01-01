@@ -187,8 +187,8 @@ async function prepare(){
  }
  return backend
 }
-function approval(model,handle){
- return review(main,model,handle,{hidden:hiddenTest})
+function approval(model,handle,refresh){
+ return review(main,model,handle,{hidden:hiddenTest,refresh})
 }
 function currentReviewSettings(){
  const config=store.read().config
@@ -342,9 +342,10 @@ function registerIPC(){
   if(d.type==='elegoo'&&(!allowsElegoo(e)||d.hardware||d.variant))throw Error('Diese Verbindung erfordert die unveränderte Vorlage des ursprünglichen Elegoo Centauri Carbon.')
   if(d.type==='storage'&&Number(d.places)>e.cap)throw Error('Dieses Profil unterstützt höchstens '+e.cap+' Filamentplätze.')
   const hardware=machineKey(e,d.hardware?JSON.parse(d.hardware):{})
-  if(d.type==='bambu'){
+  if(d.type==='bambu'||d.type==='anycubic'){
    const prior=d.id?hub.get(d.id):undefined
-   const value=await require('./core/bambu-device.cjs').pair({...d,hardware},prior,confirmAction,currentReviewSettings().language)
+   const adapter=d.type==='bambu'?require('./core/bambu-device.cjs'):require('./core/kobra-transport.cjs')
+   const value=await adapter.pair({...d,hardware},prior,confirmAction,currentReviewSettings().language)
    if(prior&&hub.get(d.id)!==prior)throw Error('Geräteverbindung geändert.')
    return hub.save(value)
   }
@@ -359,7 +360,7 @@ function registerIPC(){
   if(isDuet(d.type))throw Error('Den Druck direkt am Duet steuern.')
   if(d.type==='elegoo')throw Error('Den Centauri Carbon direkt am Gerät bedienen.')
   if(!link.isFresh())throw Error('Druckerstatus veraltet.')
-  const execute=d.type==='bambu'?link.prepareCommand(cmd):null
+  const execute=['bambu','anycubic'].includes(d.type)?link.prepareCommand(cmd):null
   allowed(cmd,link.latest)
   const label={pause:'Druck pausieren',resume:'Druck fortsetzen',cancel:'Druck abbrechen',lightOn:'Licht einschalten',lightOff:'Licht ausschalten'}[cmd]
   const target=link.latest.jobId

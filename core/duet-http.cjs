@@ -4,6 +4,7 @@
 // Passwords and per-session keys never leave this transport as errors.
 const {isIPv4}=require('node:net')
 const {crc32}=require('node:zlib')
+const {createHash}=require('node:crypto')
 const {isDuet}=require('./duet-profile.mjs')
 const {limitedBytes}=require('./device-files.cjs')
 const MiB=1024**2
@@ -39,6 +40,7 @@ class DuetHttp{
  #sbc
  #abort=new AbortController()
  #closed=false
+ #checked=null
  constructor(config,getKey,request){
   this.#origin=address(config)
   this.#sbc=config.type==='dsf'
@@ -53,12 +55,12 @@ class DuetHttp{
   try{return isDuet(config?.type)&&(config.type==='dsf')===this.#sbc&&address(config)===this.#origin}
   catch{return false}
  }
- async #exchange(path,{login=false,logout=false,expected=200,body,max=MiB,read=true,timeout=6500}={}){
+ async #exchange(path,{login=false,logout=false,expected=200,body,max=MiB,read=true,timeout=6500,program=false,download=null}={}){
   if(this.#closed&&!logout||!login&&!this.#session)throw new DuetError(sessionError)
-  const headers={Accept:'application/json'}
+  const headers={Accept:program?'text/plain':download?'application/octet-stream':'application/json'}
   if(!login)headers['X-Session-Key']=this.#session
-  if(body)headers['Content-Type']='application/octet-stream'
-  const method=body?this.#sbc?'PUT':'POST':'GET'
+  if(body)headers['Content-Type']=program?'text/plain':'application/octet-stream'
+  const method=body?this.#sbc&&!program?'PUT':'POST':'GET'
   const limit=AbortSignal.timeout(timeout)
   const signal=logout?limit:AbortSignal.any([this.#abort.signal,limit])
   let r
@@ -76,6 +78,21 @@ class DuetHttp{
   }
   if(!read){abortBody(r);return}
   try{
+   if(download){
+    let bytes=0
+    const sha=createHash('sha256')
+    for await(const part of r.body){
+     bytes+=part.byteLength
+     if(bytes>download.bytes)throw Error()
+     sha.update(part)
+    }
+    if(bytes!==download.bytes||sha.digest('hex')!==download.sha||signal.aborted)throw Error()
+    return
+   }
+   if(program){
+    const text=(await limitedBytes(r,8192)).toString('utf8').trim()
+    return !signal.aborted&&/^(ok)?$/i.test(text)
+   }
    const content=r.headers.get('content-type')
    if(content&&!/^application\/json(?:\s*;|$)/i.test(content)){abortBody(r);throw Error()}
    const raw=await limitedBytes(r,max)
@@ -185,7 +202,25 @@ class DuetHttp{
   }
   return {rows,truncated:true}
  }
+ async verifyPlate(filename,expected){
+  this.#checked=null
+  if(typeof filename!=='string'||!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{1,61}\.gcode$/.test(filename)||filename.includes('..')||
+     !integer(expected?.bytes,1,150*MiB)||!/^[a-f0-9]{64}$/.test(expected.sha))throw new DuetError(responseError)
+  const target=esc(directory+'/'+filename)
+  await this.#exchange(this.#sbc?'/machine/file/'+target:'/rr_download?name='+target,{download:expected,timeout:180000})
+  this.#checked=filename
+ }
+ async startPlate(filename){
+  if(!this.#checked||filename!==this.#checked)throw new DuetError(responseError)
+  this.#checked=null
+  // Only an internally generated, hash-verified single file under 0:/gcodes.
+  const select='M32 "'+directory+'/'+filename+'"'
+  if(this.#sbc)return this.#exchange('/machine/code',{body:select,program:true,timeout:18000})
+  const result=await this.#exchange('/rr_gcode?gcode='+esc(select),{max:8192,timeout:18000})
+  return integer(result?.buff,0,1e9)
+ }
  async store(filename,bytes){
+  this.#checked=null
   if(typeof filename!=='string'||!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{1,61}\.gcode$/.test(filename)||filename.includes('..')||
      !Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>150*MiB)
    throw new DuetError('Ungültiger Dateiname oder ungültige Dateigröße für Duet.')

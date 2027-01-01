@@ -25,17 +25,21 @@
 
 ### Updates and earlier copies
 
-Choose **Kite → Check for updates**, or click the version on Home. With checks enabled, Kite asks GitHub for the latest stable version at startup once per day. GitHub receives the request from your network. Kite sends no projects, credentials, printer details or filament data. Turn off the check at any time.
+Choose **Kite → Check for updates**, or click the version on Home. With checks enabled, Kite asks GitHub for the latest stable version once a day. GitHub receives the request from your network. Kite sends no projects, credentials, printer details or filament data. Turn off the check at any time.
 
 Choose **Download and verify**. Kite matches the platform, file size and SHA-256 digest from the public release. Save any open projects and finish active prints or transfers before choosing to quit and open the installer. On Windows confirm the setup and use the Start menu shortcut. On Mac replace the copy in Applications. You choose when to install an update.
+
+In 0.22.3 you can turn on **Automatically download and verify updates**. This optional setting requires daily checks. Kite skips automatic downloads during active prints and slicing. A downloaded package is verified again before opening. From 0.22.2, use the manual button for this update.
 
 Copies older than 0.22.2 need this one manual update. Keep a backup of your projects. Kite uses the same user workspace for settings, printers, jobs and inventory. If you have an older custom build with private presets inside its program folder, keep that folder until you have migrated those presets. Launch the new installation to get future updates.
 
 ### First printer test
 
-- **Anycubic Kobra S1** — Select the exact S1 model and your installed nozzle. With the stock 0.4 mm nozzle, try the 0.20 mm Standard preset, the correct plate and the loaded material. Slice one small model, review it and save the G-code to USB. Start at the printer. S1 Max uses a different profile. Kite 0.22.2 does not send files directly to stock S1 firmware.
-- **Creality K1** — Connect the matching printer profile on a trusted LAN. After slicing, open Preview or return Home with the active plate. Choose **Upload only** to save a file on the device. **Start print** asks you to check the printer, build plate, nozzle and materials. Confirm the selected CFS slots where applicable. If confirmation is missing, verify the state at the printer before trying again.
-- **Bambu Lab** — On supported models you can pair locally with a serial number and LAN code, check the device certificate and view status and AMS slots. Availability depends on firmware. For this release transfer files with a memory card. Never post your code or backup online.
+- **Anycubic Kobra S1** — Select the exact S1 profile and nozzle. Try the 0.20 mm Standard preset with a 0.4 mm nozzle. Enable LAN mode on the printer, select **Anycubic · LAN**, enter its private address and review the pairing information. Check ACE assignments in Preview. For unsupported firmware, try transfer only or save G-code to USB. The S1 Max uses a separate profile.
+- **Creality K1** — Connect the matching printer profile on a trusted LAN. After slicing, open Preview or return Home with the active plate. Choose **Transfer only** to save a file on the device. **Start print** asks you to check the printer, build plate, nozzle and materials. Confirm the selected CFS slots where applicable. If confirmation is missing, verify the state at the printer before trying again. Use **Refresh status** to review a newly finished job without closing the dialog.
+- **Bambu Lab** — On supported models enter the serial number and LAN code, enable LAN file transfer in the connection editor and check the certificates. Check AMS slots and the selected nozzle. Availability depends on firmware and permissions. Never post the code or backup online.
+
+See [LAN printing and model limits](LAN-PRINTING.md).
 
 ## Kite Slicer installieren
 
@@ -62,14 +66,18 @@ Copies older than 0.22.2 need this one manual update. Keep a backup of your proj
 
 ### Updates und ältere Versionen
 
-Wähle **Kite → Nach Updates suchen** oder klicke auf der Startseite auf die Versionsnummer. Bei aktivierter Suche prüft Kite beim Start einmal täglich auf GitHub, ob eine neuere reguläre Version vorliegt. GitHub sieht die Anfrage aus deinem Netzwerk. Kite sendet dabei keine Projekte, Zugangsdaten, Druckerdaten oder Filamentbestände. Die Suche lässt sich jederzeit abschalten.
+Wähle **Kite → Nach Updates suchen** oder klicke auf der Startseite auf die Versionsnummer. Bei aktivierter Suche prüft Kite einmal täglich auf GitHub, ob eine neuere reguläre Version vorliegt. GitHub sieht die Anfrage aus deinem Netzwerk. Kite sendet dabei keine Projekte, Zugangsdaten, Druckerdaten oder Filamentbestände. Die Suche lässt sich jederzeit abschalten.
 
 Wähle **Update laden und prüfen**. Kite vergleicht Betriebssystem, Dateigröße und SHA-256-Prüfsumme mit der Veröffentlichung auf GitHub. Speichere offene Projekte und warte laufende Drucke und Übertragungen ab. Klicke anschließend auf **Beenden und Setup öffnen** oder **Beenden und DMG öffnen**. Bestätige unter Windows das Setup und starte Kite über das Startmenü. Auf dem Mac ersetzt du die App in „Programme“. Du bestimmst, wann das Update installiert wird.
+
+Ab 0.22.3 kannst du **Updates automatisch laden und prüfen** einschalten. Dazu muss die tägliche Suche aktiv sein. Während eines erkannten Drucks oder beim Slicen überspringt Kite den automatischen Download. Vor dem Öffnen prüft Kite die Datei erneut. Wenn du noch 0.22.2 verwendest, lade dieses Update über die Schaltfläche.
 
 Bei Versionen vor 0.22.2 musst du das Update einmal von Hand installieren. Sichere deine Projekte. Kite verwendet denselben Benutzerordner für Einstellungen, Verbindungen, Aufträge und Filamentbestand. Bei früheren Sonderversionen können eigene Vorlagen im alten Programmordner liegen. Bewahre ihn auf, bis du die Vorlagen übernommen hast. Starte künftig die neu installierte Version.
 
 ### Erster Druckertest
 
-- **Anycubic Kobra S1** — Wähle genau den S1 und die eingebaute Düse. Bei der Standarddüse mit 0,4 mm kannst du das Profil „0,20 mm Standard“ verwenden. Wähle die passende Platte und das eingelegte Material. Slice zunächst ein kleines Modell, prüfe die Vorschau und speichere den G-Code auf einem USB-Stick. Starte den Druck am Gerät. Der S1 Max hat ein eigenes Profil. Die direkte Übertragung an einen S1 mit Standardfirmware fehlt in 0.22.2.
-- **Creality K1** — Verbinde das passende Druckerprofil im vertrauten lokalen Netz. Gehe nach dem Slicen in die Vorschau oder mit der aktiven Platte zurück auf die Startseite. **Nur übertragen** speichert die Datei auf dem Gerät. Bei **Druck starten** prüfst du zuerst das Zielgerät, die freie Platte, die Düse und das Material. Bestätige beim CFS die verwendeten Plätze. Bleibt die Bestätigung aus, prüfe zuerst den Status am Drucker.
-- **Bambu Lab** — Bei unterstützten Modellen kannst du Seriennummer und LAN-Code eintragen, das Gerätezertifikat prüfen und Status und AMS-Plätze anzeigen. Die verfügbaren Funktionen hängen von der Firmware ab. Für den Dateitransfer brauchst du in dieser Version eine Speicherkarte. Teile deinen Code oder deine Sicherung niemals öffentlich.
+- **Anycubic Kobra S1** — Wähle den S1 und die eingebaute Düse. Bei 0,4 mm kannst du das Profil „0,20 mm Standard“ verwenden. Aktiviere den LAN-Modus am Gerät. Wähle **Anycubic · LAN**, gib die lokale Adresse ein und prüfe die Angaben zur Kopplung. Kontrolliere die ACE-Plätze in der Vorschau. Je nach Firmware bleibt die reine Übertragung oder der Export auf USB. Der S1 Max hat ein eigenes Profil.
+- **Creality K1** — Verbinde das passende Druckerprofil im vertrauten lokalen Netz. Gehe nach dem Slicen in die Vorschau oder mit der aktiven Platte zurück auf die Startseite. **Nur übertragen** speichert die Datei auf dem Gerät. Bei **Druck starten** prüfst du zuerst das Zielgerät, die freie Platte, die Düse und das Material. Bestätige beim CFS die verwendeten Plätze. Bleibt die Bestätigung aus, prüfe zuerst den Status am Drucker. Mit **Status prüfen** lässt sich ein inzwischen beendeter Auftrag im offenen Dialog neu prüfen.
+- **Bambu Lab** — Trage bei einem unterstützten Modell Seriennummer und LAN-Code ein, aktiviere die Dateiübertragung in der Verbindung und prüfe die Zertifikate. Gleiche AMS-Plätze und Düse ab. Die verfügbaren Funktionen hängen von Firmware und Freigabe am Gerät ab. Teile deinen Code oder deine Sicherung niemals öffentlich.
+
+Mehr zu den [Verbindungen und Modellgrenzen](LAN-PRINTING.md#direkt-drucken).

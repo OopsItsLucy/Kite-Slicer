@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check printer transfers, start interlocks and app updates
+        run: node --test --test-concurrency=2 test/kobra-lan.test.cjs test/bambu-lan.test.cjs test/print-start.test.cjs test/deliver-job.test.cjs test/verified-starts.test.cjs test/updates.test.cjs test/bambu-transport.test.cjs test/print-coverage.test.cjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -51,6 +53,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check printer transfers, start interlocks and app updates
+        run: node --test --test-concurrency=2 test/kobra-lan.test.cjs test/bambu-lan.test.cjs test/print-start.test.cjs test/deliver-job.test.cjs test/verified-starts.test.cjs test/updates.test.cjs test/bambu-transport.test.cjs test/print-coverage.test.cjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -78,6 +82,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check printer transfers, start interlocks and app updates
+        run: node --test --test-concurrency=2 test/kobra-lan.test.cjs test/bambu-lan.test.cjs test/print-start.test.cjs test/deliver-job.test.cjs test/verified-starts.test.cjs test/updates.test.cjs test/bambu-transport.test.cjs test/print-coverage.test.cjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -101,7 +107,9 @@ jobs:
           $env:NODE_PATH = Join-Path $env:RUNNER_TEMP 'desktop-test'
           python tools/desktop-smoke-deps.py $env:NODE_PATH
           if ($LASTEXITCODE) {throw 'Test harness missing'}
-          ./tools/windows_test.ps1 -Setup dist/Kite-Slicer-Windows.exe -Msi staging/Kite.msi -UpgradeFrom 0.22.1 -Smoke
+          $previous = Join-Path $env:RUNNER_TEMP 'Kite-Slicer-0.22.2.exe'
+          Invoke-WebRequest -Uri 'https://github.com/OopsItsLucy/Kite-Slicer/releases/download/v0.22.2/Kite-Slicer-Windows.exe' -OutFile $previous -MaximumRetryCount 3 -RetryIntervalSec 4
+          ./tools/windows_test.ps1 -Setup dist/Kite-Slicer-Windows.exe -Msi staging/Kite.msi -UpgradeFrom 0.22.2 -PreviousSetup $previous -Smoke
           $checksum = (Get-FileHash -LiteralPath 'dist/Kite-Slicer-Windows.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "Verified Windows setup $checksum"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

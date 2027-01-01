@@ -88,7 +88,23 @@ function createUpdates({home,current,platform=process.platform,arch=process.arch
   let pending=null,prepared=null,checking=null,job=null,opening=false
   const describe=(release,state)=>({state,version:release.version,size:release.size,hash:release.hash,notes:release.notes})
   const report=()=>pending?describe(pending,prepared?'ready':'available'):{state:'current'}
-  const remember=value=>{try{writeJSON(stamp,value,1024,false)}catch{}}
+  // Remember only the randomly named local subdirectory. A restart
+  // requires fresh release metadata and a new verification before use.
+  const remember=value=>{
+    const folder=prepared?path.basename(path.dirname(prepared)):undefined
+    try{writeJSON(stamp,{...value,folder},1024,false)}catch{}
+  }
+  async function cached(release){
+    const folder=readJSON(stamp,{})?.folder
+    if(typeof folder!=='string'||!folder.startsWith(release.version+'-')||
+        !/^[a-zA-Z0-9]{6}$/.test(folder.slice(release.version.length+1)))return null
+    const location=path.join(dir,folder),file=path.join(location,release.name)
+    try{
+      if(!(await f.lstat(dir)).isDirectory()||!(await f.lstat(location)).isDirectory())return null
+      await verify(file,release)
+      return file
+    }catch{return null}
+  }
   function check(automatic=false){
     if(opening||job)return Promise.resolve({state:'busy'})
     if(checking)return checking
@@ -103,7 +119,7 @@ function createUpdates({home,current,platform=process.platform,arch=process.arch
     checking=(async()=>{
       try{
         const release=await latest({current,platform,arch,request})
-        if(!release||release.hash!==pending?.hash||release.version!==pending?.version||release.size!==pending?.size)prepared=null
+        prepared=release?await cached(release):null
         pending=release
         remember({time:now(),current,version:release?.version||null})
         return report()
@@ -136,6 +152,7 @@ function createUpdates({home,current,platform=process.platform,arch=process.arch
       await verify(file,release)
       controller.signal.throwIfAborted()
       prepared=file
+      remember({time:now(),current,version:release.version})
       keep=true
       return report()
     }catch(e){

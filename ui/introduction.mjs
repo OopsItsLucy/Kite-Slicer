@@ -37,7 +37,7 @@ export function introduction(callbacks,pending){
  '<div class="start-grid"><div><p class="eyebrow">'+t('Bedienung','Controls')+'</p><div id="intro-modes">'+modeChoices(data.mode)+'</div></div>'+
  '<div><p class="eyebrow">'+t('Darstellung','Appearance')+'</p><div id="intro-themes">'+themeChoices(data.theme)+'</div>'+
  '<p class="intro-explain">'+t('Die Startseite, das Design und die Anzahl sichtbarer Einstellungen kannst du jederzeit anpassen.','Change your start view, theme and the number of visible settings at any time.')+'</p></div></div>'+
- '<label class="home-start intro-updates"><input type="checkbox" id="intro-updates"'+(data.autoUpdates?' checked':'')+'>'+t('Beim Start einmal täglich bei GitHub nach Updates suchen','Check GitHub for updates once a day at startup')+'</label></section>'+
+ '<label class="home-start intro-updates"><input type="checkbox" id="intro-updates"'+(data.autoUpdates?' checked':'')+'>'+t('Einmal täglich bei GitHub nach Updates suchen','Check GitHub for updates once a day')+'</label></section>'+
  '<section class="intro-step" data-step="2" hidden><h3>'+t('Möchtest du deinen Drucker verbinden?','Would you like to connect your printer?')+'</h3>'+
  '<div class="intro-current"></div><div id="intro-options"></div>'+
  '<p class="intro-explain">'+t('Zum Slicen brauchst du keine Druckerverbindung. Zugangsdaten bleiben auf diesem Computer.','You can slice without connecting a printer. Credentials stay on this computer.')+'</p></section>'

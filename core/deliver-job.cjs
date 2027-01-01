@@ -7,7 +7,7 @@ const {uploadBlock}=require('./connected-slots.mjs')
 const {fitsDevice}=require('./machine.mjs')
 const {equipment}=require('./output-review.cjs')
 const {upload,uploadName}=require('./devices.cjs')
-const {startSupported}=require('./print-capability.mjs')
+const {canTransfer,canRequestPrint,feederName}=require('./print-capability.mjs')
 const {materialsOf,verifyIdle,pending,checkPlan,startStored}=require('./print-start.cjs')
 
 const clean=(value,n=240)=>String(value??'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n)
@@ -21,15 +21,22 @@ function selectContext(hub,d,profile,item,print,notes) {
   const status=d.status||{}
   let link,issue='',deliver
   try {
-    if(d.type==='bambu')throw Error('Bambu LAN unterstützt keine Dateiübertragung.')
+    if(!canTransfer(d))throw Error('Für diese Verbindung ist keine Übertragung eingerichtet.')
     link=hub.link(d.id)
     if (!d.enabled||!status.online||!link.isFresh()) throw Error('Gerät ist offline.')
     if (waiting.has(d.id)) throw Error('Für dieses Gerät läuft bereits eine Übertragung.')
+    if (d.type==='bambu'||d.type==='anycubic') {
+      if (!status.canUpload) throw Error(status.uploadIssue||'Das Gerät kann gerade keine Datei empfangen.')
+      if (d.type==='bambu'&&!item.packet) throw Error('Druckpakete in den Einstellungen aktivieren und die Platte neu slicen.')
+      if (d.type==='anycubic'&&status.model!==profile.model) throw Error('Gemeldetes Druckermodell und Profil prüfen.')
+      deliver=link.prepareUpload(item,profile)
+    }
     if (print) {
-      if (!startSupported(d.type,profile.model)) throw Error('Direktstart auf diesem Gerät nicht verfügbar.')
+      if (!canRequestPrint(d,profile.model,item.slots)) throw Error('Direktstart auf diesem Gerät nicht verfügbar.')
       verifyIdle(d,status,profile.model)
       if (pending(link)) throw Error('Start bereits angefordert. Status am Drucker prüfen.')
-    } else if (isDuet(d.type)) {
+    }
+    if (isDuet(d.type)) {
       const problem=duetUploadBlock(d,profile)
       if (problem) throw Error(problem)
       deliver=link.prepareUpload(item,profile)
@@ -41,12 +48,12 @@ function selectContext(hub,d,profile,item,print,notes) {
   } catch(e) {issue=e.message}
   const report=notes?.find?.(n=>n.id===d.id)
   const target={id:d.id,name:d.name,ip:d.ip,type:d.type,issue,info:clean(deliver?.detail,900),
-    active:!!status.active,cfs:!!status.cfs,online:!!status.online,
+    active:!!status.active,cfs:!!status.cfs,online:!!status.online,ams:!!status.ams,ace:!!status.ace,
     slots:(status.slots||[]).filter(s=>!s.external&&s.loaded).map(s=>({
       key:s.key,slot:s.slot,color:s.color,type:s.type,name:s.name,selected:!!s.selected
     })),
     estimate:report?.estimate===true,note:clean(report?.note,480)}
-  return {device:hub.get(d.id),link,socket:link?.socket,item,profile,shown:status,deliver,target}
+  return {device:hub.get(d.id),link,socket:link?.socket,session:link?.session,item,profile,shown:status,deliver,target}
 }
 async function deliverJob({hub,slices,catalog,review,settings},request) {
   const {token}=request,print=request.intent==='print'
@@ -54,10 +61,22 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
   const profile=catalog.find(e=>e.id===item.id&&!e.block)
   if (!profile) throw Error('Das Druckerprofil fehlt. Bitte neu slicen.')
   const tools=print?materialsOf(item):(item.tools||[]).map((t,index)=>({...t,index})).filter(t=>item.used?.includes(t.index))
-  const match=hub.list().filter(d=>!['storage','bambu'].includes(d.type)&&fitsDevice(d,item.id,item.hardware)&&
-    (!print||startSupported(d.type,profile.model)))
+  const match=hub.list().filter(d=>canTransfer(d)&&fitsDevice(d,item.id,item.hardware)&&
+    (!print||canRequestPrint(d,profile.model,item.slots)))
   if (!match.length)throw Error('Kein passendes Ziel. Verbindung und Druckerprofil prüfen.')
-  const plans=match.map(d=>selectContext(hub,d,profile,item,print,Array.isArray(request.notes)?request.notes:[]))
+  const makePlan=d=>selectContext(hub,d,profile,item,print,Array.isArray(request.notes)?request.notes:[])
+  const plans=match.map(makePlan)
+  // Re-read the current snapshot without authorizing any action. Keep the
+  // original device and plate identities even if a printer reconnects.
+  function refresh(id){
+    const index=plans.findIndex(p=>p.target.id===id)
+    const device=hub.list().find(d=>d.id===id)
+    if(index<0||!device||hub.get(id)!==plans[index].device||slices.get(token)!==item||
+       !fitsDevice(device,item.id,item.hardware))throw Error('Verbindung oder Druckplatte hat sich geändert. Erneut prüfen.')
+    const next=makePlan(device)
+    plans[index]=next
+    return next.target
+  }
   const initial=plans.find(x=>x.target.id===request.id)||plans.find(x=>!x.target.issue)||plans[0]
   const custom=JSON.parse(item.hardware||'{}').size
   const dim=custom?[custom.width,custom.depth,custom.height]:[profile.W,profile.D,profile.H]
@@ -76,33 +95,36 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
     const ctx={...plan,choice}
     const assertCurrent=()=>{
       assertOpen()
-      if (slices.get(token)!==item||hub.get(id)!==device||hub.link(id)!==link||link.socket!==plan.socket||
+      if (slices.get(token)!==item||hub.get(id)!==device||hub.link(id)!==link||link.socket!==plan.socket||link.session!==plan.session||
           !link.isFresh()||!fitsDevice(device,item.id,item.hardware)) throw Error('Verbindung oder Druckplatte hat sich geändert. Erneut prüfen.')
     }
     const label=clean(choice.name,82)
     if (!label)throw Error('Dateinamen eingeben.')
-    const filename=uploadName(label)
+    const packet=device.type==='bambu'
+    const filename=uploadName(label.replace(/\.gcode\.3mf$/i,''))+(packet?'.3mf':'')
     const proof={}
     waiting.add(id)
     try{
       assertCurrent()
       if (print)checkPlan(ctx)
-      const code=await slices.read(token)
+      const code=await slices.read(token,packet?'packet':'code')
       assertCurrent()
-      const key=hub.key(device)
+      if (print)checkPlan(ctx)
+      const key=deliver?'':hub.key(device)
       progress('sending')
-      if (deliver)await deliver(filename,code)
+      if (deliver)await deliver(filename,code,assertCurrent)
       else await upload(device,key,filename,code,print?proof:undefined)
       const result={id,filename,state:'stored',title:label,estimate:choice.estimate===true&&plan.target.estimate}
       if (print) {
         try {
           result.state=await startStored(ctx,{assertCurrent,progress,key,filename,storage:proof.storage})
-          if(device.type==='creality'&&choice.source==='cfs'){
+          const system=feederName(device.type).toLowerCase()
+          if(system&&choice.source===system){
             result.routes=tools.map(({index})=>{
               const slot=plan.target.slots.find(s=>s.key===choice.routes[index])
               return {tool:index+1,key:slot.key,slot:slot.slot,color:slot.color,type:slot.type}
             })
-          }else if(device.type==='creality'&&plan.target.cfs)result.routes=[]
+          }else if(system&&plan.target[system])result.routes=[]
         } catch(e) {
           result.state='withheld'
           result.reason=clean(e.message)
@@ -110,6 +132,6 @@ async function deliverJob({hub,slices,catalog,review,settings},request) {
       }
       return result
     } finally {waiting.delete(id)}
-  })
+  },refresh)
 }
 module.exports={deliverJob,reviewSettings}

@@ -3,6 +3,8 @@
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
 const {printerName}=require('./printer-name.mjs')
+const {KobraLan}=require('./kobra-lan.cjs')
+const {record:kobraRecord}=require('./kobra-transport.cjs')
 const {BambuLan,bambuCamera,bambuCode}=require('./bambu-lan.cjs')
 const {record:bambuRecord}=require('./bambu-device.cjs')
 const {isDuet}=require('./duet-profile.mjs')
@@ -41,6 +43,7 @@ function deviceConfig(item,prior={}){
    cameraMode:item.cameraMode==='snap'?'snap':'stream',enabled:!!cameraPath&&item.enabled!==false}
  }
  if(!local(ip))throw Error('Bitte die private IPv4-Adresse des Druckers im Heimnetz eintragen.')
+ if(type==='anycubic')return kobraRecord({...item,ip},prior)
  if(type==='bambu')return bambuRecord({...item,ip},prior)
  if(!['creality','moonraker','octoprint','prusalink','elegoo','duet','dsf'].includes(type))throw Error('Unbekannter Gerätetyp.')
  if(type==='elegoo'&&(!carbonProfile(item.profile)||item.variant||item.hardware||port(item.port,80)!==80))
@@ -73,14 +76,22 @@ function boxes(info){
  }
  return rows.sort((a,b)=>a.external-b.external||a.slot-b.slot)
 }
-const k1keys=('model state printProgress nozzleTemp bedTemp0 boxTemp layer TotalLayer printLeftTime realTimeSpeed cfsConnect targetBedTemp0 targetNozzleTemp usedMaterialLength printJobTime printStartTime printId printFileName lightSw fan fanCase fanAuxiliary modelFanPct realTimeFlow totalUsageTime totalUsageMaterial maxNozzleTemp maxBedTemp nozzleMoveSnapshot err').split(' ')
+const k1keys=('model state deviceState upgradeStatus bedTempAutoPid nozzleTempAutoPid feedState aiPausePrint repoPlrStatus printProgress nozzleTemp bedTemp0 boxTemp layer TotalLayer printLeftTime realTimeSpeed cfsConnect targetBedTemp0 targetNozzleTemp usedMaterialLength printJobTime printStartTime printId printFileName lightSw fan fanCase fanAuxiliary modelFanPct realTimeFlow totalUsageTime totalUsageMaterial maxNozzleTemp maxBedTemp nozzleMoveSnapshot err').split(' ')
 const k1states=['idle','printing','finished','failed','cancelled','paused']
 const active=s=>s==='printing'||s==='paused'
+// A completed job can stay on the panel until the user clears it. Keep
+// "finished" for history. Missing telemetry must never look like zero.
+const k1number=value=>typeof value==='number'&&Number.isFinite(value)?value:
+ typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value.trim())?Number(value):NaN
 function parseK1(raw){
- const state=k1states[+raw.state]||'unknown'
+ const state=k1states[k1number(raw.state)]||'unknown'
+ const busy=(Object.hasOwn(raw,'err')&&!Number.isFinite(k1number(raw.err?.errcode)))||['deviceState','upgradeStatus','bedTempAutoPid','nozzleTempAutoPid','feedState','aiPausePrint','repoPlrStatus']
+  .some(key=>Object.hasOwn(raw,key)&&k1number(raw[key])!==0)
+ const readyAfterFinish=state==='finished'&&!busy&&k1number(raw.printProgress)===100&&
+  [raw.deviceState,raw.printLeftTime,raw.targetNozzleTemp,raw.targetBedTemp0,raw.err?.errcode].every(n=>k1number(n)===0)
  const a=raw.slots||[]
  const selected=a.filter(x=>x.selected&&x.loaded)
- return {state,model:clean(raw.model,80),active:active(state),percent:finite(raw.printProgress),nozzle:finite(raw.nozzleTemp),bed:finite(raw.bedTemp0),chamber:finite(raw.boxTemp,null),
+ return {state,busy,readyAfterFinish,model:clean(raw.model,80),active:active(state),percent:finite(raw.printProgress),nozzle:finite(raw.nozzleTemp),bed:finite(raw.bedTemp0),chamber:finite(raw.boxTemp,null),
   targetBed:finite(raw.targetBedTemp0),targetNozzle:finite(raw.targetNozzleTemp),layer:finite(raw.layer),layers:finite(raw.TotalLayer),left:finite(raw.printLeftTime),elapsed:finite(raw.printJobTime),
   speed:finite(raw.realTimeSpeed),flow:finite(raw.realTimeFlow),fan:finite(raw.modelFanPct),light:+raw.lightSw===1,
   cfs:+raw.cfsConnect===1,slots:a,slot:selected.length===1?selected[0].slot:null,slotKey:selected.length===1?selected[0].key:null,mm:finite(raw.usedMaterialLength,null),boxSeen:raw.boxSeen||0,lengthSeen:raw.lengthSeen||0,
@@ -265,7 +276,7 @@ function uploadName(name){
  return base+'-'+randomUUID().slice(0,8)+'.gcode'
 }
 async function upload(item,key,name,code,proof){
- if(item?.type==='bambu')throw Error('Bambu LAN unterstützt keine Dateiübertragung.')
+ if(item?.type==='bambu')throw Error('Zum Übertragen an Bambu die gekoppelte Dateiverbindung verwenden.')
  if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{1,78}\.gcode$/.test(name))throw Error('Dateiname ungültig.')
  if(item.type==='prusalink')return uploadPrusa(item,key,name,code,endpoint=>request(item,endpoint,{},key),proof)
  const body=new FormData()
@@ -297,7 +308,7 @@ class DeviceHub{
  start(d){
   if(!d.enabled||d.type==='storage')return
   const send=status=>this.notify({id:d.id,status})
-  const link=d.type==='bambu'?new BambuLan(d,send,()=>this.key(d)):isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
+  const link=d.type==='anycubic'?new KobraLan(d,send):d.type==='bambu'?new BambuLan(d,send,()=>this.key(d)):isDuet(d.type)?new DuetLan(d,send,()=>this.key(d)):d.type==='elegoo'?new ElegooLan(d,send):d.type==='creality'?new Creality(d,send):new HttpDevice(d,send,()=>this.key(d))
   this.links.set(d.id,link)
  }
  key(d){
@@ -333,7 +344,7 @@ class DeviceHub{
   if(d.type!=='storage'&&this.data.some(x=>x.id!==d.id&&x.ip===d.ip&&x.port===d.port&&x.type===d.type))throw Error('Dieser Drucker wurde bereits eingerichtet.')
   if(d.type==='bambu'&&d.enabled&&(value.clearKey||!value.apiKey&&!d.secret))throw Error('Den LAN-Zugangscode vom Drucker eingeben.')
   if(d.type==='bambu'&&value.apiKey)bambuCode(value.apiKey)
-  if(value.clearKey||['creality','storage','elegoo'].includes(d.type))delete d.secret
+  if(value.clearKey||['creality','storage','elegoo','anycubic'].includes(d.type))delete d.secret
   else if(value.apiKey){
    if(!this.secrets?.isEncryptionAvailable())throw Error('Der geschützte Schlüsselspeicher ist nicht verfügbar.')
    if(typeof value.apiKey!=='string'||value.apiKey.length>1024||/[\r\n]/.test(value.apiKey))throw Error('Zugangsdaten prüfen.')
@@ -354,6 +365,7 @@ class DeviceHub{
  files(args){
   const link=this.link(args.id),config=link.config
   if(isDuet(config.type))return link.files(args)
+  if(config.type==='anycubic')throw Error('Dateien direkt am Anycubic verwalten.')
   if(config.type==='bambu')throw Error('Dateien auf der Speicherkarte am Bambu-Drucker verwalten.')
   if(config.type==='elegoo')throw Error('Den Dateispeicher am Centauri Carbon aufrufen.')
   const key=()=>this.key(config)

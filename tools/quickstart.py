@@ -14,11 +14,11 @@ for a,b in [('R','regular'),('B','semibold'),('H','extrabold')]:
  pdfmetrics.registerFont(TTFont(a,str(Path('assets/fonts')/('inter_'+b+'.ttf'))))
 p=Canvas(str(dest),pagesize=A4,pageCompression=1,invariant=1)
 p.setAuthor('Kite Slicer contributors')
-p.setTitle('Kite Slicer 0.22.2 | Schnellstart / Quick start')
+p.setTitle('Kite Slicer 0.22.3 | Schnellstart / Quick start')
 p.setSubject('Windows x64 and macOS | Install, select a printer, slice and export')
 dark='#131F2C';ink='#162331';text='#344657';muted='#586878';teal='#00695F';mint='#59E4C9';thin='#D6E4E7'
 site='https://github.com/OopsItsLucy/Kite-Slicer/'
-get=site+'releases/download/v0.22.2/Kite-Slicer-'
+get=site+'releases/download/v0.22.3/Kite-Slicer-'
 def width(s,face,n):return pdfmetrics.stringWidth(s,face,n)
 def tx(x,y,s,face='R',n=10,c=ink,right=False,cap=None):
  w=width(s,face,n)
@@ -56,7 +56,7 @@ def page(en):
  rect(0,0,W,149,dark)
  p.drawImage('assets/icon.png',36,H-53,width=29,height=29,mask='auto')
  tx(73,44,'Kite Slicer','H',14.8,'#FFFFFF')
- tx(173,43,'0.22.2','B',10,mint)
+ tx(173,43,'0.22.3','B',10,mint)
  tx(39,94,t('Dein erster Druck','Your first print'),'H',29,'#FFFFFF',cap=364)
  tx(40,119,t('Schnellstart für Windows und macOS','Quick start for Windows and macOS'),'R',11.4,'#D6E8EE')
  p.drawImage('assets/knot.png',363,H-146,width=200,height=143.75,mask='auto')
@@ -77,25 +77,25 @@ def page(en):
  part(578,4,t('Datei übertragen und starten','Transfer the file and start printing'))
  rect(39,595,2.4,55,teal)
  tx(51,606,'Anycubic Kobra S1','B',10.4)
- tx(51,622,t('USB-Stick','USB drive'),'R',9.4,muted)
- para(181,606,t('Für die 0,4-mm-Standarddüse eignet sich „0,20 mm Standard“. Wähle „G-Code speichern“, kopiere die Datei auf den USB-Stick und starte am Drucker. Der S1 Max hat ein eigenes Profil.','With the stock 0.4 mm nozzle, try the 0.20 mm Standard preset. Select “Save G-code”, copy the file to the USB drive and start at the printer. S1 Max has its own profile.'),W-221,9.85,13.4,4)
+ tx(51,622,t('LAN oder USB','LAN or USB'),'R',9.4,muted)
+ para(181,606,t('Wähle die eingebaute Düse und aktiviere den LAN-Modus. Verbinde den S1 über „Anycubic · LAN“ und prüfe die ACE-Plätze. Für USB wähle „G-Code speichern“. Der S1 Max hat ein eigenes Profil.','Choose the installed nozzle and enable LAN mode. Connect via “Anycubic · LAN” and check your ACE slots. For USB, choose “Save G-code”. The S1 Max has its own profile.'),W-221,9.85,13.4,4)
  rect(39,657,2.4,55,teal)
  tx(51,668,'Creality K1','B',10.4)
  tx(51,684,t('Lokales Netz','Local network'),'R',9.4,muted)
- para(181,668,t('Bei passender Verbindung speichert „Nur übertragen“ die Datei auf dem Gerät. Für „Druck starten“ prüfst du am Drucker die freie Platte, Düse und Filamentplätze. Bestätige erst danach.','With a compatible connection, “Upload only” stores the file on the device. Before confirming “Start print”, check the printer, empty build plate, nozzle and filament slots.'),W-221,9.85,13.4,4)
+ para(181,668,t('Über „Status prüfen“ aktualisierst du die Anzeige im Druckdialog. Prüfe vor „Druck starten“ die freie Platte, Düse und CFS-Plätze. „Nur übertragen“ speichert die Datei ohne Start.','Use “Refresh status” in the print dialog. Check the clear plate, nozzle and CFS slots before choosing “Start print”. “Transfer only” saves the file without starting the printer.'),W-221,9.85,13.4,4)
  rect(0,726,W,69,'#EAF7F4')
  tx(39,749,t('Updates','Updates'),'H',11.8,teal)
- para(133,748,t('Klicke auf der Startseite auf die Versionsnummer. Ab 0.22.2 kannst du das Update in Kite laden und prüfen. Speichere offene Projekte und warte laufende Drucke ab, bevor du das Setup oder die DMG öffnest.','Click the version number on Home. Starting with 0.22.2, Kite can download and verify the update. Save your projects and let current prints finish before opening the installer or DMG.'),W-173,9.85,13.4,3)
+ para(133,748,t('Klicke auf der Startseite auf die Versionsnummer. Wähle „Update laden und prüfen“ oder aktiviere den automatischen Download. Speichere deine Projekte und warte laufende Drucke ab. Bestätige dann die Installation.','Click the version number on Home. Choose “Download and verify” or enable automatic downloads. Save open projects and wait for active prints to finish before confirming installation.'),W-173,9.85,13.4,3)
  link(39,820,t('Druckerkatalog','Printer list'),site+'blob/main/docs/PRINTERS.md',size=9.6)
  link(158,820,t('Hilfe und Installation','Setup and help'),site+'blob/main/docs/INSTALL.md'+('' if en else '#kite-slicer-installieren'),size=9.6)
- link(313,820,t('Quellcode','Source code'),site+'tree/v0.22.2',size=9.6)
+ link(313,820,t('Quellcode','Source code'),site+'tree/v0.22.3',size=9.6)
  tx(W-39,820,code+'    '+('02' if en else '01')+' / 02','B',9.2,muted,right=True)
  p.showPage()
 page(False);page(True);p.save()
 reader=PdfReader(dest)
 for i,page in enumerate(reader.pages):
  text=' '.join(page.extract_text().split())
- assert 'Kobra S1' in text and '0.22.2' in text and ('Save G-code' if i else 'G-Code speichern') in text
+ assert 'Kobra S1' in text and '0.22.3' in text and ('Save G-code' if i else 'G-Code speichern') in text
  assert len(page['/Annots'])==5
  print(i+1,len(text),'characters, 5 links')
 print('bytes',dest.stat().st_size)

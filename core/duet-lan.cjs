@@ -1,6 +1,6 @@
 'use strict'
 // Manual Duet connections. All requests are typed in duet-http.cjs.
-// There is no console, command, machine control, discovery or print start.
+// Only a separately confirmed, verified plate can be selected for printing.
 const {DuetHttp,DuetError,address}=require('./duet-http.cjs')
 const {parseModel}=require('./duet-model.cjs')
 const {snapshot,validated,listed,matches}=require('./duet-file.cjs')
@@ -162,6 +162,40 @@ class DuetLan{
   s.listing=task
   try{return await task}finally{if(s.listing===task)s.listing=null}
  }
+ async confirmFile(filename,item,check){
+  const s=this.session
+  this.ensure(s)
+  const proof=s.receipt
+  if(!proof||proof.filename!==filename||proof.sha!==item.code.sha||proof.revision!==s.revision)throw new DuetError(changed)
+  await this.serial(s,async()=>{
+   this.ensure(s)
+   check()
+   s.writing=true
+   try{
+    await s.http.verifyPlate(filename,item.code)
+    this.ensure(s)
+    await this.refresh(s,true)
+    check()
+    if(s.revision!==proof.revision||s.status.issue||!this.latest.canUpload)throw new DuetError(changed)
+    proof.confirmed=this.now()
+   }finally{s.writing=false}
+  })
+ }
+ prepareStart({filename}){
+  const s=this.session
+  this.ensure(s)
+  const proof=s.receipt
+  if(!proof||proof.filename!==filename||!fresh(proof.confirmed,this.now(),5000))throw new DuetError(changed)
+  return async()=>{
+   this.ensure(s)
+   if(s.receipt!==proof||!this.isFresh()||!this.latest.canUpload||s.revision!==proof.revision||
+      s.pending||!fresh(proof.confirmed,this.now(),5000))throw new DuetError(changed)
+   s.receipt=null
+   const response=await s.http.startPlate(filename)
+   s.next=0
+   return response?'requested':'uncertain'
+  }
+ }
  prepareUpload(item,e){
   if(!this.isFresh())throw new DuetError(stale)
   const s=this.session,issued=this.now()
@@ -185,6 +219,7 @@ class DuetLan{
    if(used)throw new DuetError('Zur Übertragung erneut bestätigen.')
    used=true
    guard()
+   s.receipt=null
    s.transfer=proof
    this.publish(s)
    let attempted=false
@@ -209,6 +244,7 @@ class DuetLan{
      guard(false)
      if(hits.length!==1||hits[0].folder||hits[0].name!==filename||hits[0].bytes!==bytes.length)
       throw new DuetError(missed)
+     s.receipt={filename,sha:item.code.sha,revision:s.revision+1}
      return filename
     })
    }catch(e){
@@ -231,7 +267,7 @@ class DuetLan{
   deliver.detail=f.board+' · RepRapFirmware '+f.firmware+(f.dsfVersion?' · DSF '+f.dsfVersion:'')+
    '\n'+(t.circle?'Ø '+t.W:t.W+' × '+t.D)+' × '+t.H+' mm · Düse '+String(t.nozzle).replace('.',',')+
    ' mm · ein Werkzeug. Die Düsengröße wird nicht vom Duet bestätigt.'+
-   ' Vor Ort mit der Vorlage abgleichen. Nur Dateiablage in 0:/gcodes.'
+   ' Vor Ort mit der Vorlage abgleichen. Speicherort 0:/gcodes.'
   return deliver
  }
 }

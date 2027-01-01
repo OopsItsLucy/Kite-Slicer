@@ -1,6 +1,6 @@
 'use strict'
 // Elegoo Centauri Carbon (first generation) only. No discovery, cloud,
-// arbitrary RPC, printer controls or automatic print start. All wire routes
+// arbitrary RPC or automatic print start. All wire routes
 // and message numbers are fixed here, independent of incoming data.
 const {randomInt,randomUUID}=require('node:crypto')
 const {allowsElegoo}=require('./elegoo-lan-profile.mjs')
@@ -62,6 +62,24 @@ function query(s,kind,now){
  const message={Id:board,Topic:'',Data:{Cmd:cmd,From:1,RequestID:id,TimeStamp:now,
   MainboardID:board||s.localId,Data:{}}}
  s.socket.send(JSON.stringify(message))
+}
+function verifiedRequest(s,cmd,payload){
+ const board=s.identity.board,id=randomUUID().replaceAll('-','')
+ if(s.probe||!board||s.socket.readyState!==1||![128,258].includes(cmd))throw Error(changed)
+ return new Promise((resolve,reject)=>{
+  const finish=(data)=>{
+   clearTimeout(timer)
+   s.probe=null
+   if(!data||data.Ack!==0)reject(Error('Der Centauri Carbon hat die Anfrage nicht bestätigt.'))
+   else resolve(data)
+  }
+  const timer=setTimeout(()=>finish(null),9000)
+  s.probe={cmd,id,finish}
+  try{
+   s.socket.send(JSON.stringify({Id:board,Topic:'',Data:{Cmd:cmd,From:1,RequestID:id,TimeStamp:Date.now(),
+    MainboardID:board,Data:payload}}))
+  }catch{finish(null)}
+ })
 }
 function newStatus(s,value,now){
  const before=s.status?.fields
@@ -152,6 +170,11 @@ class ElegooLan{
     }
     if(!s.identity)return
     if(msg.MainboardID!=null&&s.identity.board&&msg.MainboardID!==s.identity.board)return this.drop(s,changed,true)
+    if(s.probe&&msg.Data?.RequestID===s.probe.id&&msg.Data.Cmd===s.probe.cmd){
+     if(msg.Data.MainboardID&&msg.Data.MainboardID!==s.identity.board)return this.drop(s,changed,true)
+     s.probe.finish(msg.Data.Data)
+     return
+    }
     if(Object.hasOwn(msg,'Status')){
      const source=msg.Status?.MainboardID
      if(source!=null&&s.identity.board&&source!==s.identity.board)return this.drop(s,changed,true)
@@ -199,6 +222,7 @@ class ElegooLan{
   const s=this.session
   this.session=null
   s?.transmitting?.abort.abort()
+  s?.probe?.finish(null)
   if(s?.socket){
    const sock=s.socket
    sock.onopen=sock.onmessage=sock.onerror=sock.onclose=null
@@ -228,6 +252,36 @@ class ElegooLan{
  async command(){throw Error('Der Centauri Carbon wird ausschließlich am Gerät bedient.')}
  async history(){throw Error('Nur der lokal beobachtete Verlauf ist verfügbar.')}
  async files(){throw Error('Druckerspeicher am Centauri Carbon prüfen.')}
+ async confirmFile(filename,item,check){
+  const s=this.session,proof=s?.receipt
+  if(!proof||proof.filename!==filename||proof.sha!==item.code.sha||item.slots!==1||!this.isFresh())
+   throw Error(changed)
+  const reply=await verifiedRequest(s,258,{Url:'/local'})
+  const rows=Array.isArray(reply.FileList)?reply.FileList.filter(r=>r?.name==='/local/'+filename):[]
+  if(rows.length!==1||Number(rows[0].FileSize)!==item.code.bytes)
+   throw Error('Dateiname oder Größe im Druckerspeicher nicht bestätigt.')
+  check()
+  s.awaiting=true
+  if(!this.ask(s,'status'))throw Error(stale)
+  for(let n=0;n<75&&s.awaiting;n++)await new Promise(r=>setTimeout(r,100))
+  check()
+  if(s!==this.session||s.revision!==proof.revision||uploadIssue(s,this.now())||this.latest.canvas)
+   throw Error('Druckerstatus und Filamentzufuhr am Centauri Carbon prüfen.')
+  proof.confirmed=this.now()
+ }
+ prepareStart({filename}){
+  const s=this.session,proof=s?.receipt
+  if(!proof||!fresh(proof.confirmed,this.now(),5000)||proof.filename!==filename||this.latest.canvas)
+   throw Error(changed)
+  return async()=>{
+   if(s!==this.session||s.receipt!==proof||uploadIssue(s,this.now())||s.revision!==proof.revision||
+      !fresh(proof.confirmed,this.now(),5000)||this.latest.canvas)throw Error(changed)
+   s.receipt=null
+   await verifiedRequest(s,128,{Filename:'/local/'+filename,StartLayer:0,Calibration_switch:0,PrintPlatformType:0,Tlp_Switch:0})
+   this.ask(s,'status')
+   return 'requested'
+  }
+ }
  prepareUpload(item){
   const s=this.session,issued=this.now()
   const issue=uploadIssue(s,issued)
@@ -252,11 +306,14 @@ class ElegooLan{
    if(used||!fresh(issued,this.now(),120000))throw Error('Bestätigung abgelaufen. Übertragung erneut prüfen.')
    used=true
    proof.guard()
+   s.receipt=null
    s.transmitting=proof
    this.publish(s)
    try{
-    return await storeFile({config:this.config,snapshot:target,filename,code,canvas,
+    const stored=await storeFile({config:this.config,snapshot:target,filename,code,canvas,
      guard:proof.guard,request:this.request,signal:proof.abort.signal})
+    s.receipt={filename:stored,sha:item.code.sha,revision:s.revision+1}
+    return stored
    }finally{
     s.transmitting=null
     if(this.session===s){

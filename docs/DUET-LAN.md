@@ -1,6 +1,6 @@
 # Duet mit RepRapFirmware im Heimnetz
 
-Ein Duet ist eine Steuerung, die in unterschiedlichen Maschinen verbaut sein kann. Kite Slicer unterstützt den **FFF-Modus** für Filamentdrucker. Die App zeigt den aktuellen Zustand, die verfügbaren Temperaturen und auf Wunsch eine Liste der G-Code-Dateien. Für ausgewählte Vorlagen kann sie eine geprüfte Druckdatei im Standardordner ablegen. **Du startest und bedienst den Druck am Gerät.** Über diese Verbindung werden keine Start-, Pause-, Abbruch-, Heiz- oder Bewegungsbefehle verschickt.
+Ein Duet ist eine Steuerung, die in unterschiedlichen Maschinen verbaut sein kann. Kite Slicer unterstützt den **FFF-Modus** für Filamentdrucker. Die App zeigt den aktuellen Zustand, die verfügbaren Temperaturen und auf Wunsch eine Liste der G-Code-Dateien. Für ausgewählte Vorlagen kann sie eine geprüfte Druckdatei im Standardordner ablegen und einfarbige Aufträge nach Bestätigung starten. Pause und Abbruch bleiben am Gerät.
 
 ## Die richtige Betriebsart
 
@@ -64,7 +64,7 @@ Auch eine in der Tabelle genannte Vorlage kann gesperrt bleiben. Die App erwarte
 2. Öffne **Übertragen** und wähle das passende Gerät. Nur lokal berechnete `.gcode`-Dateien mit eindeutig zugeordneter Vorlage kommen infrage. Die maximale Größe für diesen Anschluss beträgt 150 MiB.
 3. Vergleiche in der Bestätigung den Namen, die IPv4-Adresse, die Steuerung, die Vorlage und den Bauraum mit dem Gerät. Kontrolliere die Düse und das eingelegte Material vor Ort.
 4. Gib die einzelne Ablage mit **Datei übertragen** frei. Die App prüft erneut den Gerätezustand und den vorhandenen Ordner `0:/gcodes`. Ein vorhandener gleichnamiger Eintrag oder eine unvollständige Ordnerliste sperrt den Vorgang. Vermeide paralleles Schreiben durch andere Clients.
-5. Nach einer positiven Antwort wird die Datei mit dem erwarteten Namen und der erwarteten Größe in der Liste gesucht. Kontrolliere sie am Gerät, prüfe Bett, Düse und den freien Bewegungsraum und starte den Druck erst dann am Bedienfeld.
+5. Nach einer positiven Antwort sucht Kite den erwarteten Namen und die Dateigröße in der Liste. Bei **Nur übertragen** startest du später am Gerät. Bei **Druck starten** prüfst du zuvor Bett, Düse und Bewegungsraum. Kite liest die Datei zurück, vergleicht den Inhalt und fragt den Gerätestatus erneut ab. Erst dann schickt Kite einmalig M32 für genau diese Datei. Siehe [Direkt drucken](LAN-PRINTING.md#direkt-drucken).
 
 Die Bestätigung ist einmalig und gilt zwei Minuten. Änderungen an Verbindung, Sitzungszustand, Board, Firmware oder erkannten Maschinenparametern können sie vorher aufheben. Das Gerät erhält genau die geprüften Bytes. Die App ergänzt keine Maschinenbefehle und verändert keine Geometrie.
 

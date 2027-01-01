@@ -1,8 +1,8 @@
 # Kite Slicer
 
-**[Download for Windows · EXE](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe)** &nbsp; · &nbsp; **[Download for Mac · DMG](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg)** &nbsp; · &nbsp; [Source code · ZIP](https://github.com/OopsItsLucy/Kite-Slicer/archive/refs/tags/v0.22.2.zip)
+**[Download for Windows · EXE](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Windows.exe)** &nbsp; · &nbsp; **[Download for Mac · DMG](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-macOS.dmg)** &nbsp; · &nbsp; [Source code · ZIP](https://github.com/OopsItsLucy/Kite-Slicer/archive/refs/tags/v0.22.3.zip)
 
-[Quick start · PDF](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Quick-Start.pdf) · [Install and update](docs/INSTALL.md) · [Deutsch · Installation und Updates](docs/INSTALL.md#kite-slicer-installieren) · [Find your printer](docs/PRINTERS.md) · [Release notes and checksums](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
+[Quick start · PDF](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest/download/Kite-Slicer-Quick-Start.pdf) · [Install and update](docs/INSTALL.md) · [Deutsch · Installation und Updates](docs/INSTALL.md#kite-slicer-installieren) · [Find your printer](docs/PRINTERS.md) · [Print over LAN / Direkt drucken](docs/LAN-PRINTING.md) · [Release notes and checksums](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
 
 [![Kite Slicer with a printable badge, spiral vessel, spool and gear](docs/media/kite-slicer.jpg)](https://github.com/OopsItsLucy/Kite-Slicer/releases/latest)
 
@@ -106,7 +106,7 @@ Each of these 479 profiles also generated a five-piece test plate at 46 degrees 
 
 The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
-For the 0.22.2 release, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/runs/53146294825) exercise a Windows x64 setup and the same universal disk image on Intel and Apple Silicon. They include first launch, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. The Windows upgrade fixture uses the current payload labelled as an earlier version, plus an obsolete tracked file. Printer command tests use simulated devices.
+For 0.22.3, the [packaging tests](https://github.com/OopsItsLucy/Kite-Slicer/actions/workflows/desktop.yml) run the same disk image on Intel and Apple Silicon and upgrade the published 0.22.2 Windows installation. They cover first launch, component checks, local slicing for the K1, Kobra 2 Pro, Kobra S1 and Bambu Lab A1, and an offline relaunch. Printer command tests use simulated devices.
 
 ## Build a standalone copy
 
@@ -184,10 +184,13 @@ Use a trusted local network. The device editor accepts an explicit private IPv4 
 
 | Printer or host | In this release |
 | --- | --- |
-| Compatible Creality K1 family, Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) | Upload a newly sliced plate, or request a start after checking the matching device, materials and clear build area. The start needs an idle machine and an exact file readback. Firmware support varies. |
-| Selected Bambu Lab A1, P1 and X1 models | Encrypted local status and AMS data where available. Selected A1 and P1 cameras are supported. Machine controls depend on firmware authorization. Use a memory card to transfer a sliced job. |
-| Anycubic Kobra S1 and Kobra 2 Pro | Select the individual printer and nozzle. Export the sliced file to removable media and start at the printer. Direct transfer to stock S1 firmware is unavailable in this release. |
-| Supported Duet, DSF and Elegoo LAN configurations | Device-specific monitoring and transfer options. Start your file on the device. |
+| Compatible Creality K1 and K2 families, Hi, selected Ender, CR and SPARKX models | Send a plate or request a reviewed start. A finished job can release the printer once it signals full completion, standby and both heater targets off. Review the CFS slots and clear the plate. |
+| Moonraker, OctoPrint and [PrusaLink v1](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) | Use your configured printer host with a matching profile. Direct start requires a fresh idle state and an exact file readback. |
+| Bambu Lab | Pair the local file connection to send print packages. Supported single-nozzle models accept start requests when their firmware allows local control. Review the AMS mapping. For H2C, H2D, H2D Pro and X2D start at the machine. |
+| Anycubic | Select Anycubic LAN for compatible Kobra 3, 4, S1 and X models. Direct start depends on local control and file access. Check ACE slots. The stock Kobra 2 Pro uses removable media. |
+| Supported Duet, DSF and original Elegoo Centauri Carbon configurations | Review and start a single-colour job on compatible hardware. When using CANVAS start on the device. |
+
+See the [setup guide, exact model list and limitations](docs/LAN-PRINTING.md). Every direct start requires your confirmation. If the printer does not confirm the job, check the device before doing anything else.
 
 - An upload is a confirmed file transfer. The app associates the resulting filename and device with a locally observed job. A measured length takes priority. The optional PrusaLink estimate is single-use, requires an uninterrupted session and a confirmed single roll, and can be reversed.
 - The notification list is session-only. An optional temporary desktop window and an independent read-only monitor use a separate preload without machine commands. Desktop alerts are disabled by default.
@@ -196,7 +199,7 @@ Use a trusted local network. The device editor accepts an explicit private IPv4 
 
 ## Privacy and release status
 
-With update checks enabled, Kite reads the public GitHub release information once a day at startup. The request does not include your printer data, credentials or projects. You can turn it off in Settings. Downloads require your action. See [Updates and earlier copies](docs/INSTALL.md#updates-and-earlier-copies).
+With update checks enabled, Kite reads public GitHub release information once a day. Your printer data, credentials and projects stay local. From 0.22.3 you can opt in to downloading and verifying future updates automatically. You decide when to install. See [Updates and earlier copies](docs/INSTALL.md#updates-and-earlier-copies).
 
 Keep personal builds, devices, backups, user presets, camera frames and job files private. The `--personal` argument creates a local build that can contain a LAN address, profile names and machine adjustments. Never include these in a public release. The source checkout works without any personal folder. Connecting a device is an explicit choice in a generic build.
 

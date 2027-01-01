@@ -38,7 +38,10 @@ class PlateStore{
   }
   try{
    await store(Buffer.from(code),'code')
-   if(packet)await store(packet,'packet')
+   if(packet){
+    await store(packet,'packet')
+    if(id?.startsWith('BBL/'))row.plateMD5=createHash('md5').update(code,'utf8').digest('hex')
+   }
   }catch(e){
    for(const file of files)remove(file)
    throw Error('Speicherplatz für die Druckvorschau prüfen. '+(e.code||''))

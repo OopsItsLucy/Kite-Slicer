@@ -28,11 +28,19 @@ async function automatic(){
   const result=await api.updateCheck(true).catch(()=>null)
   if(dialog||S.config.autoUpdates===false||!result?.version)return
   badge(result.version)
+  if(result.state==='available'&&S.config.downloadUpdates===true&&
+     !S.working&&!S.devices.some(d=>d.status?.active)&&!document.querySelector('dialog[open]')){
+    info=result
+    return downloadPackage()
+  }
   if(!document.querySelector('dialog[open]'))toast('Kite Slicer '+result.version+t(' ist verfügbar. Öffne das Kite-Menü für das Update.',' is available. Open the Kite menu to update.'),'info',9400)
 }
 function startupUpdates(){
   clearTimeout(timer)
-  if(S.config.autoUpdates!==false)timer=setTimeout(automatic,3500)
+  if(S.config.autoUpdates!==false)timer=setTimeout(async function daily(){
+    await automatic()
+    if(S.config.autoUpdates!==false)timer=setTimeout(daily,86400000)
+  },3500)
 }
 function render(result){
   if(!dialog?.open)return
@@ -90,6 +98,19 @@ async function check(){
   const result=await api.updateCheck(false).catch(()=>({state:'error'}))
   if(dialog===initial)render(result)
 }
+async function downloadPackage(){
+  if(downloading||!info)return
+  downloading=true
+  render({state:'loading'})
+  let result
+  try{result=await api.updateDownload()}catch{result={state:'error',code:'network'}}
+  finally{downloading=false}
+  if(dialog?.open)render(result)
+  else if(result.state==='ready'){
+    info=result
+    toast(t('Update geprüft. Zum Öffnen im Kite-Menü „Nach Updates suchen“ wählen.','Update verified. Choose “Check for updates” in the Kite menu to open it.'),'info',9000)
+  }else if(result.state==='error'&&result.code!=='cancelled')toast(t(...(errors[result.code]||errors.network)),'warn',7600)
+}
 async function action(key){
   if(!dialog?.open)return
   if(key==='check')return check()
@@ -100,16 +121,7 @@ async function action(key){
   }else if(key==='cancel'){
     await api.updateCancel()
   }else if(key==='get'&&!downloading){
-    downloading=true
-    render({state:'loading'})
-    let result
-    try{result=await api.updateDownload()}catch{result={state:'error',code:'network'}}
-    finally{downloading=false}
-    if(dialog?.open)render(result)
-    else if(result.state==='ready'){
-      info=result
-      toast(t('Update geprüft. Zum Öffnen im Kite-Menü „Nach Updates suchen“ wählen.','Update verified. Choose “Check for updates” in the Kite menu to open it.'),'info',9000)
-    }else if(result.state==='error'&&result.code!=='cancelled')toast(t(...(errors[result.code]||errors.network)),'warn',7600)
+    return downloadPackage()
   }else if(key==='show'){
     try{await api.updateReveal()}catch{render({state:'error',code:'integrity'})}
   }else if(key==='open'){
@@ -124,17 +136,30 @@ async function action(key){
 function updates(){
   if(dialog?.open)return
   const body='<div class="update-content" aria-live="polite"></div>'+
-    '<label class="home-start"><input type="checkbox" id="daily-check"'+(S.config.autoUpdates===false?'':' checked')+'>'+t('Beim Start einmal täglich nach Updates suchen','Check for updates once a day at startup')+'</label>'+
+    '<label class="home-start"><input type="checkbox" id="daily-check"'+(S.config.autoUpdates===false?'':' checked')+'>'+t('Einmal täglich nach Updates suchen','Check for updates once a day')+'</label>'+
+    '<label class="home-start"><input type="checkbox" id="download-updates"'+(S.config.downloadUpdates===true?' checked':'')+(S.config.autoUpdates===false?' disabled':'')+'>'+t('Updates automatisch laden und prüfen','Automatically download and verify updates')+'</label>'+
+    '<p class="small">'+t('Kite installiert ein Update erst mit deiner Bestätigung.','Kite always asks before installing an update.')+'</p>'+
     '<p class="small update-privacy">'+t('Kite fragt GitHub nach der neuesten Version. Projekte und Druckerdaten werden nicht gesendet.','Kite asks GitHub for the latest version. Projects and printer data are never sent.')+'</p>'
   const d=modal({title:t('Softwareupdate','Software update'),subtitle:'Kite Slicer '+S.boot.version,icon:'refresh-cw',width:576,cls:'update-panel',body,
     foot:'<div class="update-buttons"></div>',onClose:()=>{if(dialog===d)dialog=null}})
   dialog=d
+  const autoDownload=$('#download-updates',d)
+  autoDownload.onchange=()=>{
+    S.config.downloadUpdates=autoDownload.checked
+    const pref=$('dialog.app-preferences input[name=downloadUpdates]')
+    if(pref)pref.checked=S.config.downloadUpdates
+    saveSoon()
+    if(autoDownload.checked&&info?.state==='available'&&$('.update-buttons [data-v="get"]',d)&&
+       !S.working&&!S.devices.some(device=>device.status?.active))void downloadPackage()
+  }
   $('#daily-check',d).onchange=e=>{
     S.config.autoUpdates=e.currentTarget.checked
     const pref=$('dialog.app-preferences input[name=autoUpdates]')
     if(pref)pref.checked=S.config.autoUpdates
     saveSoon()
+    autoDownload.disabled=!S.config.autoUpdates
     if(!S.config.autoUpdates)clearTimeout(timer)
+    else startupUpdates()
   }
   if(downloading)render({state:'loading'})
   else void check()

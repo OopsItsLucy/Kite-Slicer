@@ -109,6 +109,38 @@ test('No handoff until the user asks for an already verified download, even afte
   await assert.rejects(app.handoff(),/integrity/)
   assert.equal(opened.length,1)
 })
+test('Reopening the app uses only a reverified cache from the exact published version',async t=>{
+  const {app,options,opened,shown}=await fixture(t)
+  await app.check()
+  await app.fetchPackage()
+  const restarted=createUpdates({...options,download:async()=>assert.fail('duplicate download')})
+  await assert.rejects(restarted.handoff(),/integrity/)
+  assert.equal((await restarted.check()).state,'ready')
+  assert.equal((await restarted.fetchPackage()).state,'ready')
+  assert.equal(opened.length,0)
+  await restarted.handoff(true)
+  await fs.writeFile(shown[0],Buffer.alloc(bytes.length))
+  const changed=createUpdates(options)
+  assert.equal((await changed.check()).state,'available')
+  await assert.rejects(changed.handoff(),/integrity/)
+  assert.equal((await changed.fetchPackage()).state,'ready')
+  assert.equal(opened.length,0)
+  const next=createUpdates({...options,request:async()=>Response.json(payload('v0.23.1'))})
+  assert.equal((await next.check()).state,'available')
+  await assert.rejects(next.handoff(),/integrity/)
+})
+test('Cache entries cannot point to other folders, even if they contain matching bytes',async t=>{
+  const {app,home,options}=await fixture(t)
+  await app.check()
+  await app.fetchPackage()
+  const stamp=path.join(home,'updates.json')
+  for(const folder of ['0.23.0-../../','../updates/0.23.0-test12','0.23.0-..','0.23.0-a/b123',false]){
+    await fs.writeFile(stamp,JSON.stringify({folder}))
+    const check=createUpdates(options)
+    assert.equal((await check.check()).state,'available')
+    await assert.rejects(check.handoff(),/integrity/)
+  }
+})
 test('An interrupted or changed file is not kept or opened',async t=>{
   for(const bad of [Buffer.alloc(1),Buffer.alloc(bytes.length)]){
     const {app,home,opened}=await fixture(t,{download:async(_,file)=>fs.writeFile(file,bad)})

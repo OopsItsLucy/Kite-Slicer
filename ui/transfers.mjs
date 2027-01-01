@@ -1,9 +1,9 @@
 import {api,S,h,ic,ib,chip,color,$,$$,uid,opt,fmt,grams,time,money,date,btn,field,modal,hint,ask,clone,confirmFoot,shortMat,shortProcess,toast,call,use,on,saveSoon,err,toggle,tag,empty} from './base.mjs'
 import {normalize,spoolBy,isActive,usageFor} from '../core/ledger.mjs'
-import {prediction,canEstimate,recordTransfer,lookupTransfer,learnedTime,comparing} from '../core/transfers.mjs'
+import {prediction,canEstimate,recordTransfer,sameTransfer,lookupTransfer,learnedTime,comparing} from '../core/transfers.mjs'
 import {lx} from './language.mjs'
 import {fitsDevice} from '../core/machine.mjs'
-import {startSupported} from '../core/print-capability.mjs'
+import {canRequestPrint,canTransfer} from '../core/print-capability.mjs'
 import {usageLines} from '../core/relay-use.mjs'
 import {localRelay} from './relay-session.mjs'
 import {linkedDevice} from './document.mjs'
@@ -26,7 +26,7 @@ function trackStart(d,filename){
  awaiting.set(d.id,token)
  const detect=()=>{
   if(awaiting.get(d.id)!==token)return false
-  if(d.status?.online&&d.status?.active&&d.status.file===filename){
+  if(d.status?.online&&d.status?.active&&sameTransfer(filename,d.status.file)){
    awaiting.delete(d.id)
    toast(lx('Drucker bestätigt den Auftrag.')+' · '+d.name)
    return true
@@ -40,7 +40,7 @@ function trackStart(d,filename){
   if(awaiting.get(d.id)!==token||detect())return
   awaiting.delete(d.id)
   toast(lx('Start noch nicht bestätigt. Bitte vor einem neuen Versuch den Drucker prüfen.')+' · '+d.name,'warn',10000)
- },45000)
+ },['bambu','anycubic'].includes(d.type)?90000:45000)
 }
 function noteFor(draft){
  if(draft.pellet)return lx('Granulat · Verbrauch in mm³, keine Spulenbuchung.')
@@ -52,7 +52,7 @@ function noteFor(draft){
 }
 export async function sendPlate(p,{print=false,warnings=[],deviceId}={}){
  if(S.working||!p?.token||p.external)throw Error(lx('Nur eine aktuell berechnete Datei kann übertragen werden.'))
- const targets=S.devices.filter(d=>!['storage','bambu'].includes(d.type)&&fitsDevice(d,p.id,p.hardware)&&(!print||startSupported(d.type,S.meta.model)))
+ const targets=S.devices.filter(d=>canTransfer(d)&&fitsDevice(d,p.id,p.hardware)&&(!print||canRequestPrint(d,S.meta.model,p.tools?.length)))
  if(!targets.length)throw Error(lx('In der Druckerverbindung zuerst genau diese Profilvariante auswählen.'))
  const drafts=new Map(),notes=[]
  if(S.config.logJobs!==false)for(const d of targets){

@@ -151,6 +151,7 @@ export const subjects = [
         'Fehler Diagnose Qualität Probleme Support Stringing Elefantenfuß',
         'diagnosis',
       ],
+      ['LAN-PRINTING', 'Direkt drucken', 'Netzwerk Druckstart Senden LAN Creality K1 CFS Kobra S1 Anycubic ACE Bambu AMS OctoPrint Moonraker PrusaLink', 'addNetwork'],
       ['DUET-LAN', 'Duet und RepRapFirmware', 'Netzwerk Heimnetz DSF RRF', 'addNetwork'],
       ['ELEGOO-LAN', 'Elegoo Centauri Carbon', 'CANVAS Netzwerk Heimnetz Kamera LAN', 'addNetwork'],
     ],

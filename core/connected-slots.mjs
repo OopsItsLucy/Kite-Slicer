@@ -14,7 +14,7 @@ export const slotSnapshot=(device,max=32)=>{
 export const slotFingerprint=rows=>JSON.stringify(rows.map(x=>[x.key,x.slot,!!x.loaded,x.type,x.color,x.name,x.low,x.high]))
 export const validColor=s=>typeof s==='string'&&/^#[a-fA-F0-9]{6}$/.test(s)
 export function sourceLabel(device){
- return device?.type==='bambu'?'AMS':device?.type==='elegoo'?'CANVAS':device?.type==='creality'?'CFS':'Filamentplätze'
+ return device?.type==='bambu'?'AMS':device?.type==='anycubic'?'ACE':device?.type==='elegoo'?'CANVAS':device?.type==='creality'?'CFS':'Filamentplätze'
 }
 export function pullSlots(device,inventory,meta,setup,rows,choices){
  const tools=structuredClone(setup.tools)

@@ -1,5 +1,6 @@
 'use strict'
 const {createHash}=require('node:crypto')
+const {dualBambu}=require('./print-capability.mjs')
 const {BambuError,bambuModel}=require('./bambu-transport.cjs')
 const {BambuAms,number,integer,label,record,fresh}=require('./bambu-ams.cjs')
 
@@ -15,7 +16,7 @@ const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex
 const mismatch=()=>new BambuError('Die Gerätekennung passt nicht zum Bambu-Drucker. Adresse und Seriennummer prüfen.',true)
 const badStatus=()=>new BambuError('Der Bambu-Drucker meldet keinen gültigen Druckstatus.')
 const frameKeys=('gcode_state gcode_file subtask_name gcode_start_time task_id subtask_id plate_idx mc_percent mc_remaining_time '+
- 'layer_num total_layer_num print_error hms nozzle_temper nozzle_target_temper bed_temper bed_target_temper '+
+ 'nozzle_diameter sdcard layer_num total_layer_num print_error hms nozzle_temper nozzle_target_temper bed_temper bed_target_temper '+
  'chamber_temper cooling_fan_speed spd_mag ams vt_tray vir_slot device fun flag3 '+
  'stg_cur stage print_type hw_switch_state home_flag').split(' ')
 
@@ -34,13 +35,13 @@ function allowsControl(p){
  }
  return known
 }
-function temperatures(p,v){
+function temperatures(p,v,dual){
  for(const [key,name,lo,hi] of [
   ['nozzle_temper','nozzle',-50,600],['nozzle_target_temper','targetNozzle',0,600],
   ['bed_temper','bed',-50,250],['bed_target_temper','targetBed',0,250],['chamber_temper','chamber',0.1,200]
  ])if(own(p,key))v[name]=number(p[key],lo,hi)
  const head=p.device?.extruder?.info
- if(Array.isArray(head)&&(head.length>1||head.length===1&&head[0]?.id!==0))throw mismatch()
+ if(Array.isArray(head)&&(head.length>(dual?2:1)||head.some((e,i)=>e?.id!==i)))throw mismatch()
  const unpack=(raw,key,target,high)=>{
   if(raw===undefined)return
   const packed=integer(raw,0,0xffffffff)
@@ -137,6 +138,8 @@ class BambuStatus{
    this.cancelled=false
    v.percent=v.layer=v.layers=v.left=0
   }
+  if(own(p,'nozzle_diameter'))v.nozzleDiameter=number(p.nozzle_diameter,0.1,2)
+  if(own(p,'sdcard'))v.noCard=p.sdcard===false||p.sdcard===0
   if(own(p,'print_error'))v.error=integer(p.print_error,0,0xffffffff)
   if(own(p,'hms'))v.alert=!Array.isArray(p.hms)||p.hms.length>0
   if(v.error===50348044)this.cancelled=true
@@ -149,12 +152,13 @@ class BambuStatus{
    const fan=integer(p.cooling_fan_speed,0,15)
    v.fan=fan===null?null:Math.round(fan*100/15)
   }
-  temperatures(p,v)
+  const dual=dualBambu('Bambu Lab '+this.model)
+  temperatures(p,v,dual)
   this.ams.update(p,now,full)
   const stopped=this.cancelled&&(v.state==='failed'||prev?.active&&v.state==='idle')
   const state=v.printType==='system'&&active(v.state)?'busy':stopped?'cancelled':v.state
   const identified=!!(job.epoch||job.task||job.subtask||job.gcode||job.name)
-  const readOnly=!this.permitted||!fresh(this.snapshotAt,now,35000)
+  const readOnly=dual||!this.permitted||!fresh(this.snapshotAt,now,35000)
   const attention=!!(v.alert||v.error&&v.error!==50348044)
   const printing=active(state)
   // Never resume an intervention, runout or calibration as a user pause.
@@ -163,11 +167,12 @@ class BambuStatus{
   const blocked=attention||state==='unknown'||printing&&(readOnly||!identified||v.error!==0||!printingStage||!printJob)
   const fields={
    online:true,seen:now,model:'Bambu Lab '+this.model,firmware:this.firmware,state,active:printing,busy:state==='busy',
+   nozzleDiameter:v.nozzleDiameter,canStart:!readOnly&&!attention&&v.error===0&&!v.noCard&&['idle','finished'].includes(state),noCard:v.noCard===true,
    readOnly,blocked,attention,error:v.error===50348044?0:v.error??0,canUpload:false,canList:false,
    percent:state==='finished'?100:printing||terminal(state)?v.percent??0:0,left:printing?v.left??0:0,
    layer:v.layers&&v.layer>v.layers?0:v.layer??0,layers:v.layers??0,mm:null,flow:null,speed:null,
    nozzle:v.nozzle??null,bed:v.bed??null,targetNozzle:v.targetNozzle??null,targetBed:v.targetBed??null,
-   chamber:this.model.startsWith('X1')?v.chamber??null:null,fan:v.fan??null,speedPercent:v.speedPercent??null,
+   chamber:/^(X|H2|P2)/.test(this.model)?v.chamber??null:null,fan:v.fan??null,speedPercent:v.speedPercent??null,
    ...this.ams.view(now)
   }
   track(fields,prev,job,this.job,this.serial,now)

@@ -1,6 +1,6 @@
 # Elegoo Centauri Carbon im Heimnetz
 
-Diese Verbindung ist für den **ursprünglichen Centauri Carbon** mit einer serienmäßigen Düse von 0,2, 0,4, 0,6 oder 0,8 mm ausgelegt. Sie zeigt den laufenden Druck und kann eine geprüfte G-Code-Datei auf dem Gerät ablegen. **Der Druck startet erst am Bedienfeld.** Dort bleiben auch Pause, Fortsetzen, Abbruch, Licht und die Verwaltung des Druckerspeichers.
+Diese Verbindung ist für den **ursprünglichen Centauri Carbon** mit einer serienmäßigen Düse von 0,2, 0,4, 0,6 oder 0,8 mm ausgelegt. Sie zeigt den laufenden Druck und kann eine geprüfte G-Code-Datei auf dem Gerät ablegen. Einfarbige Aufträge ohne CANVAS können nach Bestätigung in Kite starten. Pause, Fortsetzen, Abbruch, Licht und die Verwaltung des Druckerspeichers bleiben am Gerät.
 
 Centauri, Centauri 2 und Centauri Carbon 2 besitzen andere Geräteprofile oder Schnittstellen. Für diese Modelle ist die hier beschriebene Verbindung gesperrt. Auch eine eigene Maschinenvariante ist für diesen Netzwerkweg gesperrt. Die passenden Slicing-Profile stehen davon unabhängig zur Verfügung.
 
@@ -38,7 +38,7 @@ Weitere Hinweise zu Platznummern, Werkzeugwechseln und Spülturm findest du unte
 1. Slice die Platte und prüfe die Werkzeugwege. Öffne in der Vorschau **Übertragen**. Alternativ kannst du einen lokal vorgemerkten Auftrag mit gültiger Zuordnung verwenden.
 2. Wähle den Drucker, prüfe Dateiname, Düse und Material und warte auf einen bestätigten Leerlauf. Bei widersprüchlichen Meldungen oder geänderter CANVAS-Belegung wird die Ablage gesperrt.
 3. Vergleiche im Bestätigungsfenster noch einmal Adresse, Maschinenprofil und Dateinamen mit deinem Gerät. Erst **Datei übertragen** gibt die geprüfte Datei einmalig frei. Abbrechen legt nichts ab.
-4. Warte auf die Bestätigung. Kontrolliere die Datei im lokalen Speicher des Druckers. Prüfe Druckbett, Düse, eingelegtes Filament, gegebenenfalls CANVAS und die freie Bewegung der Maschine. Starte erst dann am Gerät.
+4. Bei **Nur übertragen** kontrollierst und startest du die gespeicherte Datei am Gerät. Bei **Druck starten** prüfst du zuerst Bett, Düse, eingelegtes Filament und Bewegungsraum. Kite kontrolliert Dateiname, Größe und Leerlauf vor dem Start. Mit CANVAS ist der Start am Drucker erforderlich. Siehe [Direkt drucken](LAN-PRINTING.md#direkt-drucken).
 
 Der Anschluss nimmt ausschließlich zur gewählten Vorlage passende, lokal berechnete `.gcode`-Dateien mit überprüfter Zuordnung an. Eine separat geöffnete Fremddatei oder ein Druckpaket im 3MF-Format ist für diesen Weg gesperrt. Die Bestätigung gilt zwei Minuten und verfällt bei einem Wechsel der Verbindung, der Gerätekennung oder relevanter Statusdaten.
 

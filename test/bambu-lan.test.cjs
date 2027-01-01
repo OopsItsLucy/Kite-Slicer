@@ -92,7 +92,7 @@ function noLeak(r){
 test('Bambu · invalid endpoint or profile never starts a timer, opens TLS or fetches a key',async()=>{
  for(const diff of [{ip:'203.0.113.1'},{ip:'localhost'},{ip:'192.168.0.1:8883'},{ip:'127.0.0.1'},{ip:'::1'},
   {port:1883},{port:'8883'},{port:6000},{serial:'#/topic'},{enabled:false},{type:'auto'},{fingerprint:undefined},
-  {fingerprint:'00:11'},{profile:'BBL/Bambu Lab P2S 0.4 nozzle'},{hardware:'{}'},{variant:'custom'}]){
+  {fingerprint:'00:11'},{profile:'BBL/Bambu Lab Unlisted 0.4 nozzle'},{hardware:'{}'},{variant:'custom'}]){
   const r=fixture(diff)
   assert.equal(r.link.isFresh(),false)
   assert.equal(r.link.closed,true)
@@ -434,4 +434,158 @@ test('Bambu · ping, status refresh, stale reports and clean reconnect never reu
  assert.equal(r.link.isFresh(),true)
  assert.deepEqual(r.link.latest.slots,[])
  r.link.close()
+})
+
+// Implicit FTPS double. It intentionally advertises another host in PASV.
+// Neither a real printer nor an internet endpoint is involved.
+function fileTransport(bad=''){
+ const {PassThrough}=require('node:stream')
+ const server={opens:[],writes:[],channel:null,tls:[],file:null}
+ const line=s=>queueMicrotask(()=>server.main.emit('data',Buffer.from(s+'\r\n')))
+ const options=socket=>{
+  socket.setTimeout=()=>{}
+  socket.disableRenegotiation=()=>{}
+  socket.getPeerCertificate=()=>({raw:bad==='pin'?Buffer.from('other unit'):leaf,valid_from:'2020-01-01',valid_to:'2099-12-31'})
+  socket.getSession=()=>Buffer.from('control')
+  return socket
+ }
+ server.open=opts=>{
+  server.opens.push(opts)
+  const socket=options(new PassThrough())
+  queueMicrotask(()=>socket.emit('connect'))
+  return socket
+ }
+ server.secure=opts=>{
+  server.tls.push(opts)
+  if(opts.socket){
+   const data=options(new PassThrough())
+   data.isSessionReused=()=>true
+   if(server.channel==='STOR'){
+    const chunks=[]
+    data.on('data',b=>chunks.push(b))
+    data.on('finish',()=>{server.file=Buffer.concat(chunks);line('226 Copied')})
+   }
+   queueMicrotask(()=>{
+    data.emit('secureConnect')
+    if(server.channel==='RETR'){
+     data.end(bad==='hash'?Buffer.alloc(server.file.length):server.file)
+     line('226 Complete')
+    }
+   })
+   return data
+  }
+  const main=server.main=options(new EventEmitter())
+  main.destroy=()=>{main.closed=true;main.emit('close')}
+  main.end=value=>{server.writes.push(value.trim());main.destroy()}
+  main.write=(bytes,cb)=>{
+   const cmd=String(bytes).trim()
+   server.writes.push(cmd)
+   cb?.()
+   if(cmd==='USER bblp')line('331 Code required')
+   else if(cmd==='PASS '+code)line(bad==='code'?'530 Refused':'230 Logged in')
+   else if(['PBSZ 0','PROT P','TYPE I'].includes(cmd))line('200 OK')
+   else if(cmd==='PASV')line('227 Entering Passive Mode (203,0,113,12,120,21)')
+   else if(/^(STOR|RETR) \//.test(cmd)){server.channel=cmd.slice(0,4);line('150 Binary mode')}
+   else line('500 Bad command')
+  }
+  queueMicrotask(()=>{main.emit('secureConnect');line('220-FTPS service');line('220 Ready')})
+  return main
+ }
+ return server
+}
+const {pair:bambuPair,record:bambuRecord}=require('../core/bambu-device.cjs')
+const {sendBambu,passive}=require('../core/bambu-ftps.cjs')
+const {canTransfer}=require('../core/print-capability.mjs')
+const {project}=require('../core/bambu-mqtt.cjs')
+const fileDevice={...device,bambuFiles:true,fileFingerprint:fingerprint}
+const bytes=Buffer.from('mock plate archive')
+const expected={sha:createHash('sha256').update(bytes).digest('hex'),bytes:bytes.length}
+const sampleName='Test-87654321.gcode.3mf'
+const md5='d41d8cd98f00b204e9800998ecf8427e'
+test('Bambu · existing status/camera pairing never silently extends trust to the file service',async()=>{
+ const stored=bambuRecord({...device,bambuFiles:false})
+ stored.secret='vault'
+ assert.equal(canTransfer(stored),false)
+ const ports=[]
+ const probe=async target=>{ports.push(target.port);return {...target,fingerprint}}
+ const value={...stored,bambuFiles:true,fileFingerprint:'ee'.repeat(32)}
+ await assert.rejects(bambuPair(value,stored,async()=>false,'de',probe,probe),/abgebrochen/)
+ const paired=await bambuPair(value,stored,async(_q,details)=>details.includes('FTPS · 990'),'de',probe,probe)
+ assert.deepEqual(ports,[990,990])
+ const updated=bambuRecord(paired,stored)
+ assert.equal(updated.secret,'vault')
+ assert.equal(updated.fileFingerprint.replaceAll(':','').toLowerCase(),fingerprint)
+ assert.equal(canTransfer(updated),true)
+ assert.equal(bambuRecord({...updated,bambuFiles:false},updated).fileFingerprint,'')
+})
+test('Bambu · FTPS restricts passive transfers to the same pinned host and reads back the staged bytes',async()=>{
+ const network=fileTransport()
+ const options={device:fileDevice,filename:sampleName,getKey:()=>code,expected,bytes,guard(){},network}
+ await sendBambu(options)
+ assert.equal(network.main.closed,true)
+ assert.equal(network.file.equals(bytes),true)
+ assert.equal(network.tls[0].host,device.ip);assert.equal(network.tls[0].port,990)
+ assert.ok(network.opens.length===2&&network.opens.every(o=>o.host===device.ip&&o.port===30741))
+ assert.ok(network.tls.slice(1).every(o=>o.session.toString()==='control'))
+ assert.deepEqual(network.writes,['USER bblp','PASS '+code,'TYPE I','PBSZ 0','PROT P','PASV','STOR /'+sampleName,'PASV','RETR /'+sampleName,'QUIT'])
+ for(const bad of ['bad response','227 (10,0,0,1,1,12)','227 (10,0,0,1,256,255)'])assert.throws(()=>passive(bad))
+ for(const bad of ['pin','hash','code']){
+  const network=fileTransport(bad)
+  await assert.rejects(sendBambu({...options,network}),e=>!e.message.includes(code))
+  if(bad==='pin')assert.equal(network.writes.length,0)
+  if(bad==='code')assert.equal(network.opens.length,0)
+ }
+ for(const filename of ['../test.gcode.3mf','invalid.gcode','a\r\nQUIT.gcode.3mf','https://invalid/job.gcode.3mf'])
+  await assert.rejects(sendBambu({...options,filename}))
+})
+test('Bambu · print requires readback and a new complete MQTT status. A receipt is single use.',async t=>{
+ const r=fixture(fileDevice)
+ t.after(()=>r.link.close())
+ r.online({gcode_state:'IDLE',nozzle_diameter:'0.4'})
+ assert.equal(r.link.latest.canStart,true)
+ assert.equal(r.link.latest.nozzleDiameter,.4)
+ r.link.fileNetwork=fileTransport()
+ const item={id:device.profile,packet:expected,plateMD5:md5}
+ const job={filename:sampleName,plateMD5:md5,slots:2,mapping:[{tool:0,channel:3},{tool:1,channel:1}],calibrate:true}
+ const send=r.link.prepareUpload(item,{id:item.id,model:'Bambu Lab A1 mini'})
+ await send(sampleName,bytes,()=>{})
+ assert.equal(r.peer.actions().length,0)
+ assert.throws(()=>r.link.prepareStart(job))
+ const checked=r.link.confirmFile(sampleName,item,()=>{})
+ r.peer.receive(status({gcode_state:'IDLE',nozzle_diameter:'0.4'}))
+ await checked
+ const dispatch=r.link.prepareStart(job)
+ assert.equal(r.peer.actions().length,0)
+ const ack=dispatch()
+ assert.throws(()=>dispatch())
+ const [print]=r.peer.actions()
+ assert.deepEqual(print.ams_mapping,[3,1])
+ assert.deepEqual(print.ams_mapping2,[{ams_id:0,slot_id:3},{ams_id:0,slot_id:1}])
+ assert.equal(print.param,'Metadata/plate_1.gcode')
+ assert.equal(print.url,'ftp:///'+sampleName)
+ assert.equal(print.command,'project_file')
+ assert.equal(print.bed_leveling,true)
+ assert.equal(print.use_ams,true)
+ r.peer.receive({print:{command:'project_file',sequence_id:print.sequence_id,result:'SUCCESS'}})
+ assert.equal(await ack,'requested')
+ assert.equal(r.peer.actions().length,1)
+ noLeak(r)
+})
+test('Bambu · file references and material mappings cannot change to other commands or machines',()=>{
+ const job={filename:sampleName,plateMD5:md5,slots:1,mapping:[]}
+ const x1={...device,profile:'BBL/Bambu Lab X1 Carbon 0.4 nozzle'}
+ const frame=unwrap(project(x1,13,job))
+ assert.equal(frame.field(),requestTopic)
+ const {print}=JSON.parse(frame.tail())
+ assert.equal(print.url,'file:///sdcard/'+sampleName)
+ assert.equal(print.use_ams,false)
+ for(const change of [{filename:'../unsafe.gcode.3mf'},{slots:2},{plateMD5:''},{mapping:[{tool:0,channel:4}]},
+  {mapping:[{tool:0,channel:1},{tool:0,channel:1}]}])assert.throws(()=>project(device,2,{...job,...change}))
+})
+test('Bambu · read-only firmware may receive a separately paired file but never a start command',t=>{
+ const r=fixture(fileDevice)
+ t.after(()=>r.link.close())
+ r.online({gcode_state:'IDLE',fun:'20000000'})
+ assert.equal(r.link.latest.canStart,false);assert.equal(r.link.latest.canUpload,true)
+ assert.equal(r.peer.actions().length,0)
 })

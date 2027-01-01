@@ -46,13 +46,13 @@ test('Bambu · canonical device identity, pin and local code reject delimiters, 
  for(const wrong of [serial+'#',serial+'+',serial+'/',serial+'.local','Ａ123456789'])assert.throws(()=>bambuSerial(wrong))
  for(const wrong of [null,'','f'.repeat(63),'g'.repeat(64),'a:'.repeat(63)+'a',digest(primary)+':','f'.repeat(65)])
   assert.throws(()=>bambuPin(wrong))
- for(const name of ['P1P','P1S','A1','A1 mini','X1','X1 Carbon','X1E'])for(const nozzle of [2,4,6,8]){
+ for(const name of ['P1P','P1S','A1','A1 mini','X1','X1 Carbon','X1E','P2S','A2L','H2S','H2D','H2D Pro','H2C','X2D'])for(const nozzle of [2,4,6,8]){
   const profile='BBL/Bambu Lab '+name+' 0.'+nozzle+' nozzle'
   assert.equal(bambuModel(profile),name)
-  assert.equal(bambuHasCamera(profile),!name.startsWith('X1'))
+  assert.equal(bambuHasCamera(profile),/^(A1|P1)/.test(name))
  }
  for(const wrong of [null,'',{},target.profile+' custom',target.profile.replace('BBL','Other'),
-  target.profile.replace('P1P','H2D'),target.profile.replace('0.4','0.9')])assert.equal(bambuModel(wrong),'')
+  target.profile.replace('P1P','H20'),target.profile.replace('0.4','0.9')])assert.equal(bambuModel(wrong),'')
 })
 test('Bambu · explicit TLS probes contact only one selected LAN service and write no application bytes',async()=>{
  for(const port of [8883,6000]){

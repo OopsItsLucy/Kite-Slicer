@@ -74,6 +74,6 @@ Add an allowance for handling losses and a reserve. **Pausen testen** re-slices 
 
 ## Keep projects and devices separate
 
-A printer profile describes how to prepare a job. Network monitoring, file transfer and camera access require a supported device connection. A printer that uses removable media can still have a local record and assigned spools. Connecting to a device is optional.
+A printer profile describes how to prepare a job. Network monitoring, file transfer and camera access require a supported device connection. A printer that uses removable media can still have a local record and assigned spools. Connecting to a device is optional. See [Print over LAN](LAN-PRINTING.md) for individual models, configuration, file checks and start requirements.
 
 Save an editable **.slicer** project before experimenting. For sharing, use **Share a 3MF** and review the export options. Keep private builds, device backups, camera footage and personal profiles off public issue trackers. A small sample model and the built-in system report are good starting points when reporting a problem.

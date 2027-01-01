@@ -8,23 +8,7 @@ const invalid=()=>new BambuError('Unerwartete Antwort des Bambu-Druckers. Verbin
 const utf8=new TextDecoder('utf-8',{fatal:true})
 const reportTopic=serial=>'device/'+serial+'/report'
 const requestTopic=serial=>'device/'+serial+'/request'
-function field(value){
- const length=Buffer.byteLength(value)
- const bytes=Buffer.allocUnsafe(length+2)
- bytes.writeUInt16BE(length,0)
- bytes.write(value,2)
- return bytes
-}
-function packet(header,...parts){
- let remaining=parts.reduce((sum,bytes)=>sum+bytes.length,0)
- const prefix=[header]
- do{
-  const digit=remaining&127
-  remaining>>>=7
-  prefix.push(remaining?digit|128:digit)
- }while(remaining)
- return Buffer.concat([Buffer.from(prefix),...parts])
-}
+const {field,packet,reader:decode}=require('./mqtt31.cjs')
 function login(code){
  const clientId='kite'+randomBytes(9).toString('hex')
  const password=field(code)
@@ -42,6 +26,31 @@ function request(serial,command,id){
  const payload={[commands[command]]:{command,sequence_id:String(id)}}
  return packet(0x30,field(requestTopic(serial)),Buffer.from(JSON.stringify(payload)))
 }
+// Project starts have their own typed builder. The ordinary command API
+// still cannot start a job or supply arbitrary G-code, URLs or options.
+function project(target,id,{filename,plateMD5,slots,mapping,calibrate}){
+ const {checkedName}=require('./bambu-ftps.cjs')
+ const {bambuModel,bambuSerial}=require('./bambu-transport.cjs')
+ const model=bambuModel(target.profile)
+ if(require('./print-capability.mjs').dualBambu('Bambu Lab '+model))throw invalid()
+ if(!model||!checkedName(filename)||typeof plateMD5!=='string'||!/^[\da-f]{32}$/i.test(plateMD5)||
+    !Number.isSafeInteger(id)||id<1||!Number.isInteger(slots)||slots<1||slots>16||
+    !Array.isArray(mapping)||!mapping.length&&slots!==1)throw invalid()
+ const ams=Array(slots).fill(-1)
+ for(const {tool,channel} of mapping){
+  if(!Number.isInteger(tool)||tool<0||tool>=slots||ams[tool]!==-1||!Number.isInteger(channel)||
+     channel<0||channel>=16||ams.includes(channel)||model.startsWith('A')&&channel>3)throw invalid()
+  ams[tool]=channel
+ }
+ const use_ams=mapping.length>0
+ const print={command:'project_file',sequence_id:String(id),param:'Metadata/plate_1.gcode',
+  project_id:'0',profile_id:'0',task_id:'0',subtask_id:'0',subtask_name:filename.slice(0,-10),
+  url:(model.startsWith('X1')?'file:///sdcard/':'ftp:///')+filename,
+  file:filename,md5:plateMD5,bed_type:'auto',bed_leveling:calibrate===true,timelapse:false,flow_cali:false,
+  vibration_cali:false,layer_inspect:false,use_ams,ams_mapping:ams}
+ if(use_ams&&ams.every(n=>n>=0))print.ams_mapping2=ams.map(n=>({ams_id:Math.floor(n/4),slot_id:n%4}))
+ return packet(0x30,field(requestTopic(bambuSerial(target.serial))),Buffer.from(JSON.stringify({print})))
+}
 function report(serial,payload){
  if(payload.length<2)throw invalid()
  const n=payload.readUInt16BE(0)
@@ -52,37 +61,5 @@ function report(serial,payload){
  if(!value||typeof value!=='object'||Array.isArray(value))throw invalid()
  return value
 }
-// Decode multiple or fragmented packets without repeatedly concatenating
-// an accumulating buffer. The declared length is bounded before allocation.
-function reader(consume){
- let header=null,length=0,digits=0,payload,offset=0
- return chunk=>{
-  let pos=0
-  while(pos<chunk.length){
-   if(header===null){
-    header=chunk[pos++]
-    if(![0x20,0x90,0x30,0x31,0xd0].includes(header))throw invalid()
-   }
-   if(!payload){
-    if(pos===chunk.length)return
-    const byte=chunk[pos++]
-    length+=(byte&127)*128**digits
-    digits++
-    if(length>262144||digits>=3&&(byte&128))throw invalid()
-    if(byte&128)continue
-    if(digits>1&&byte===0||header===0x20&&length!==2||header===0x90&&length!==3||
-       header===0xd0&&length!==0||header>>4===3&&length<3)throw invalid()
-    payload=Buffer.allocUnsafe(length)
-   }
-   const n=chunk.copy(payload,offset,pos)
-   pos+=n
-   offset+=n
-   if(offset!==length)return
-   consume(header,payload)
-   header=null
-   digits=length=offset=0
-   payload=null
-  }
- }
-}
-module.exports={login,subscribe,request,report,reader,invalid}
+const reader=receive=>decode(receive,invalid)
+module.exports={login,subscribe,request,report,reader,invalid,project}

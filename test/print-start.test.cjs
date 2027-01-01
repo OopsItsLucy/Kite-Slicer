@@ -1,7 +1,7 @@
 'use strict'
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { boxes, Creality, HttpDevice } = require('../core/devices.cjs')
+const { boxes, Creality, HttpDevice, parseK1 } = require('../core/devices.cjs')
 const { startSupported } = require('../core/print-capability.mjs')
 const { verifyIdle, mappingFor, locateCreality, routes } = require('../core/print-start.cjs')
 
@@ -21,6 +21,26 @@ test('Direct start requires a supported variant, matching live model and an idle
   }
   assert.equal(startSupported('storage', profile), false)
   assert.equal(startSupported('creality', 'Unknown model'), false)
+})
+
+test('Creality · finished stays finished while confirmed standby permits another reviewed job', () => {
+  const d = {type:'creality'}
+  const done = {model:'K1', state:2, deviceState:0, printProgress:100, printLeftTime:0,
+    targetBedTemp0:0, targetNozzleTemp:0, err:{errcode:0}, realTimeSpeed:10, realTimeFlow:0.04}
+  const parsed = change => ({...parseK1({...done, ...change}), online:true})
+  const verify = change => verifyIdle(d,parsed(change),'Creality K1')
+  assert.equal(parsed().state,'finished')
+  for (const err of [null, {}, {errcode: ''}, {errcode: false}]) assert.throws(()=>verify({state:0,err}))
+  assert.equal(parsed().active,false)
+  verify()
+  verify({state:'2',deviceState:'0',printLeftTime:'0',printProgress:'100.0',err:{errcode:'0'}})
+  for(const key of ['deviceState','printProgress','printLeftTime','targetBedTemp0','targetNozzleTemp','state','err']){
+    for(const bad of [false,null,undefined,[],{},'', '  ', '0abc',NaN]) assert.throws(()=>verify({[key]:bad}))
+  }
+  for(const change of [{deviceState:1},{deviceState:1,state:0},{printProgress:99.9},{printLeftTime:1},
+    {targetBedTemp0:50},{targetNozzleTemp:220},{upgradeStatus:1},{bedTempAutoPid:1},{nozzleTempAutoPid:1},
+    {feedState:1},{aiPausePrint:1},{repoPlrStatus:1},{err:{errcode:4}},{err:{errcode:null}},{model:'K1C'},
+    ...[1,3,4,5,6].map(state=>({state}))]) assert.throws(()=>verify(change))
 })
 
 for (const model of ['Creality K1 Max 2025', 'Creality K1C 2025']) {

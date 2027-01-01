@@ -16,6 +16,10 @@ Für den Druck per USB kannst du unter **Einrichten** deinen Kobra 2 Pro als eig
 
 Eine [separate Kamera](DATENTRAEGER.md) kann unabhängig vom Drucker im eigenen Netzwerk laufen. Aus ihrem Bild lässt sich kein verlässlicher Filamentverbrauch ableiten.
 
+## LAN-Verbindung ab 0.22.3
+
+Kobra 3, 3 V2, 3 Max, 3 Max V2, 4, S1, S1 Max und X haben in Kite einen eigenen LAN-Anschluss. Anleitung und Grenzen findest du unter [Direkt drucken](LAN-PRINTING.md#direkt-drucken). Für andere Modelle bleibt die Übertragung über Wechseldatenträger oder einen tatsächlich eingerichteten, kompatiblen Druckserver. Ein bestehender USB-Eintrag lässt sich über **Verbindung bearbeiten** umstellen.
+
 ## Umfang der Version 0.14
 
 Der Windows-Prüflauf umfasst 33 Anycubic-Modelle und 56 Kombinationen mit Düsen. Die Auswahl der Düsen ist an vorhandene Profile gebunden. Drittanbieter-Umbauten brauchen eine eigene Prüfung.

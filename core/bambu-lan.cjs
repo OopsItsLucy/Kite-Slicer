@@ -1,7 +1,9 @@
 'use strict'
 // Manual LAN connections only. No discovery, cloud, pairing changes,
-// signature emulation, console, file transfer or print start.
+// signature emulation or console. File access is paired separately.
 const {randomInt}=require('node:crypto')
+const {setTimeout:delay}=require('node:timers/promises')
+const {sendBambu}=require('./bambu-ftps.cjs')
 const {BambuError,safeError,bambuSerial,bambuPin,bambuCode,bambuModel,bambuHasCamera,
  endpoint,matches,openTLS,access,writeSecret,probeBambu,bambuCamera}=require('./bambu-transport.cjs')
 const mqtt=require('./bambu-mqtt.cjs')
@@ -46,6 +48,7 @@ class BambuLan{
   this.getKey=getKey
   this.now=options.now||Date.now
   this.connect=options.connect
+  this.fileNetwork=options.fileNetwork
   this.clearTimer=options.clearInterval||clearInterval
   this.closed=false
   this.session=null
@@ -140,6 +143,14 @@ class BambuLan{
   s.status.version(msg.info)
   const p=msg.print
   if(!record(p))return
+  if(p.command==='project_file'){
+   if(s.startReply&&String(p.sequence_id)===String(s.startReply.sequence)&&typeof p.result==='string'){
+    const accepted=p.result.toLowerCase()==='success'
+    s.startReply.settle(accepted?'requested':'uncertain')
+    if(!accepted){s.denied=true;this.publish(s)}
+   }
+   return
+  }
   if(s.pending&&p.command===actionNames[s.pending.command]&&
      (p.sequence_id===s.pending.id||p.sequence_id===String(s.pending.id))){
    // An echo carries no outcome. Keep waiting for the printer's state.
@@ -154,6 +165,8 @@ class BambuLan{
   }
   const fields=s.status.update(p,this.now())
   if(!fields)return
+  if(p.msg===0||p.msg===undefined&&Object.hasOwn(p,'gcode_state'))s.snapshotCount=(s.snapshotCount||0)+1
+  if(s.startReply&&fields.active)s.startReply.settle('requested')
   this.retry=3000
   checkResult(s,fields)
   this.publish(s)
@@ -161,7 +174,13 @@ class BambuLan{
  publish(s){
   const status=s.status.fields
   if(!status||this.closed||s!==this.session)return
+  const files=!!this.config.fileFingerprint&&this.config.bambuFiles===true
+  const canUpload=files&&!status.attention&&!status.noCard&&!status.active&&!status.busy&&!s.pending&&
+   ['idle','finished'].includes(status.state)
   this.latest={...status,readOnly:status.readOnly||s.denied,blocked:status.blocked||s.denied||!!s.pending,
+   canUpload,canStart:canUpload&&status.canStart&&!s.denied&&!status.readOnly,
+   uploadIssue:canUpload?'':'Bambu-Drucker muss frei sein. Speicherkarte und Dateifreigabe prüfen.',
+   startIssue:status.readOnly||s.denied?'Die Firmware erlaubt keinen lokalen Druckstart. LAN-Freigabe am Bambu prüfen.':'Druckstatus und Speicherkarte am Bambu prüfen.',
    commandPending:!!s.pending}
   this.emit(this.latest)
  }
@@ -195,6 +214,7 @@ class BambuLan{
   this.session=null
   if(!s)return
   settle(s,new BambuError(unconfirmed))
+  s.startReply?.settle('uncertain')
   try{s.socket?.destroy()}catch{}
  }
  drop(s,error){
@@ -221,6 +241,68 @@ class BambuLan{
   const s=this.session,now=this.now()
   return !this.closed&&s?.phase==='reports'&&!s.socket.destroyed&&matches(this.config,this.target)&&
    fresh(s.status.fields?.seen,now,20000)&&fresh(s.status.stateAt,now,35000)&&fresh(s.status.snapshotAt,now,35000)
+ }
+ prepareUpload(item,profile){
+  const s=this.session,d=this.config,revision=s?.status?.revision
+  let used=false
+  const verify=()=>{
+   this.ensure(s)
+   if(s.status.revision!==revision||!this.isFresh()||!this.latest.canUpload||!d.fileFingerprint||!item.packet||
+      item.id!==d.profile||item.id!==profile.id||this.latest.model!==profile.model)throw new BambuError(changed)
+  }
+  verify()
+  return async(filename,bytes,assertCurrent)=>{
+   if(used)throw new BambuError(changed)
+   used=true
+   const guard=()=>{assertCurrent();verify()}
+   guard()
+   await sendBambu({device:d,getKey:this.getKey,filename,bytes,expected:item.packet,guard,network:this.fileNetwork})
+   guard()
+   s.receipt={filename,item,revision:s.status.revision,at:this.now()}
+  }
+ }
+ async confirmFile(filename,item,check){
+  const s=this.session
+  this.ensure(s)
+  const proof=s.receipt
+  if(proof?.filename!==filename||proof.item!==item||!fresh(proof.at,this.now(),15000))
+   throw new BambuError(changed)
+  check()
+  // Require a new complete printer snapshot *after* verifying both transfers.
+  const snapshot=s.snapshotCount||0
+  this.#snapshot(s)
+  for(let n=0;n<100;n++){
+   await delay(100)
+   check()
+   if(this.session!==s||s.status.revision!==proof.revision)throw new BambuError(changed)
+   if(s.snapshotCount>snapshot){proof.confirmed=true;return}
+  }
+  throw new BambuError(stale)
+ }
+ prepareStart(job){
+  const s=this.session
+  this.ensure(s)
+  const proof=s.receipt
+  if(!proof?.confirmed||proof.filename!==job.filename||proof.item.plateMD5!==job.plateMD5||
+     proof.revision!==s.status.revision||!this.latest.canStart||!this.isFresh()||s.pending||s.denied)
+   throw new BambuError(changed)
+  const sequence=++s.sequence,frame=mqtt.project(this.target,sequence,job)
+  return ()=>{
+   this.ensure(s)
+   if(!this.isFresh()||s.receipt!==proof||!this.latest.canStart||s.status.revision!==proof.revision||
+      s.pending||s.denied||!fresh(proof.at,this.now(),27000))throw new BambuError(changed)
+   s.receipt=null;s.action++
+   return new Promise(resolve=>{
+    const timer=setTimeout(()=>settle('uncertain'),12000)
+    const settle=value=>{
+     clearTimeout(timer)
+     s.startReply=null
+     resolve(value)
+    }
+    s.startReply={sequence,settle}
+    try{this.#write(s,frame)}catch{settle('uncertain')}
+   })
+  }
  }
  // Take the proof before displaying the native confirmation. Any change
  // of session, job, permissions or print state invalidates it, even if the

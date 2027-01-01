@@ -23,7 +23,8 @@
 .review-facts b{display:block;font-size:1.03em}
 .review-facts small{color:var(--muted);display:block;line-height:1.5;margin-top:3px;font-size:.94em}
 .review-facts .review-duration{flex:none;padding-left:14px;border-left:1px solid var(--stroke);text-align:right}
-.review-target{gap:12px}
+.review-target{gap:12px;align-items:flex-end}
+.review-target .btn{min-height:37px;flex-shrink:0}
 .review-target label{flex:1;min-width:0}
 .review-slot-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .review-slot-title select{max-width:230px}

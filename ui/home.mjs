@@ -5,7 +5,7 @@ import { printerImage } from './printer-picture.mjs'
 import { displayPrinter } from './printer-name.mjs'
 import { modeLabels, deviceStatus } from './shell.mjs'
 import { fitsDevice } from '../core/machine.mjs'
-import { startSupported } from '../core/print-capability.mjs'
+import { canRequestPrint } from '../core/print-capability.mjs'
 import { miniature } from './miniature.mjs'
 
 // A thumbnail is made from the already open plate. Never re-open paths on startup.
@@ -68,7 +68,7 @@ function currentWork() {
   if (S.deferredRecovery && S.boot.recovery) markup += prompt('recover','history',lx('Arbeitskopie wiederherstellen'),when(S.boot.recovery.when))
   if (open) markup += prompt('navigate','layers-3',lx('Projekt fortsetzen'),S.name + (S.dirty ? ' · ' + lx('Ungespeicherte Änderungen') : ''))
   const cached=S.previews.get(S.plate.id)
-  if(open&&cached?.token&&S.devices.some(d=>fitsDevice(d,cached.id,cached.hardware)&&startSupported(d.type,S.meta.model))) {
+  if(open&&cached?.token&&S.devices.some(d=>fitsDevice(d,cached.id,cached.hardware)&&canRequestPrint(d,S.meta.model,cached.tools?.length))) {
     markup+='<div class="home-print">'+btn('preview',lx('Vorschau'),'layers-3')+btn('printNow',lx('Druck starten'),'printer','primary')+'</div>'
   }
   return markup

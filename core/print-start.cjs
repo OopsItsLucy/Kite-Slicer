@@ -6,18 +6,29 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { parseMoon, parseOcto, request } = require('./devices.cjs')
 const { parsePrusa, fetchPrusa } = require('./prusalink.cjs')
 const { fitsDevice } = require('./machine.mjs')
-const { startSupported } = require('./print-capability.mjs')
+const { canRequestPrint, crealityName } = require('./print-capability.mjs')
+const { lanSlots } = require('./lan-slots.cjs')
 const issued = new WeakMap()
 
 const clean = v => String(v ?? '').trim().toUpperCase()
-const k1model = value => clean(value).replace(/^CREALITY[ _-]*/,'').replace(/([_ -]CFS-?C?|[ _-]20\d\d|[ _-]COMBO|[ _-]PRINTER)(?=$|[ _-])/g,'').replace(/\s/g,'')
+const localJob = type => type==='bambu' || type==='anycubic'
+const singleJob = type => ['duet','dsf','elegoo'].includes(type)
 const available = s => s?.online && !s.active && !s.busy && !s.blocked && !s.attention && !s.error
 
 function verifyIdle(device, state, model) {
+  if (state?.online && localJob(device.type) && (state.readOnly || !state.canStart)) {
+    throw Error(state.startIssue || 'Das Gerät erlaubt gerade keinen lokalen Druckstart.')
+  }
   if (!available(state)) throw Error('Gerät ist beschäftigt oder meldet einen Fehler.')
   if (device.type === 'creality') {
-    if (state.state !== 'idle') throw Error('Drucker muss bereit sein. Vorherigen Auftrag am Gerät abschließen.')
-    if (!state.model || k1model(state.model) !== k1model(model)) throw Error('Gemeldetes Druckermodell und Profil prüfen.')
+    if (state.state === 'finished') {
+      if (state.readyAfterFinish !== true) throw Error('Druck beendet. Warte, bis der Drucker frei ist und beide Heizungen abgeschaltet sind. Hinweise am Gerät prüfen.')
+    } else if (state.state !== 'idle') throw Error('Drucker muss bereit sein. Vorherigen Auftrag am Gerät abschließen.')
+    if (!state.model || crealityName(state.model) !== crealityName(model)) throw Error('Gemeldetes Druckermodell und Profil prüfen.')
+  } else if (device.type==='elegoo'&&state.canvas) {
+    throw Error('Direktstart mit CANVAS ist nicht eingerichtet. Am Gerät starten.')
+  } else if (localJob(device.type)) {
+    if (!['finished','idle'].includes(state.state) || state.model!==model) throw Error('Gerätestatus und Druckermodell prüfen.')
   } else if (state.state !== 'idle' && !(device.type === 'moonraker' && ['finished','cancelled'].includes(state.state))) {
     throw Error('Der Drucker meldet keine freie Druckplatte.')
   }
@@ -148,13 +159,25 @@ function pending(link) {
 }
 function checkPlan({device,link,item,profile,choice,shown}) {
   if (!fitsDevice(device,item.id,item.hardware) || profile?.id!==item.id || profile.block ||
-      !startSupported(device.type,profile.model)) throw Error('Die Druckervariante passt nicht zum Direktstart.')
+      !canRequestPrint(device,profile.model,item.slots)) throw Error('Die Druckervariante passt nicht zum Direktstart.')
   if (!link.isFresh() || !shown?.online) throw Error('Druckerstatus veraltet.')
   if (pending(link)) throw Error('Start bereits angefordert. Status am Drucker prüfen.')
   if (choice.checked!==true) throw Error('Bitte die freie Druckplatte, Düse und Material prüfen.')
   materialsOf(item)
   verifyIdle(device,shown,profile.model)
   verifyIdle(device,link.latest,profile.model)
+  if (singleJob(device.type)) {
+    if(item.slots!==1||choice.source!=='external'||item.used.length!==1||item.used[0]!==0)throw Error('Für diesen Direktstart wird eine einfarbige Platte benötigt.')
+    return []
+  }
+  if (localJob(device.type)) {
+    const tools=materialsOf(item)
+    const first=lanSlots(device.type,item,tools,shown,choice,shown.boxSeen||Date.now())
+    const current=lanSlots(device.type,item,tools,link.latest,choice)
+    if (JSON.stringify(first)!==JSON.stringify(current)) throw Error('Die Belegung am Drucker hat sich geändert. Bitte erneut öffnen und vergleichen.')
+    if (link.latest.nozzleDiameter!=null && link.latest.nozzleDiameter!==profile.nozzle) throw Error('Düsendurchmesser am Gerät und im Profil stimmen nicht überein.')
+    return current
+  }
   if (device.type!=='creality') return []
   const initial=mappingFor(item,shown,choice,shown.boxSeen||Date.now())
   const latest=mappingFor(item,link.latest,choice)
@@ -168,6 +191,18 @@ async function startStored(ctx,{assertCurrent,progress,key,filename,storage}) {
   const {device,link,item,profile,choice}=ctx
   const k1=device.type==='creality'
   const check=()=>{assertCurrent();return checkPlan(ctx)}
+  if (localJob(device.type)||singleJob(device.type)) {
+    check()
+    progress('checking')
+    await link.confirmFile(filename,item,check)
+    const mapping=check()
+    // Prepare the command completely before recording the irreversible step.
+    const dispatch=link.prepareStart({filename,mapping,slots:item.slots,plateMD5:item.plateMD5,calibrate:choice.calibrate===true})
+    check()
+    progress('starting')
+    issued.set(link,{at:Date.now(),filename})
+    try {return await dispatch()} catch {return 'uncertain'}
+  }
   const target=routes(device.type,filename,storage)
   check()
   progress('checking')

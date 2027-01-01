@@ -2,6 +2,7 @@
 // A probe does a TLS handshake only. For a live connection the caller supplies
 // a previously approved certificate fingerprint for this particular service.
 const tls=require('node:tls')
+const {bambuProfile}=require('./print-capability.mjs')
 const {isIPv4}=require('node:net')
 const {createHash}=require('node:crypto')
 
@@ -32,7 +33,7 @@ function bambuCode(value){
  return s
 }
 function bambuModel(profile){
- return typeof profile==='string'&&/^BBL\/Bambu Lab (A1(?: mini)?|P1[PS]|X1(?: Carbon|E)?) 0\.[2468] nozzle$/.exec(profile)?.[1]||''
+ return bambuProfile(profile).slice('Bambu Lab '.length)
 }
 const bambuHasCamera=profile=>/^(A1|P1)/.test(bambuModel(profile))
 function address(ip,serial,port){
@@ -43,7 +44,7 @@ function address(ip,serial,port){
 function endpoint(config,image=false){
  if(config?.type!=='bambu'||config.enabled===false||config.port!==8883||
     !bambuModel(config.profile)||config.hardware||config.variant)
-  throw new BambuError('Eine unveränderte Bambu-Vorlage für A1, P1 oder X1 und Port 8883 wählen.',true)
+  throw new BambuError('Eine unveränderte Bambu-Vorlage und Port 8883 wählen.',true)
  if(image&&(!bambuHasCamera(config.profile)||config.cameraPort!==6000))
   throw new BambuError('Für das Kamerabild einen A1 oder P1 mit Port 6000 wählen.',true)
  const main=bambuPin(config.fingerprint)
@@ -125,6 +126,11 @@ function onceTLS(target,options,ready,receive){
   }catch(e){finish(e)}
  })
 }
+async function probeFileService(config,options={}){
+ // A separate probe keeps status-only profiles from trusting FTPS.
+ const target={...address(config?.ip,config?.serial,8883),port:990}
+ return onceTLS(target,options,(_socket,fingerprint,accept)=>accept({...target,fingerprint}))
+}
 async function probeBambu(config,options={}){
  const target=address(config?.ip,config?.serial,config?.port??8883)
  return onceTLS(target,options,(_socket,fingerprint,accept)=>accept({...target,fingerprint}))
@@ -170,4 +176,4 @@ async function bambuCamera(config,getKey,signal,options={}){
  return image
 }
 module.exports={BambuError,safeError,bambuSerial,bambuPin,bambuCode,bambuModel,bambuHasCamera,
- endpoint,matches,openTLS,access,writeSecret,probeBambu,bambuCamera}
+ endpoint,matches,openTLS,access,writeSecret,probeBambu,bambuCamera,probeFileService,peer}

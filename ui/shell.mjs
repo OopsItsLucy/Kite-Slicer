@@ -2,7 +2,7 @@ import {lx,isEnglish,labels,setLanguage,uiLanguage} from './language.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess} from './base.mjs'
 import {bed,world,bounds,combined,groupOf,applyAround,shift,ground,center,makeMatrix,setMatrix,snapshot,restore,record,changed,pick,select,roleColors,hasTower,towerRect,checkPlate,canUndo,canRedo,undo,edit,arrange,autoPlates,nextPlate,copyModels,newPlate} from './document.mjs'
 import {fitsDevice} from '../core/machine.mjs'
-import {startSupported} from '../core/print-capability.mjs'
+import {canTransfer,canRequestPrint} from '../core/print-capability.mjs'
 const views=[
  ['home','Start','house'],
  ['prepare','Vorbereiten','box'],
@@ -73,8 +73,8 @@ export function plates(){
  let busy=S.working
  let actions=is?'<div class="split-button">'+btn('export',lx('G-Code speichern'),'download','big primary')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>':'<div class="split-button">'+btn('slice',lx('Platte slicen'),'layers-3','big primary','',lx('Druckdatei berechnen · Strg+R'),!S.models.some(x=>x.printable)||!!S.meta.block)+ib('sliceMenu','chevron-up',lx('Weitere Optionen'))+'</div>'
  if(is&&!external&&S.preview?.token){
-  const targets=S.devices.filter(d=>!['storage','bambu'].includes(d.type)&&fitsDevice(d,S.preview.id,S.preview.hardware))
-  const direct=targets.some(d=>startSupported(d.type,S.meta.model))
+  const targets=S.devices.filter(d=>canTransfer(d)&&fitsDevice(d,S.preview.id,S.preview.hardware))
+  const direct=targets.some(d=>canRequestPrint(d,S.meta.model,S.preview.tools?.length))
   const copy=targets.length?btn('transfer',lx('Nur übertragen'),'send','big store-plate'):btn('printMedia',lx('Datenträger'),'usb','big')
   if(direct)actions='<div class="split-button">'+ib('export','download',lx('G-Code speichern'),'','outline')+ib('exportMenu','chevron-up',lx('Weitere Ausgaben'))+'</div>'+btn('printNow',lx('Druck starten'),'printer','big primary')
   actions=ib('enqueue','list-plus',lx('Für später vormerken'),'','outline')+copy+actions

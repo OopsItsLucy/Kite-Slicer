@@ -1,7 +1,8 @@
 # Installation test for disposable GitHub-hosted Windows runners only.
 # -Smoke also runs the online first launch and the offline relaunch.
 # The caller supplies NODE_PATH for playwright-core.
-# -UpgradeFrom 0.22.1 builds a synthetic older MSI from the current payload.
+# -UpgradeFrom uses a pinned published installer when -PreviousSetup is set.
+# Otherwise a synthetic older MSI is built from the current payload.
 # The desktop directory defaults to "desktop" next to the supplied MSI.
 [CmdletBinding()]
 param(
@@ -9,6 +10,7 @@ param(
     [Parameter(Mandatory)][string]$Msi,
     [switch]$Smoke,
     [string]$UpgradeFrom,
+    [string]$PreviousSetup,
     [string]$Desktop
 )
 
@@ -112,6 +114,23 @@ function Assert-KiteInstalled([hashtable]$Package = $props, [string]$Label = $ve
     Write-Host "Confirmed per-user installation, shortcut and version $($metadata.version)"
 }
 
+function Get-KiteReleasedPackage {
+    $expected = 'c05b3afb136743bb6f1dfac36148a4f815c07ec96e9b6e47bc8a1d884f74c409'
+    $path = (Resolve-Path -LiteralPath $PreviousSetup).ProviderPath
+    if ($UpgradeFrom -ne '0.22.2' -or
+        (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected -or
+        (Get-Item -LiteralPath $path).VersionInfo.ProductVersion -ne $UpgradeFrom) {
+        throw 'Previous installer does not match the published release'
+    }
+    $resource = [Reflection.Assembly]::LoadFile($path).GetManifestResourceStream('Kite.msi')
+    if (-not $resource) { throw 'Previous installer has no MSI' }
+    try {
+        $output = [IO.File]::Open($previousMsi, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+        try { $resource.CopyTo($output) } finally { $output.Dispose() }
+    } finally { $resource.Dispose() }
+    Write-Host "Verified the published Windows installer for $UpgradeFrom"
+}
+
 function New-KitePreviousPackage {
     # Copy the neutral desktop into a private runner directory. Only the two
     # version labels and one obsolete test file differ from the current payload.
@@ -168,6 +187,7 @@ foreach ($key in @($folder, $link, $userKey, $machineKey, $components)) {
 }
 if ($installer.ProductsEx($product, '', 7).Count() -ne 0) { throw 'Kite Slicer is already installed' }
 $products = @($product)
+if ($PreviousSetup -and -not $UpgradeFrom) { throw 'Provide -UpgradeFrom with -PreviousSetup' }
 if ($UpgradeFrom) {
     if ($UpgradeFrom -notmatch '^\d+\.\d+\.\d+(-preview\.\d+)?$') { throw 'Invalid fixture version' }
     if (Test-Path -LiteralPath $profiles) { throw 'Existing user workspace. Refusing to modify this machine.' }
@@ -177,7 +197,7 @@ if ($UpgradeFrom) {
     New-Item -ItemType Directory -Path $trial | Out-Null
     $previousMsi = Join-Path $trial 'Previous.msi'
     $obsolete = 'kite-upgrade-old.txt'
-    New-KitePreviousPackage
+    if ($PreviousSetup) { Get-KiteReleasedPackage } else { New-KitePreviousPackage }
     $previous = Get-KitePackage $previousMsi
     if ($previous.ProductCode -eq $product -or $previous.UpgradeCode -ne $props.UpgradeCode -or
         [version]$previous.ProductVersion -ge [version]$props.ProductVersion -or
@@ -190,10 +210,10 @@ try {
     Invoke-KiteSetup '--verify'
     if ((Test-Path -LiteralPath $folder) -or (Test-Path -LiteralPath $userKey)) { throw 'Verification installed files' }
     if ($UpgradeFrom) {
-        Write-Host "Testing upgrade from synthetic $UpgradeFrom to $version"
+        Write-Host "Testing upgrade from $UpgradeFrom to $version"
         Invoke-KiteMsi ('/i "{0}"' -f $previousMsi) 'kite-previous-install.log'
         Assert-KiteInstalled $previous $UpgradeFrom
-        if (-not (Test-Path -LiteralPath (Join-Path $folder $obsolete))) { throw 'Missing old-version test file' }
+        if (-not $PreviousSetup -and -not (Test-Path -LiteralPath (Join-Path $folder $obsolete))) { throw 'Missing old-version test file' }
         New-KiteUserData
     }
     Invoke-KiteSetup '--quiet'
