@@ -1,4 +1,4 @@
-import {lx,labels,localSetting} from './language.mjs'
+import {lx,labels,localSetting,isEnglish} from './language.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,opt,opts,toggle,hint} from './base.mjs'
 import {bed,linkedDevice,process,edit,changed,record,putSetup,defaultSetup,meta,tower,shownSlots,groupOf,activeProcess,copyProcess} from './document.mjs'
 import {modeLabels,header,dock,footer,plates} from './shell.mjs'
@@ -20,6 +20,11 @@ function headPrinter(){
  '<button class="printer-select"'+act('printers','',lx('Drucker oder Düse wechseln'))+'>'+printerImage(e,'',true,d||null,custom?.id)+'<span class="grow"><b class="clip">'+h(displayPrinter(e,custom))+'</b><small>'+fmt(e.nozzle,2)+(' '+lx('mm Düse ·')+' ')+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+'</small></span>'+ic('chevrons-up-down',16)+'</button>'+
  '<div class="bed-choice">'+ic('layers-2',15)+('<select aria-label="'+lx('Druckplatte')+'" data-f="bed">')+plates.map(x=>opt(x,plateLabel[x]||x,S.setup.bed)).join('')+'</select>'+ic('chevron-down',14)+'</div></section>'
 }
+export function materialTypes(items){
+ const list=[...new Set(items.map(x=>x.type).filter(Boolean))]
+ const main=['PLA','PETG','ABS','TPU','ASA']
+ return [...main.filter(k=>list.includes(k)),...list.filter(k=>!main.includes(k)).sort()]
+}
 export function materialsSection(){
  const el=$('#material-box')
  if(!el)return
@@ -39,7 +44,11 @@ export function materialsSection(){
  if(multi)right+=ib('channels','palette',lx('Filamentplätze einrichten'),'','tiny')
  if(multi&&status?.online&&status.slots?.length)right+=ib('syncColors','refresh-cw',lx('Belegung vom Drucker übernehmen'),'','tiny')
  if(S.tools.length<S.meta.cap)right+=ib('addMaterial','plus',lx('Weiteres Filament'),'','tiny')
- el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis',lx('Filament und Spülmatrix'),'','tiny')+'</div></div><div class="slotbar '+(S.tools.length>8?'compact':'')+'" style="--count:'+(S.tools.length>8?8:Math.min(4,S.tools.length))+'">'+slots+'</div>'
+ const types=materialTypes(S.meta.materials)
+ const summary=types.slice(0,4).join(' · ')+(types.length>4?' +'+(types.length-4):'')
+ const editLabel=isEnglish()?'Choose material':'Material wählen'
+ const switcher='<button type="button" class="material-link"'+act('material',S.tools[S.slot-1]?S.slot:1,editLabel+' · '+types.join(', '))+'><b>'+editLabel+'</b><span class="clip">'+h(summary)+'</span>'+ic('chevron-right',14)+'</button>'
+ el.innerHTML='<div class="line"><h3>Filament</h3><div class="row gap6">'+right+ib('materialsMenu','ellipsis',lx('Filament und Spülmatrix'),'','tiny')+'</div></div><div class="slotbar '+(S.tools.length>8?'compact':'')+'" style="--count:'+(S.tools.length>8?8:Math.min(4,S.tools.length))+'">'+slots+'</div>'+switcher
 }
 export function userProcesses(){
  return (S.profiles.processes||[]).filter(f=>f.id===S.meta.id)

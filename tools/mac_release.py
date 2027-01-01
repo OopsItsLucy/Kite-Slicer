@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 from build import (NODE, TOOLS, acquire, app_files, log, mac_info, mounted, sha256)
@@ -104,8 +105,23 @@ def build(options, image):
         shutil.copy2(resources / "app/assets/icon.icns", resources / (NAME + ".icns"))
         sign_local(bundle)
         (stage / "Applications").symlink_to("/Applications", target_is_directory=True)
-        run("hdiutil", "create", "-volname", NAME, "-fs", "HFS+", "-format", "UDZO",
-            "-imagekey", "zlib-level=7", "-srcfolder", stage, image)
+        # A hosted runner can briefly hold the disk staging area after
+        # signing. Retry only that specific failure, always to a fresh path.
+        for attempt in range(3):
+            part = temp / ("kite-" + str(attempt) + ".dmg")
+            result = subprocess.run(
+                ["hdiutil", "create", "-volname", NAME, "-fs", "HFS+", "-format", "UDZO",
+                 "-imagekey", "zlib-level=7", "-srcfolder", stage, part],
+                stderr=subprocess.PIPE, text=True, env={**os.environ, "LC_ALL": "C"})
+            if result.stderr:
+                print(result.stderr, file=sys.stderr)
+            if result.returncode == 0:
+                with part.open("rb") as src, image.open("xb") as dest:
+                    shutil.copyfileobj(src, dest, length=1024**2)
+                break
+            if attempt == 2 or "resource busy" not in result.stderr.lower():
+                result.check_returncode()
+            time.sleep(5 * (attempt + 1))
     log("DMG SHA256", sha256(image))
 
 

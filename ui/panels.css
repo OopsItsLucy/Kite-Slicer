@@ -19,6 +19,15 @@
 .bed-choice{display:flex;align-items:center;gap:9px;position:relative;color:var(--muted);font-size:.93em}
 .bed-choice>.icon{position:absolute;pointer-events:none;z-index:1}.bed-choice>.icon:first-child{left:10px}.bed-choice>.icon:last-child{right:10px}
 .bed-choice select{appearance:none;padding:7px 30px 7px 33px;border-color:var(--line);background:var(--panel);color:var(--muted)}
+.material-link{display:flex;align-items:center;gap:7px;width:100%;padding:7px 1px 0;font-size:.885em;color:var(--muted)}
+.material-link b{font-weight:620;white-space:nowrap;color:var(--accent)}
+.material-link span{margin-left:auto}
+.material-link:hover span,.material-link:hover .icon{color:var(--text)}
+.material-link .icon{flex:none}
+.material-types{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.material-types .row{flex-wrap:wrap}
+.material-types button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.material-types select{width:auto;max-width:100%;font-size:.96em}
 .slotbar{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:6px}
 .slot{display:flex;align-items:center;position:relative;gap:7px;min-width:0;background:var(--ctrl);padding:7px;border-radius:8px;border:1px solid var(--line);min-height:40px;font-size:.92em;font-weight:590}
 .slot .swatch{flex:none;width:23px;height:23px;font-size:.91em}

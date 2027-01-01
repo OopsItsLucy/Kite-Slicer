@@ -14,11 +14,12 @@ async function discoverySmoke(app,page,shot=async()=>{}){
   ipcMain.removeHandler('desktop:findPrinters')
   ipcMain.handle('desktop:findPrinters',()=>({state:'ok',printers:rows}))
  },printers)
- await page.evaluate(async()=>{
-  const {call}=await import('./ui/base.mjs')
-  document.querySelector('.welcome').close()
-  call('welcome')
- })
+ // Reuse the shipped first-launch dialog. Its initial (network-free) test
+ // lookup may have completed before IPC was replaced on a slow runner.
+ await page.waitForSelector('.welcome[open] #intro-lan:not(.lan-searching)',{timeout:15000})
+ if(!await page.locator('#intro-lan [data-found]').count()){
+  await page.evaluate(()=>document.querySelector('#intro-lan [data-lan-action]').click())
+ }
  const click=selector=>page.evaluate(sel=>document.querySelector(sel).click(),selector)
  const device='.device-editor[open]'
  const read=()=>page.evaluate(()=>{
@@ -41,7 +42,6 @@ async function discoverySmoke(app,page,shot=async()=>{}){
  }
  assert.ok(await page.locator('#intro-nozzle option').count()>=2)
  await page.selectOption('#intro-nozzle','Creality/Creality K1_CFS-C 0.4 nozzle')
- await click('#intro-language')
  await page.waitForSelector('#intro-address:not([hidden])')
  assert.equal(await page.locator('#intro-nozzle').inputValue(),'Creality/Creality K1_CFS-C 0.4 nozzle')
  await click('#intro-next')
@@ -54,7 +54,6 @@ async function discoverySmoke(app,page,shot=async()=>{}){
  await dismiss()
  await page.waitForSelector(device,{state:'detached'})
  await page.evaluate(async()=>{
-  document.querySelector('.welcome').close()
   const {call}=await import('./ui/base.mjs')
   call('addDevice')
  })
@@ -64,7 +63,7 @@ async function discoverySmoke(app,page,shot=async()=>{}){
  assert.deepEqual([bambu.type,bambu.profile,bambu.ip,bambu.port,bambu.serial,bambu.apiKey],
   ['bambu','BBL/Bambu Lab P1S 0.4 nozzle',printers[2].ip,'8883',printers[2].serial,''])
  await page.evaluate(()=>{
-  const f=document.querySelector('.device-editor form')
+  const f=document.querySelector('.device-editor[open] form')
   f.elements.apiKey.value='EXAMPLE'
   f.elements.name.value='My machine'
   f.elements.name.dispatchEvent(new Event('input'))

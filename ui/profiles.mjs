@@ -9,7 +9,7 @@ import {materialForSlot} from '../core/variant.mjs'
 import {$,$$,api,S,ic,ib,btn,act,tag,field,modal,h,fmt,clamp,clone,uid,call,run,emit,on,use,saveSoon,toast,time,grams,menu,menuItem,textPrompt,ask,chip,readable,shortMat,shortProcess,opt,opts,toggle,hint,confirmFoot,submitBtn,numberInput,empty,color} from './base.mjs'
 import {bed,linkedDevice,edit,changed,record,putSetup,defaultSetup,meta,tower,shownSlots,groupOf,center,shift,ground,grouped,fit,select,process,snapshot,restore,activeProcess} from './document.mjs'
 import {modeLabels,theme,header,dock,footer,plates,repaint,switchLanguage} from './shell.mjs'
-import {printerImage,displayPrinter,plateLabel,searchable} from './sidebar.mjs'
+import {printerImage,displayPrinter,plateLabel,searchable,materialTypes} from './sidebar.mjs'
 import {normalizePreset} from '../core/options.mjs'
 import {materialIssue} from '../core/material-guard.mjs'
 import {machineSheet} from './hardware.mjs'
@@ -230,9 +230,23 @@ export function material(num=1){
  const e=S.meta,items=e.materials.map(m=>materialForSlot(m,n+1)),area=bed(),numTools=S.tools.length+Number(fresh)
  const issue=(mat,changes={})=>materialIssue(area,mat,S.setup.bed,changes,numTools)
  const profiles=(S.profiles.materials||[]).filter(f=>f.id===e.id)
- const pick=field(lx('Materialprofil'),'<select name="material" id="material-choice">'+(profiles.length?'<optgroup label="Eigene Materialien">'+profiles.map(p=>opt('saved:'+p.uid,p.name,t.profile?'saved:'+t.profile:'')).join('')+'</optgroup>':'')+'<optgroup label="Materialvorlagen">'+items.map(x=>opt(x.name,shortMat(x.name)+' · '+x.temp+' °C'+(issue(x)?(' '+lx('· Prüfen')):''),!t.profile?t.material:'')).join('')+'</optgroup></select>')
+ const optionsFor=(kind,value)=>{
+  const choices=items.filter(m=>!kind||m.type===kind)
+  const saved=profiles.filter(p=>choices.some(m=>m.name===p.material))
+  return (saved.length?'<optgroup label="'+h(isEnglish()?'My materials':'Eigene Materialien')+'">'+
+   saved.map(p=>opt('saved:'+p.uid,p.name,value)).join('')+'</optgroup>':'')+
+   types.filter(type=>!kind||type===kind).map(type=>'<optgroup label="'+h(type)+'">'+
+    choices.filter(m=>m.type===type).map(x=>opt(x.name,shortMat(x.name)+' · '+x.temp+' °C'+(issue(x)?(' '+lx('· Prüfen')):''),value)).join('')+'</optgroup>').join('')
+ }
+ const types=materialTypes(items)
+ const initial=t.profile&&profiles.some(p=>p.uid===t.profile&&items.some(m=>m.name===p.material))?'saved:'+t.profile:t.material
+ const pick=field(lx('Materialprofil'),'<select name="material" id="material-choice">'+optionsFor('',initial)+'</select>')
+ const tabs='<div class="material-types"><div class="row gap6">'+types.slice(0,5).map(type=>
+   '<button type="button" class="btn small" aria-pressed="false" data-kind="'+h(type)+'">'+h(type)+'</button>').join('')+'</div>'+
+   '<select id="material-type" aria-label="'+(isEnglish()?'Material type':'Materialart')+'">'+
+   opt('',(isEnglish()?'All types':'Alle Arten')+' ('+types.length+')')+types.map(type=>opt(type,type+' ('+items.filter(x=>x.type===type).length+')')).join('')+'</select></div>'
  const list=S.inventory.spools?.filter(sp=>!sp.archived&&Math.abs((S.setup.machine?.feed||items[0]?.diameter||1.75)-sp.diameter)<.05)||[]
- let body='<div class="row gap16"><div class="grow">'+pick+('</div><label class="field"><span>'+lx('Farbe')+'</span><input type="color" name="color" value="')+color(t.color)+('" aria-label="'+lx('Filamentfarbe')+'"></label></div>')+paletteHTML('color')+
+ let body=tabs+'<div class="row gap16"><div class="grow">'+pick+('</div><label class="field"><span>'+lx('Farbe')+'</span><input type="color" name="color" value="')+color(t.color)+('" aria-label="'+lx('Filamentfarbe')+'"></label></div>')+paletteHTML('color')+
  '<div class="mt">'+field(lx('Spule für Planung und Kosten'),('<select name="spool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.spool)).join('')+'</select>')+'</div><div id="mat-fields"></div>'+
  ('<div class="line mt"><label class="toggle"><input type="checkbox" name="newprofile"><span></span><b>'+lx('Als eigenes Material speichern')+'</b></label><input style="width:44%" name="nickname" aria-label="'+lx('Materialname')+'" placeholder="'+lx('Profilname')+'" maxlength="70"></div>')
  if(e.tandem)body+='<div class="mt">'+field(lx('Spule am zweiten Druckkopf'),('<select name="twinSpool"><option value="">'+lx('Keine verknüpfte Spule')+'</option>')+list.map(sp=>opt(sp.id,sp.name+' · '+grams(sp.remaining),t.twinSpool)).join('')+'</select>')+'</div><div class="mt">'+hint(tandemNotice(e.tandem))+'</div>'
@@ -286,13 +300,32 @@ export function material(num=1){
   $('#mat-fields',d).oninput=validate
   validate()
  }
+ const choice=$('#material-choice',d),family=$('#material-type',d)
+ function filter(type,preferred=choice.value){
+  family.value=type
+  for(const button of $$('[data-kind]',d))button.setAttribute('aria-pressed',String(button.dataset.kind===type))
+  choice.innerHTML=optionsFor(type,preferred)
+  if(Array.from(choice.options).some(o=>o.value===preferred)){
+   choice.value=preferred
+   return
+  }
+  const first=items.find(m=>(!type||m.type===type)&&!issue(m))||items.find(m=>!type||m.type===type)
+  if(first)choice.value=first.name
+ }
+ function switchKind(type){
+  const before=choice.value
+  filter(type)
+  if(before!==choice.value)fields(choice.value===initial)
+ }
+ family.onchange=()=>switchKind(family.value)
+ for(const button of $$('[data-kind]',d))button.onclick=()=>switchKind(family.value===button.dataset.kind?'':button.dataset.kind)
  fields(true)
- $('#material-choice',d).onchange=()=>fields(false)
+ choice.onchange=()=>fields(choice.value===initial)
  $('[name=spool]',d).onchange=event=>{
   const sp=list.find(x=>x.id===event.target.value);if(!sp)return
   $('[name=color]',d).value=color(sp.color)
   const fit=items.find(x=>x.name===sp.profile)||items.find(x=>x.type.toLowerCase()===sp.type.toLowerCase())
-  if(fit){$('#material-choice',d).value=fit.name;fields(false)}
+  if(fit){filter(fit.type,fit.name);fields(false)}
  }
  return d
 }
