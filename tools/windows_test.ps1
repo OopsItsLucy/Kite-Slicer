@@ -54,10 +54,18 @@ function Invoke-KiteSetup([string]$Option) {
 }
 
 function Assert-KiteInstalled {
-    $entry = Get-ItemProperty -LiteralPath $userKey
-    if ($entry.DisplayName -ne 'Kite Slicer' -or $entry.DisplayVersion -ne $props.ProductVersion -or
-        $entry.UninstallString -notlike "*$product*" -or (Test-Path -LiteralPath $machineKey) -or
-        $installer.ProductState($product) -ne 5) { throw 'Invalid per-user Windows Installer registration' }
+    # Query the MSI registration itself. Uninstall registry views differ
+    # between Windows images and are not the authority for per-user context.
+    $entries = $installer.ProductsEx($product, '', 7)
+    $state = $installer.ProductState($product)
+    Write-Host "MSI state $state. Instances $($entries.Count()). App $(Test-Path -LiteralPath $app). Shortcut $(Test-Path -LiteralPath $link)."
+    if ($entries.Count() -ne 1 -or $state -ne 5) { throw 'MSI registration missing or ambiguous' }
+    $entry = $entries.Item(0)
+    Write-Host "Context $($entry.Context()). Version $($entry.InstallProperty('VersionString'))."
+    if ($entry.Context() -ne 2 -or $entry.ProductCode() -ne $product -or
+        $entry.InstallProperty('InstalledProductName') -ne 'Kite Slicer' -or
+        $entry.InstallProperty('VersionString') -ne $props.ProductVersion -or
+        (Test-Path -LiteralPath $machineKey)) { throw 'Invalid per-user Windows Installer registration' }
     if (-not (Test-Path -LiteralPath $app -PathType Leaf) -or
         -not (Test-Path -LiteralPath $link -PathType Leaf)) { throw 'Missing app or shortcut' }
     $shell = New-Object -ComObject WScript.Shell
