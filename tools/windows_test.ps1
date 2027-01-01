@@ -62,10 +62,12 @@ function Assert-KiteInstalled {
     if ($entries.Count() -ne 1 -or $state -ne 5) { throw 'MSI registration missing or ambiguous' }
     $entry = $entries.Item(0)
     Write-Host "Context $($entry.Context()). Version $($entry.InstallProperty('VersionString'))."
-    if ($entry.Context() -ne 2 -or $entry.ProductCode() -ne $product -or
-        $entry.InstallProperty('InstalledProductName') -ne 'Kite Slicer' -or
-        $entry.InstallProperty('VersionString') -ne $props.ProductVersion -or
-        (Test-Path -LiteralPath $machineKey)) { throw 'Invalid per-user Windows Installer registration' }
+    if ($entry.Context() -ne 2) { throw 'Expected a per-user MSI registration' }
+    if ($entry.ProductCode() -ne $product) { throw 'Unexpected MSI product code' }
+    if ($entry.InstallProperty('InstalledProductName') -ne 'Kite Slicer') { throw 'Unexpected installed product name' }
+    if ($entry.InstallProperty('VersionString') -ne $props.ProductVersion) { throw 'Unexpected MSI product version' }
+    Write-Host "Add/Remove Programs in user view $(Test-Path -LiteralPath $userKey), machine view $(Test-Path -LiteralPath $machineKey)"
+    if ($installer.ProductsEx($product, '', 4).Count() -ne 0) { throw 'Unexpected machine-wide installation' }
     if (-not (Test-Path -LiteralPath $app -PathType Leaf) -or
         -not (Test-Path -LiteralPath $link -PathType Leaf)) { throw 'Missing app or shortcut' }
     $shell = New-Object -ComObject WScript.Shell
