@@ -70,14 +70,67 @@ def check_layout(root, libs):
         require(view["iconSize"] == 96 and view["backgroundType"] == 2, "Wrong Finder style")
         ref = alias.from_bytes(view["backgroundImageAlias"])
         require(ref.target.cnid == (root / BACKGROUND).stat().st_ino, "Stale background alias")
+        require(ref.target.posix_path == "/" + BACKGROUND and not ref.target.cnid_path,
+                "Invalid background path")
         for name, pos in LOCATIONS.items():
             require(layout[name]["Iloc"] == pos, "Wrong Finder position " + name)
     print("Verified Finder layout, background file ID and both draggable icons", flush=True)
 
 
+def background_ref(alias, root):
+    # macOS maps /var to /private/var. Alias.for_file compares paths to
+    # statfs().f_mntonname. Mixing the two can include APFS ancestors with
+    # 64-bit IDs in the HFS+ alias (whose path elements are 32-bit).
+    root = root.resolve(strict=True)
+    file = (root / BACKGROUND).resolve(strict=True)
+    require(file.parent == root and file.stat().st_dev == root.stat().st_dev,
+            "The background must be at the root of this disk")
+    ref = alias.for_file(str(file))
+    require(ref.target.cnid == file.stat().st_ino, "Unexpected background file ID")
+    # Only the volume and the file participate in this root-level alias.
+    # Preserve the volume/file creation dates and real HFS+ CNIDs. No path
+    # to the builder's temporary mount should travel with the image.
+    name = ref.volume.name
+    if isinstance(name, bytes):
+        name = name.decode("utf-8")
+    require(name == "Kite Slicer", "Unexpected disk name")
+    ref.volume.posix_path = "/Volumes/" + name
+    ref.target.folder_name = name
+    ref.target.cnid_path = []
+    ref.target.carbon_path = name + ":" + BACKGROUND
+    ref.target.posix_path = "/" + BACKGROUND
+    return ref.to_bytes()
+
+
+def detach(image):
+    # A busy eject may already have unmounted the file system, so its
+    # mount point is no longer a valid detach target. Re-query the
+    # disk identifier belonging to this build's image on each attempt.
+    import plistlib
+    import re
+    image = image.resolve(strict=True)
+    for i in range(5):
+        info = subprocess.check_output(["hdiutil", "info", "-plist"])
+        records = [row for row in plistlib.loads(info)["images"]
+                   if row.get("image-path") and Path(row["image-path"]).resolve() == image]
+        if not records:
+            return
+        require(len(records) == 1, "Ambiguous disk attachment")
+        devices = {re.match(r"^(/dev/disk\d+)(?:s\d+)*$", item.get("dev-entry", ""))
+                   for item in records[0]["system-entities"]}
+        disks = {m.group(1) for m in devices if m}
+        require(len(disks) == 1, "Ambiguous disk identifier")
+        result = subprocess.run(["hdiutil", "detach", disks.pop()])
+        if not result.returncode:
+            return
+        if i < 4:
+            time.sleep(i + 1)
+    result.check_returncode()
+
+
 def personalise(image, work, libs):
     alias, store = libs
-    root = Path(work) / "design"
+    root = Path(work).resolve(strict=True) / "design"
     root.mkdir()
     # Resolve the background alias on the actual disk. An alias constructed
     # in the staging directory points at a different volume after copying.
@@ -86,14 +139,8 @@ def personalise(image, work, libs):
     try:
         require(os.path.ismount(root) and (root / BACKGROUND).is_file(),
                 "Cannot configure an unmounted staging folder")
-        write_layout(store, root, alias.for_file(str(root / BACKGROUND)).to_bytes())
+        write_layout(store, root, background_ref(alias, root))
         subprocess.run(["/usr/bin/SetFile", "-a", "C", root], check=True)
         check_layout(root, libs)
     finally:
-        for i in range(4):
-            result = subprocess.run(["hdiutil", "detach", root])
-            if not result.returncode:
-                break
-            if i == 3:
-                result.check_returncode()
-            time.sleep(i + 1)
+        detach(image)
