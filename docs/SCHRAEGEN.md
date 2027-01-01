@@ -52,6 +52,19 @@ Der Ausleger ist 16 mm tief. Die einseitig freie Druckbahn des Originals verläu
 
 Bei Problemen außerhalb des gewählten Bereichs nennt Kite die kritische Schicht und ihre Z-Höhe. So bleibt zum Beispiel ein Risiko in der zweiten Schicht sichtbar, wenn eine Schräge weiter oben die Auflage verbessert. Die CSV-Datei enthält beide Bereiche, die Schicht des längsten freien Abschnitts, Zusatzvolumen, Zeit und Gesamtgewicht. Zum Drucken zählen immer alle Schichten.
 
+## Ergebnisse der digitalen Versuche
+
+Der Windows-Test mit 479 aktivierten 0,4-mm-Profilen aus 66 Hersteller- und Vorlagengruppen umfasste 3.353 Berechnungen. Beim T-Profil wurden das Original, automatische Stützen, eine volle Schräge und Rippen berechnet. Beim Flansch wurden das Original, Stützen und eine volle Schräge verglichen.
+
+| Prüfkörper | Kürzere freie Bahn am Umbau | Kürzere freie Bahn insgesamt | Weniger Masse als mit Stützen |
+| --- | --- | --- | --- |
+| T-Profil mit voller Schräge | 479 von 479 | 477 von 479 | 470 von 479 |
+| Flansch mit voller Schräge | 479 von 479 | 479 von 479 | 470 von 479 |
+
+Beim T-Profil blieb auf zwei WEMAKE3D-Vorlagen eine lange freie Bahn in der zweiten Schicht bestehen. Die Schräge liegt höher und kann diesen Bereich nicht verbessern. Genau dafür gibt es die getrennten Ansichten. Beim Flansch blieb in neun Gesamtmodellen noch ein erkennbarer freier Abschnitt übrig.
+
+Im Serienprofil des K1 mit 0,4-mm-Düse und 0,2-mm-Schichten wog das T-Profil ohne Stützen rechnerisch 5,63 g. Die längste freie Bahn maß 37,58 mm. Mit automatischen Stützen stieg das Gesamtgewicht auf 9,16 g. Die volle Schräge brauchte 6,66 g, die längste erkannte freie Bahn sank auf 0 mm. Mit den Rippen wurden 7,19 g und 5,82 mm berechnet. Beim fertigen Druck bleiben Schräge und Rippen am Bauteil. Plane den geänderten Freiraum ein.
+
 ## Vor dem Druck prüfen
 
 Die beiden Längen beziehen sich auf die längsten erkannten Abschnitte des gesamten Modells. Die Analyse schätzt die Auflage anhand der Druckbahnen. Ein Ergebnis von 0 mm schließt einen Fehldruck nicht aus. Vergleiche die vorgeschlagenen Winkel mit deinen eigenen Messungen aus dem [Materiallabor](MATERIALLABOR.md) und kontrolliere zuerst die Passung. Die Verbindung verändert die Lastverteilung. Für tragende Bauteile reicht ein Slicing-Test allein nicht aus.

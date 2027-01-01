@@ -8,6 +8,7 @@ const eps = 1e-8
 
 export function feedCurves(preview, spools = []) {
   const { stats, layers, layerFlow } = preview
+  if (stats?.pellet) throw Error('Für Granulat steht die Spulenplanung nicht zur Verfügung.')
   if (!layers?.length || !(layerFlow instanceof Float64Array) || layerFlow.length % 4) {
     throw Error('Für diese Vorschau stehen keine Verbrauchsdaten je Schicht zur Verfügung.')
   }

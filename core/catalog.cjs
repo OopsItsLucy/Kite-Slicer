@@ -2,8 +2,10 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib')
 const root=path.dirname(__dirname)
 const {imageSpecs}=require('./thumbnail.mjs')
+const {isPellet}=require('./feed-units.mjs')
 const {normalizeHeads,headDefaults}=require('./heads.mjs')
 const {feedFeatures}=require('./feeds.mjs')
+const {pausePolicy}=require('./print-pause.mjs')
 const {filamentVariant,filamentValues}=require('./variant.mjs')
 const anycubic=require('./anycubic.cjs')
 const location=process.env.SLICER_DATA||path.join(root,'local')
@@ -13,7 +15,7 @@ const first=x=>Array.isArray(x)?x[0]:x
 const list=x=>x==null?[]:Array.isArray(x)?x:[x]
 const val=(x,fallback=0)=>Number.isFinite(+first(x))?+first(x):fallback
 const asPoints=x=>String(x||'').split(',').filter(Boolean).map(a=>a.split(/x/i).map(Number)).filter(a=>a.length===2&&a.every(Number.isFinite))
-const series=s=>String(s||'').replace(/\s*\(?\d+(?:\.\d+)?\s*(mm)?\s+nozzle\)?/i,'').trim()
+const series=s=>String(s||'').replace(/\s*(?:-\s*)?\(?\d+(?:\.\d+)?(?:\s*\+\s*\d+(?:\.\d+)?)*\s*(mm)?\s+nozzle\)?/i,'').trim()
 const bedTypes={
  "Textured PEI Plate":"textured_plate", "High Temp Plate":"hot_plate", "Cool Plate":"cool_plate","Engineering Plate":"eng_plate", "Supertack Plate":"supertack_plate","Textured Cool Plate":"textured_cool_plate"
 }
@@ -33,11 +35,15 @@ function profileBounds(area){
  return {minX,minY,maxX,maxY,W,D,cx,cy,rectangle,circle,area}
 }
 function normalize(name){return name.toLowerCase().replace(/[\s()_-]/g,'')}
-function resolve(db){
+function resolve(db,library){
  const cache=new Map()
  return function preset(t,n,depth=0){
   if(depth>20||!db[t]||!Object.hasOwn(db[t],n))throw Error('Profil fehlt: '+n)
   let key=t+'\0'+n
+  // A directly selected global material inherits from its own library.
+  // Local presets still resolve vendor-specific cooling, feeding and
+  // temperature overrides. Look before the vendor inheritance cache.
+  if(!depth&&t==='filament'&&library&&db[t][n]===library.raw[n])return library.preset(t,n)
   if(cache.has(key))return cache.get(key)
   const raw=db[t][n]
   let out={...(raw.inherits?preset(t,raw.inherits,depth+1):{})}
@@ -84,12 +90,17 @@ function init({pack=packed,base=location}={}){
  const device=read(path.join(base,'device.json'),{saved:[],ip:''})
  const tests=read(path.join(root,'compatibility.json'),{})
  const profiles=new Map(),ignored=[],keys=new Map()
+ const stock=data.orca.OrcaFilamentLibrary
+ const library=stock?.filament?{raw:stock.filament,preset:resolve(stock)}:null
  function vendor(key,db,source){
   if(key==='OrcaFilamentLibrary')return
   if(source==='orca')db.filament={...data.orca.OrcaFilamentLibrary?.filament,...db.filament}
   if(source==='cp'&&key==='Creality')importLocal(db,base)
   if(source==='orca'&&key==='Anycubic')anycubic.addProfiles(db)
-  const preset=resolve(db),procs=globalLinks(db,'process',preset),mats=globalLinks(db,'filament',preset)
+  // Only these stock families collide on cross-section. Keep the existing
+  // device-specific overrides for all other printer families.
+  const isolated=source==='orca'&&(key==='Ginger Additive'||key==='iQ')
+  const preset=resolve(db,isolated?library:null),procs=globalLinks(db,'process',preset),mats=globalLinks(db,'filament',preset)
   for(let [name,raw] of Object.entries(db.machine)){
    if(raw.instantiation!=='true')continue
    const id=key+'/'+name,match=key+'/'+normalize(name)
@@ -149,8 +160,10 @@ function init({pack=packed,base=location}={}){
       Object.assign(e,info)
      }
     }
+    if(isPellet(e.machine)){e.pellet=true;e.system='Granulat'}
     Object.assign(e,headDefaults(e,m))
     Object.assign(e,feedFeatures(e,m))
+    e.pause=pausePolicy(e,m)
     e.offsets=asPoints(m.extruder_offset)
     if(unsupported)e.block=unsupported
     else if(m.extruder_offset&&asPoints(m.extruder_offset).length!==String(m.extruder_offset).split(',').length)e.block='Düsenversatz ist kein Koordinatenpaar.'
@@ -170,7 +183,7 @@ function init({pack=packed,base=location}={}){
  for(let {e} of profiles.values()){
   const {id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block}=e
   let status=tests[id]
-  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block,feeder:e.feeder,passed:typeof status==='boolean'?status:status?.pass})
+  catalog.push({id,v,machine,model,series,source,nozzle,nozzles,W,D,H,cap,system,personal,offset,multi,k1,circle,rectangle,minX,minY,maxX,maxY,maxTemp,firmware,block,fixedHead:e.fixedHead,pellet:e.pellet,feeder:e.feeder,passed:typeof status==='boolean'?status:status?.pass})
  }
  catalog.sort((a,b)=>Number(b.personal)-Number(a.personal)||a.v.localeCompare(b.v)||a.machine.localeCompare(b.machine,undefined,{numeric:true}))
  const def=(catalog.find(x=>x.multi&&x.personal)||catalog.find(x=>x.multi)||catalog.find(x=>x.k1&&x.nozzle===.4&&!x.personal)||catalog[0])?.id
@@ -192,7 +205,8 @@ function init({pack=packed,base=location}={}){
    function record(column){
     return {...materialRecord(name,filamentValues(f,column.pick)),variant:column.name}
    }
-   const first=filamentVariant(m,f),base=record(first)
+   const first=filamentVariant(m,f,e.fixedHead??0),base=record(first)
+   if(e.fixedHead!=null)return base
    for(let i=1;i<e.nozzles.length;i++){
     const current=filamentVariant(m,f,i)
     if(current.name!==first.name)(base.byNozzle??=[])[i]=record(current)

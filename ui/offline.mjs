@@ -1,3 +1,4 @@
+import {localRelay} from './relay-session.mjs'
 import {S,api,h,$,$$,btn,field,modal,confirmFoot,ask,hint,call,emit,on,use,toast,saveSoon,err,clamp,date} from './base.mjs'
 import {normalize} from '../core/ledger.mjs'
 import {interval} from '../core/stats.mjs'
@@ -41,7 +42,7 @@ function saveWarning(inv){
 }
 export async function recordOffline(records){
  const inv=normalize(S.inventory)
- const result=addOfflineCopies(inv,records)
+ const result=addOfflineCopies(inv,records.map(({file,p})=>({file,p,relay:localRelay(p)})))
  if(result.ids.length){
   await persist(inv)
   changed()

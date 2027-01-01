@@ -1,7 +1,7 @@
 {
   "name": "kite-slicer",
   "type": "module",
-  "version": "0.20.0-preview.1",
+  "version": "0.21.0-preview.1",
   "private": true,
   "description": "Open desktop slicer, printer dashboard and filament inventory for FFF printing",
   "license": "AGPL-3.0-only",

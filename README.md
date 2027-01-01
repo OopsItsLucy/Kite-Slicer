@@ -29,6 +29,8 @@ Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JS
 
 ## A personal workspace
 
+- [Compare up to four printers](docs/VERGLEICH.md) on the same geometry. Search by machine, alias, bed, nozzle and material system. Slice the current plate or a sample, check layer height, time, mass and unsupported paths, then save an independent 3MF or a CSV report.
+
 Enter your own printer name at first launch or use the pencil next to **Drucker**. Each device can have its own coloured initials or photo. The selected crop stays on the computer and is omitted from exported backups and projects. If several local printers use the same hardware profile, search their names in the printer picker.
 
 - Open the built-in handbook with Ctrl+F1 or through F1. Search the German help pages offline, bookmark specific sections, adjust text size and jump directly to a related tool.
@@ -82,7 +84,9 @@ The [spool forecast](docs/REICHWEITE.md) maps the recorded filament feed back to
 
 The [printer catalogue](docs/PRINTERS.md) lists bed dimensions, nozzle sizes, material slots and disabled profiles, grouped by vendor. The checked-in [compatibility matrix](compatibility.json) describes **1,244 stock printer and nozzle combinations**. The baseline Windows smoke test produced G-code for 1,230. These are digital checks of an offset cube, profile identifiers, toolpaths and material usage. They do not establish hardware or firmware compatibility. Belt printers, special extrusion sizes, mixed nozzle sizes and one ambiguous nozzle offset are disabled where applicable. Hardware additions such as a CFS, AMS or MMU require the matching machine, firmware, material paths and configuration. Printer profiles and direct network connectivity have separate coverage.
 
-The extended Windows check covered 596 tool cases across 388 printer and nozzle profiles. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 recheck reproduced the complete baseline, tool and Anycubic results. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
+Open **Drucker wählen → Profiltests** to search the offline measurements in German or English. The same viewer is available as a self-contained HTML file. The 0.21 run used the same pendant for 1,230 single-colour and 208 four-colour printer and nozzle combinations. Each run includes a fresh slice after a 3MF round trip. The measurements also include two overhang studies and checks for manual spool changes on 479 profiles with 0.4 mm nozzles. Profiles may require extra hardware.
+
+The 0.21 Windows check covered 592 tool cases across 384 printer and nozzle profiles. Four Raise3D single-head profiles now use one material slot each. Separate tests check the physical nozzle, temperatures, filament indexing and 3MF round trip on both the Pro3 and Pro3 Plus. The [Anycubic tests](docs/ANYCUBIC.md) included 772 positive slices and 57 expected rejections. The 0.15 checks included all 596 tool cases defined at the time and the full Anycubic set. An additional 145 feature cases passed on Windows. The 0.19 recheck produced the same 1,230 passes and 14 disabled profiles. Layer counting now recognises overlapping comment formats in 82 profiles. All 207 [colour planning checks](docs/FARBSTUFEN.md) passed, including six process presets for the Anycubic Kobra 2 Pro.
 
 The first desktop targets are Windows x64, macOS Apple silicon and macOS Intel. Windows has been exercised on an actual desktop. macOS packages have been checked for file layout, native architecture and resource integrity from Windows. Launch, real slicing and device access on macOS need native validation. The development packages are unsigned.
 
@@ -122,6 +126,20 @@ node tools/features.cjs
 node tools/matrix.cjs --all
 npm start
 ```
+
+Additional offline checks use the same local build. The printer comparison reimports each saved project and slices it again. Each report needs a new filename.
+
+```powershell
+node tools/check-tools.cjs --extended
+node tools/printer-check.cjs --source=badge --nozzle=all --material=@stock --report=badge.ndjson
+node tools/printer-check.cjs --source=colour --nozzle=all --material=@stock --report=colour.ndjson
+node tools/relay-check.cjs --report=pauses.ndjson
+node tools/ledge-matrix.cjs --example=shelf --detailed --report=shelf.ndjson
+node tools/ledge-matrix.cjs --example=flange --detailed --report=flange.ndjson
+node tools/stock-report.cjs --badge=badge.ndjson --colour=colour.ndjson --pauses=pauses.ndjson --shelf=shelf.ndjson --flange=flange.ndjson --out=measurements.html
+```
+
+To export the bundled reference independently of a slicing backend, use `node tools/stock-report.cjs --out=reference.html`. The five-input version validates the coverage, profile assignments and measurement ranges. It picks model and material names from the stock catalogue. To replace the embedded data in a development checkout, append `--write` to a complete run after reviewing the measurements. The HTML export has no external dependencies.
 
 The corresponding resources on macOS are in `Kite Slicer.app/Contents/Resources/app`. The matrix runner keeps its output in `report/` and supports a case-insensitive regular expression and `--failures`. Review a complete generic run before replacing the reference matrix. The feature suite checks synthetic geometry on several printer families. Unit tests use in-memory device responses and temporary local stores. No tests require starting a printer.
 

@@ -1,6 +1,9 @@
 'use strict'
 // Queue entries are immutable products of earlier versions. A new printer
 // preset must never silently change their tool mapping or their start code.
+const {checkFeedUnits}=require('./feed-units.mjs')
+const {veloIssue}=require('./velo.mjs')
+const {fixedIssue}=require('./fixed-head.mjs')
 const {feedConfirmation}=require('./feeds.mjs')
 const field=(code,key)=>code.match(new RegExp('^;[ \\t]*'+key+'[ \\t]*=[ \\t]*([^\\r\\n]+)','mi'))?.[1]?.trim()||''
 function reviewQueued(code,entry){
@@ -12,6 +15,8 @@ function reviewQueued(code,entry){
  const colors=field(code,'filament_colou?r').split(/[,;]/,65).filter(s=>s.trim())
  const flows=field(code,'filament_flow_ratio').split(/[,;]/,65).filter(s=>s.trim())
  const slots=Math.max(1,colors.length,flows.length)
+ const issue=checkFeedUnits(code,entry.machine,slots)||fixedIssue(code,entry.machine,slots)||veloIssue(code,entry.machine,slots)
+ if(issue)return {issue}
  if(slots>entry.cap)return {issue:'Diese Datei nutzt mehr Plätze, als das gewählte Druckerprofil unterstützt. Bitte neu slicen.'}
  if(slots>1&&!(entry.source==='cp'&&entry.v==='Creality')){
   const columns=Array.from({length:slots},(_,i)=>i+1).join(',')

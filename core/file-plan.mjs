@@ -7,6 +7,7 @@ const positive=x=>Number.isFinite(x)&&x>0?x:0
 const rgb=x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)?x.toUpperCase():null
 const sum=arr=>arr.reduce((s,n)=>s+positive(n),0)
 export function inspectFile(entry,stats,layers){
+ if(stats?.pellet)throw Error('Granulat kann keinem Filamentplatz zugeordnet werden.')
  if(!stats?.firstPrint||!stats.used?.length)throw Error('Keine extrudierten Bahnen in der Datei erkannt.')
  const used=[...new Set(stats.used.filter(i=>i>=0&&i<64&&Number.isInteger(i)))].sort((a,b)=>a-b)
  const channels=used.map(i=>{

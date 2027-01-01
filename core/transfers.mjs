@@ -1,6 +1,7 @@
 // An upload receipt is a local forecast. A printer job becomes associated
 // only after an exact name and device match. Receipts never start a job.
 import {normalize,binding,usageFor,assignUsage,isActive,signature,spoolBy} from './ledger.mjs'
+import {receiptRelay} from './relay-use.mjs'
 import {lengthFromMass,massFromLength} from './cost.mjs'
 const positive=v=>Number.isFinite(+v)&&+v>0?+v:0
 const fileKey=s=>String(s||'').trim().split(/[\\/]/).at(-1).toLowerCase()
@@ -14,8 +15,9 @@ const useLink=(inv,d,slot)=>{
  if(!link||link.signature!==signature(channel))return null
  return link
 }
-export function prediction(inv,d,values){
+export function prediction(inv,d,values,refills){
  const {stats,tools}=values
+ if(stats.pellet)return {pellet:true,usage:[],mm:0,grams:positive(stats.total),changes:0,seconds:positive(stats.seconds),layers:positive(stats.layerCount)}
  const usage=[]
  for(const [i,t] of (tools||[]).slice(0,32).entries()){
   const diameter=positive(stats.diameter?.[i])||1.75
@@ -34,12 +36,19 @@ export function prediction(inv,d,values){
   usage.push({slot:i+1,material,type,color:color(t.color),mm:round(mm),grams:round(grams),diameter,density,
    spool:match?.id||null,link:confirmed?link.link:null,conflict:!!link&&(!confirmed||!!t.spool&&t.spool!==link.spool.id)})
  }
- return {usage,mm:round(usage.reduce((s,x)=>s+x.mm,0)),grams:round(usage.reduce((s,x)=>s+x.grams,0)),
+ const result={usage,mm:round(usage.reduce((s,x)=>s+x.mm,0)),grams:round(usage.reduce((s,x)=>s+x.grams,0)),
   changes:positive(stats.changes),seconds:positive(stats.seconds),layers:positive(stats.layerCount)}
+ const verified=receiptRelay(refills,result,inv)
+ if(verified||values.refillCount||values.refillUnclear||stats.events?.some?.(ev=>ev.type==='pause')){
+  result.manualChanges=true
+  if(verified)result.relay=verified
+  for(const item of usage){item.spool=null;item.link=null}
+ }
+ return result
 }
 export function canEstimate(d,plan){
  const one=plan?.usage?.[0]
- return d?.type==='prusalink'&&plan?.usage?.length===1&&!!one.link&&!one.conflict&&one.mm>0&&one.grams>0&&!plan.changes
+ return !plan?.pellet&&!plan?.manualChanges&&!plan?.relay&&d?.type==='prusalink'&&plan?.usage?.length===1&&!!one.link&&!one.conflict&&one.mm>0&&one.grams>0&&!plan.changes
 }
 export function recordTransfer(inv,d,filename,values,{auto=false,now=Date.now(),prepared}={}){
  normalize(inv)
@@ -57,6 +66,7 @@ export function attachReceipt(inv,j,now=Date.now()){
  if(candidates.length!==1)return null
  const plan=candidates[0]
  j.plan=plan.id
+ if(plan.manualChanges)j.manualChanges=true
  if(plan.usage?.length>1)j.multi=true
  return plan
 }
@@ -108,7 +118,7 @@ export function observeReceipt(inv,d,j,now=Date.now()){
 // when merely inspecting a forecast or viewing a historical print.
 export function proposeSplit(inv,j){
  const p=lookupTransfer(inv,j)
- if(!p||j.state!=='finished'||!p.usage?.length||j.estimatedMM&&usageFor(inv,j).entries.length)return null
+ if(!p||p.manualChanges||p.relay||j.state!=='finished'||!p.usage?.length||j.estimatedMM&&usageFor(inv,j).entries.length)return null
  const u=usageFor(inv,j)
  const total=j.mm>0?u.pending:p.mm
  if(total<=.5||!p.mm)return null

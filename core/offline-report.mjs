@@ -1,6 +1,7 @@
 // Read-only views. A copy, a linked history entry and a new local run are
 // different entities. Sum only effective ledger entries, once per print.
 import {offlineIndex} from './offline-records.mjs'
+import {usageLines} from './relay-use.mjs'
 import {mayUsePlan} from './offline-usage.mjs'
 import {effectiveEntries} from './print-records.mjs'
 import {jobStates} from './ledger.mjs'
@@ -14,7 +15,8 @@ const nonnegative=x=>Number.isFinite(x)&&x>=0
 const validMass=x=>Number.isFinite(x)&&x>0
 export const copyStates={open:'Offen',printed:'Erfasst',ignored:'Zurückgestellt',check:'Bitte prüfen'}
 export function plannedCost(r){
- return mayUsePlan(r)&&r.usage.every(l=>nonnegative(l.price))?round(r.usage.reduce((a,l)=>a+l.grams*l.price/1000,0)):null
+ const lines=usageLines(r)
+ return mayUsePlan(r)&&lines.every(l=>nonnegative(l.price))?round(lines.reduce((a,l)=>a+l.grams*l.price/1000,0)):null
 }
 
 function usage(job,entries,wasBooked){
@@ -45,7 +47,7 @@ export function offlineReport(inv){
   const estimate=sum(prints,'estimated')
   const cost=prints.some(p=>p.cost==null)?null:prints.length?sum(prints,'cost'):null
   const words=[r.filename,r.title,r.sha256,r.note,r.printer,r.process,r.profile,r.format==='packet'?'3mf Druckpaket':'G-Code',
-   ...r.usage.flatMap(x=>[x.type,x.color,x.material]),...runs.flatMap(j=>[j.alias,j.note,j.deviceName])].map(text).join(' ')
+   ...usageLines(r).flatMap(x=>[x.type,x.color,x.material]),...runs.flatMap(j=>[j.alias,j.note,j.deviceName])].map(text).join(' ')
   return {r,status,prints,hasOpen,booked,estimate,cost,words,similar:counts.get(r.sha256)-1}
  })
  const unreadable=Array.isArray(inv.offline)?inv.offline.length-items.length:inv.offline==null?0:1

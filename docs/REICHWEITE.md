@@ -36,11 +36,37 @@ Sobald die Vorschau für genau ein Filament vorliegt, wähle **Restrollen kombin
 
 Erst nach erfolgreichem Test und deiner Bestätigung legt **Kopie anlegen** die neue Platte an. Der Wechselplan steht in ihrer Notiz. Das Original bleibt erhalten. Slice die Kopie erneut und kontrolliere die Pausen in der Vorschau. Die Farben im Plan veranschaulichen den Handwechsel. Es gibt keine automatische Ansteuerung eines Wechslers oder Änderung der Temperatur.
 
+## Warum die Pausenprüfung je Drucker anders ausfällt
+
+Kite liest den Pausenbefehl aus der gewählten Druckervorlage und prüft seine Position im neu erzeugten G-Code. Das belegt, welchen Befehl die Datei enthält. Wie deine Firmware die Pause ausführt und wie der Druck wieder anläuft, lässt sich erst am konkreten Gerät beobachten. Prüfe das mit einem kleinen beaufsichtigten Versuch, bevor du eine lange Platte mit mehreren Wechseln planst.
+
+- **M226** gilt im Test nur für passende RepRapFirmware-Profile als Pause. Unter Marlin steht derselbe Befehl für das Warten auf ein Signal. [Duet3D](https://docs.duet3d.com/User_manual/Reference/Gcodes/M226) · [Marlin](https://marlinfw.org/docs/gcode/M226.html)
+- **M2000** berücksichtigt Kite nur für passende Raise3D-Profile. [RaiseTouch](https://support.raise3d.com/ideaMaker/5-1-3-12-other-15-1390.html)
+- **M400 U1** zählt im Wechseltest nur bei Bambu-Profilen mit dieser Vorgabe. Ein normales M400 kann auch das Ende der aktuellen Bewegungen abwarten. [Bambu-Druckervorlage](https://github.com/bambulab/BambuStudio/blob/master/resources/profiles/BBL/machine/fdm_bbl_3dp_001_common.json) · [Marlin](https://marlinfw.org/docs/gcode/M400.html)
+- Beim Centauri 2, Centauri Carbon und Centauri Carbon 2 sperrt die Prüfung für CANVAS einen manuellen **M600** in der Pausenkopie. Du kannst die benötigten Mengen im Plan ansehen.
+- Fehlt ein eindeutiger Befehl, bleibt die Planung verfügbar. Kite setzt keinen selbst gewählten Ersatz in die Datei ein. Das gilt auch für mehrteilige Makros, deren Wirkung die Prüfung nicht sicher erkennen kann.
+
+Im Windows-Test der 479 aktivierten 0,4-mm-Serienprofile enthielt die neu berechnete Datei in 406 Fällen die Pausen an den vorgesehenen Stellen. Für 73 Profile blieb der Versuch ohne bestätigte Pausenkopie. Der Test umfasste PAUSE, M601, M25, M600, M0, M400 U1, M2000 und M226.
+
 ## Beispiel mit drei Restrollen
 
 Beim Zahnrad auf dem Kobra 2 Pro aus dem Beispiel oben kannst du **dreimal 3,2 g**, **10 %** Reserve und **0,25 g** pro Wechsel ausprobieren. Der Test mit den mitgelieferten Profilen plant Pausen vor Schicht 20 und 44. Das entspricht Z 3,28 und 7,12 mm. Beide M600-Befehle wurden im G-Code erkannt. Die Testmengen sind ein Rechenbeispiel. Die wirklich benötigte Länge beim Einlegen einer Spule kann deutlich abweichen.
 
-Der Plan verändert keine Bestände. Falls die Live-Erfassung läuft, gilt jeweils die am Drucker zugeordnete Spule. Prüfe diese Zuordnung bei jedem Wechsel und gleiche das Restgewicht hinterher unter [Filament](LAGER.md) ab.
+## Die verwendeten Restrollen im Verlauf erfassen
+
+Planen, Slicen und Kopieren verändern den Bestand nicht. Wenn du einen lokal gespeicherten Wechselplan für den späteren Druck behalten möchtest, gehe folgendermaßen vor.
+
+1. Wähle im Restrollenfenster möglichst die echten Spulen aus dem Lager. Du kannst auch mit Testmengen rechnen und die Spulen bei der späteren Buchung zuordnen.
+2. Prüfe die Pausen und erstelle eine Kopie. Slice diese Kopie im selben geöffneten Projekt. Kite vergleicht dabei den Prozess, die Schichten, den Materialverlauf und alle Pausen erneut mit der ersten Berechnung.
+3. Über **Restrollen · Abschnitte sichern** in der Vorschau öffnest du die Kopie auf Datenträger. Ein Zielordner genügt auch für einen lokalen Test. Nach dem Kopieren und Prüfen steht der Plan bei **Verlauf → Offline-Aufträge** im Kopierbeleg. Ein gewöhnlicher Projekt- oder G-Code-Export erzeugt keinen solchen Beleg.
+4. Nach dem tatsächlichen Druck wählst du **Druck erfassen**, trägst Ergebnis, Beginn und Dauer ein und wählst **Restrollen eintragen**. Die farbigen Nummern bezeichnen Abschnitte des Drucks. Alle Rollen laufen nacheinander durch denselben Filamentplatz.
+5. Trage für jede Rolle den Verbrauch in Gramm oder Metern ein. Alternativ kannst du die Bruttogewichte vor und nach dem Druck eingeben. Bei einem abgebrochenen Druck kannst du unbenutzte Rollen auslassen. Für vollständig abgeschlossene Drucke ist zusätzlich eine Schätzung je Abschnitt möglich.
+6. Über **Buchung prüfen** siehst du die einzelnen Mengen, Kosten und neuen Restbestände. Die Reserve wird nie abgebucht. **Einlegeverlust mitschätzen** zählt den eingestellten Zusatz nur bei geschätzten Abschnitten ab der zweiten Rolle. Eigene Messwerte enthalten bereits die tatsächlich verbrauchte Menge.
+7. Bestätige erst nach der Prüfung. Geschätzte und gemessene Mengen bleiben im Beleg unterscheidbar. Eine einzelne falsche Buchung kannst du bei der betroffenen Spule im [Filamentlager](LAGER.md) zurücknehmen.
+
+**Bei Netzwerkübertragung** kann der lokale Übertragungsbeleg zu einem auf demselben Gerät beobachteten Druck passen. Öffne den abgeschlossenen Auftrag im Verlauf und wähle **Restrollen erfassen**. Bei einem eindeutig zugeordneten Wechselplan ergänzt Kite den vorhandenen Auftrag. Die vom Gerät gemeldete Gesamtlänge bleibt für den Vergleich erhalten. Beim Zuordnen musst du die Datei und die tatsächlich verwendeten Rollen bestätigen. Ein Dateiname allein belegt den Inhalt der gedruckten Datei nicht.
+
+**Wenn die Zuordnung fehlt** können ein anderes Projekt, eine geänderte Platte, erneutes Öffnen, abweichende Materialdaten oder gleichnamige Übertragungen die Ursache sein. Die private Verknüpfung zwischen Entwurf und Spulen lebt nur bis zum Schließen des Projekts. Ein bereits gespeicherter Kopier- oder Übertragungsbeleg bleibt im lokalen Verlauf. Die geteilte 3MF enthält keine Lagerkennungen aus dem Wechselplan. Prüfe bei einem abweichenden Druck, importierten Dateien und fremden Übertragungen zuerst vorhandene Live-Buchungen. Fehlende Mengen kannst du anhand deiner Messungen einzeln ergänzen.
 
 ## Mehrfarbiger Testkörper
 

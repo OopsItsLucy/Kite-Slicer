@@ -1,3 +1,6 @@
+import {isPellet} from './feed-units.mjs'
+import {fixedHead,fixedIssue} from './fixed-head.mjs'
+import {readPause} from './print-pause.mjs'
 // Modal parser shared by desktop preview, the input checker and the profile matrix.
 // The parser never sends or executes machine instructions.
 export const roles=[
@@ -98,11 +101,15 @@ export function summarize(code){
  const nozzle=Number.parseFloat(code.match(/^;\s*nozzle_diameter\s*=\s*(.+)/im)?.[1]||'.4')
  const printer=code.match(/^;\s*printer_settings_id\s*=\s*(.+)/im)?.[1]
  const layerCount=Number(code.match(/^;\s*(?:total layer number|LAYER_COUNT)\s*:\s*(\d+)/im)?.[1]||0)
+ const configuredLayer=Number(code.match(/^;[ \t]*layer_height[ \t]*=[ \t]*(\d+\.?\d*|\.\d+)[ \t]*$/im)?.[1])
+ const configuredFirst=Number(code.match(/^;[ \t]*initial_layer_print_height[ \t]*=[ \t]*(\d+\.?\d*|\.\d+)[ \t]*$/im)?.[1])
  const changes=Number(code.match(/^;\s*total filament change\s*=\s*(\d+)/im)?.[1]||0)
- return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes},tandemMode(printer,code))
+ return tandemStats({grams,lengths,density,diameter,seconds,total:round(total),colors,types,slots,nozzle,printer,layerCount,changes,...(configuredLayer>0&&Number.isFinite(configuredLayer)?{configuredLayer}:{}),...(configuredFirst>0&&Number.isFinite(configuredFirst)?{configuredFirst}:{}),...(isPellet(printer)?{pellet:true}:{})},tandemMode(printer,code))
 }
-export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,verifyRelay=false,layerFlow=verifyRelay,objectTools=false}={}){
+export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRelative=false,clip,pause,verifyRelay=false,layerFlow=verifyRelay,objectTools=false}={}){
  const summary=summarize(code)
+ const head=fixedHead(summary.printer)
+ if(head!=null&&!fixedIssue(code,summary.printer,Math.max(1,summary.slots.length,summary.colors.length,summary.grams.length)))summary.physicalTool=head
  let x=0,y=0,z=0,E=0,F=0,unit=1,absolute=true,relativeE=initialRelative,tool=0,prevTool=-1,role=15,fan=0,temp=0,lh=.2,width=summary.nozzle||.4
  let travel=0,printed=0,arcCount=0,badArcs=0,changes=0,retracts=0,dwell=0,totalTime=0,flush=0
  let segments=0,layer=null,wipe=false,purging=false,prevZ=0,lastPrintZ=-1,lastLine=0,active=false,markedZ=false
@@ -184,13 +191,17 @@ export function parseMotion(code,{geometry=true,limit=4500000,progress,initialRe
    if(bed&&Number.isFinite(+bed[1]))maxBed=Math.max(+bed[1],maxBed)
    continue
   }
-  if(active&&/^(?:PAUSE\b|M0\b|M1\b|M25\b|M600\b|M601\b|M400\s+U1(?:\s|$))/i.test(line))events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z,...(verifyRelay?{command:line.match(/^(?:M400\s+U1|[A-Z]+\d*)/i)[0].toUpperCase().replace(/\s+/g,' ')}:{})})
+  if(active&&/^[MP]/i.test(line)){
+   const command=readPause(line,pause)
+   if(command)events.push({type:'pause',layer:layers.length,line:lastLine,z:layer.z,...(verifyRelay?{command}:{})})
+  }
   const m=cmd.exec(line);if(!m)continue
   const letter=m[1].toUpperCase(),g=Number(m[2])
   if(letter==='T'){
    if(g>=64)continue
-   if(g!==prevTool&&prevTool>=0&&active){changes++;layer.changes++;events.push({type:'tool',tool:g,from:prevTool,at:segments,layer:layers.length,line:lastLine,z:layer.z})}
-   prevTool=tool=g;continue
+   const slot=g===summary.physicalTool?0:g
+   if(slot!==prevTool&&prevTool>=0&&active){changes++;layer.changes++;events.push({type:'tool',tool:slot,from:prevTool,at:segments,layer:layers.length,line:lastLine,z:layer.z})}
+   prevTool=tool=slot;continue
   }
   if(letter==='M'&&g===82){relativeE=false;continue}
   if(letter==='M'&&g===83){relativeE=true;continue}

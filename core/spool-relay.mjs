@@ -2,6 +2,7 @@
 // All mass inputs refer to net filament (without an empty spool).
 import { feedCurves } from './reach.mjs'
 import { csv } from './table.mjs'
+import { acceptsPause } from './print-pause.mjs'
 import { isActive } from './ledger.mjs'
 
 const eps = 1e-8
@@ -69,8 +70,10 @@ export function relayCandidates(inv, profile) {
     )
 }
 export function relayLimit(preview, plate, process = {}) {
+  if (preview.stats?.pellet) return 'Granulat wird nach Volumen extrudiert. Spulenwechsel sind hier nicht verfügbar.'
   if (preview.external) return 'Für die geöffnete Druckdatei ist nur die Planung verfügbar.'
   if (preview.plate !== plate?.id) return 'Zuerst die aktuelle Druckplatte slicen.'
+  if (preview.pause?.issue) return preview.pause.issue
   if (preview.stats.tandem || process.spiral_mode === '1' || process.print_sequence === 'by object')
     return 'Gekoppelte Köpfe, Spiralmodus und objektweiser Druck eignen sich nicht für diesen Pausenplan.'
   if (plate.events?.length || preview.stats.events?.length || plate.calibration || plate.braces)
@@ -343,7 +346,7 @@ export function proveRelay(preview, plan, result) {
         p.layer === planned.from &&
         Number.isFinite(p.z) &&
         Math.abs(p.z - planned.z) < 0.00001 &&
-        /^(?:PAUSE|M0|M1|M25|M600|M601|M400 U1)$/.test(p.command),
+        acceptsPause(preview.pause, p.command),
       'Pause vor Schicht ' + planned.from + ' konnte nicht bestätigt werden.'
     )
     return p.command

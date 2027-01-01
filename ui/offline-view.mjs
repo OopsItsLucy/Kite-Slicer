@@ -1,5 +1,6 @@
 import {h,ic,ib,btn,act,tag,opt,empty,chip,date,fmt,grams,money,hint,shortMat,shortProcess} from './base.mjs'
 import {jobStates} from '../core/ledger.mjs'
+import {hasRelay,usageLines} from '../core/relay-use.mjs'
 import {offlineCandidates} from '../core/offline-records.mjs'
 import {canCompleteOffline,mayUsePlan} from '../core/offline-usage.mjs'
 import {copyStates,plannedCost,offlineTotals} from '../core/offline-report.mjs'
@@ -76,18 +77,22 @@ function proof(r){
   last+'<details><summary>Prüfsumme der Kopie</summary><code>SHA-256 · '+h(r.sha256)+'</code></details></div>'
 }
 function plan(r,spools){
- const rows=r.usage.map(l=>{
+ if(r.pellet)return '<div class="of-plan">'+hint('Granulat · Die Spulenverwaltung entfällt für diesen Druck.')+'</div>'
+ const relay=hasRelay(r),lines=usageLines(r)
+ const rows=lines.map(l=>{
   const s=spools.get(l.spool)
   const name=s?.name?(s.archived?'Archiviert · ':'')+s.name:l.spool?'Frühere Spule':'Spule offen'
   return '<div class="of-plan-row"><div class="of-identity">'+(l.color?chip(l.color,l.slot):ic('spool',18))+
-   stack(shortMat(l.material)||l.type||'Platz '+l.slot,name)+'</div><span>'+h(number(l.mm)?fmt(l.mm/1000,3)+' m':'–')+'</span>'+
+   stack(l.source?'Schicht '+l.from+'–'+l.to:shortMat(l.material)||l.type||'Platz '+l.slot,name)+'</div><span>'+h(number(l.mm)?fmt(l.mm/1000,3)+' m':'–')+'</span>'+
    '<b>'+weight(l.grams)+'</b><span>'+cash(l.grams&&l.price!=null?l.grams*l.price/1000:null)+'</span></div>'
  }).join('')
  const detail=[r.process&&shortProcess(r.process),number(r.nozzle)&&'Düse '+fmt(r.nozzle,2)+' mm',
   number(r.layers)&&fmt(r.layers,0)+' Schichten',r.changes>0&&fmt(r.changes,0)+' Wechsel',r.tandem==='copy'?'Kopiermodus':r.tandem==='mirror'?'Spiegelmodus':''].filter(Boolean)
- return '<details class="of-plan"'+(r.usage.length<=4?' open':'')+'><summary>Geplantes Material · '+plural(r.usage.length,'Platz','Plätze')+'</summary>'+
+ if(relay)detail.push(r.relay.command+' · Platz '+r.relay.slot)
+ return '<details class="of-plan"'+(lines.length<=4?' open':'')+'><summary>'+(relay?'Restrollen · '+lines.length+' Abschnitte':'Geplantes Material · '+plural(lines.length,'Platz','Plätze'))+'</summary>'+
   '<small>'+h(detail.join(' · '))+'</small>'+(rows?'<div class="of-plan-rows">'+rows+'</div>':'')+
-  (!mayUsePlan(r)?hint('Die Gesamtmenge lässt sich nicht eindeutig auf alle Plätze aufteilen. Erfasse den Verbrauch mit eigenen Messwerten.','info'):'')+
+  (relay?'<small>'+weight(r.grams)+' Druckbedarf · '+fmt(r.relay.reserve,2)+' % Reserve bleiben ungebucht. Einlegeverlust von '+weight(r.relay.prime)+' je Wechsel optional.</small>':'')+
+  (r.checkChanges?hint('Handwechsel prüfen. Die Mengen je Rolle müssen einzeln angegeben werden.','info'):!mayUsePlan(r)?hint('Die Gesamtmenge lässt sich nicht eindeutig auf alle Plätze aufteilen. Erfasse den Verbrauch mit eigenen Messwerten.','info'):'')+
   '<small>Die Mengen und Materialpreise stammen aus der Planung beim Kopieren. Das ist noch keine Lagerbuchung.</small></details>'
 }
 function bookedRows(p,spools){
@@ -95,7 +100,7 @@ function bookedRows(p,spools){
   const name=spools.get(e.spool)?.name||'Frühere Spule'
   const method=estimated?'Plan · geschätzt':e.input==='weigh'?'Waage · '+weight(e.before)+' → '+weight(e.after):
    e.input==='m'?'Länge · '+fmt(e.mm/1000,4)+' m':e.method==='auto'?'Live erfasst':'Manuell zugeordnet'
-  return '<div class="of-charge"><div class="of-identity">'+(e.color?chip(e.color,e.slot||''):ic('spool',16))+stack(name,method)+'</div>'+
+  return '<div class="of-charge"><div class="of-identity">'+(e.color?chip(e.color,e.section||e.slot||''):ic('spool',16))+stack(name,(e.section?'Schicht '+e.fromLayer+'–'+e.toLayer+' · ':'')+method+(e.extra?' inkl. '+weight(e.extra)+' bei Wechsel':''))+'</div>'+
    '<b>'+(estimated?'≈ ':'')+weight(e.grams)+'</b><span>'+cash(e.cost)+'</span></div>'
  })
  if(!parts.length)return ''

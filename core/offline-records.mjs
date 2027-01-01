@@ -1,6 +1,7 @@
 // A verified copy says nothing about whether, where or how often it was
 // printed. Keep receipts outside the network transfer queue and job ledger.
 // Explicit fields only. Never retain a path, device object, G-code or mesh.
+import {receiptRelay} from './relay-use.mjs'
 import {massFromLength} from './cost.mjs'
 import {isActive} from './ledger.mjs'
 import {distinctJobs} from './print-records.mjs'
@@ -78,7 +79,7 @@ function snapshot(inv,p){
   title:safe(basename(p.name),180),printer:label(p.profile||p.machine,160),profile:profile(p.id),process:label(p.process,256),
   nozzle:number(stats.nozzle,.05,5),seconds:number(stats.seconds,1,1e8),layers:count(stats.layerCount)||null,changes:count(stats.changes),
   tandem:['copy','mirror'].includes(stats.tandem)?stats.tandem:null,
-  grams:stats.estimate&&incomplete?null:total||(!incomplete&&sum)||null,usage,incomplete
+  grams:stats.estimate&&incomplete?null:total||(!incomplete&&sum)||null,...(stats.pellet?{pellet:true,usage:[],incomplete:true}:{usage,incomplete})
  }
 }
 function validLine(l){
@@ -122,6 +123,15 @@ export function addOfflineCopies(inv,records,now=Date.now()){
   if(occupied.has(fingerprint)){result.skipped++;continue}
   const r={version:1,id:crypto.randomUUID(),...offlineProofData(f),at:f.at,index:f.index,format:f.format,
    ...snapshot(inv,p),links:[],note:'',ignoredAt:null}
+  const relay=receiptRelay(row.relay,r,inv)
+  if(relay){
+   r.relay=relay
+   // The tool itself has no single physical spool during a relay.
+   r.usage[0].spool=null
+   r.usage[0].price=null
+  }else if(p.refillUnclear||p.refillCount||p.stats?.events?.some?.(ev=>ev?.type==='pause')){
+   r.checkChanges=true
+  }
   if(!validOfflineReceipt(r)){result.skipped++;continue}
   pending.push(r);found.set(fingerprint,r);ids.add(r.id)
  }

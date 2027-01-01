@@ -35,6 +35,12 @@ Im selben Fenster kannst du das **Modellbild**, ein eigenes **Kürzel** mit bis 
 
 Das Foto bleibt als verkleinerter Ausschnitt auf dem Computer. Es wird weder an den Drucker gesendet noch in Projekten oder der exportierten Datensicherung abgelegt. Ohne Foto zeigt die App je nach Profil ein Katalogbild oder eine schematische Darstellung.
 
+## Drucker vergleichen
+
+Öffne **Strg+K → Drucker vergleichen** und wähle bis zu vier Profile. Über **Filter → Von der Platte** kannst du den Platzbedarf deiner Teile einsetzen. Starte mit dem **Kite-Anhänger** oder nutze deine eigene Platte. Unter **Gleiche Schichthöhe** kannst du eine einheitliche Höhe vorgeben. Die erste Lage bleibt vom Druckerprofil abhängig.
+
+Mit **3MF speichern** bekommst du für ein Ergebnis eine eigene Projektdatei. Wie du die Schätzwerte einordnest und was aus deiner Platte übernommen wird, zeigt der [Druckervergleich](VERGLEICH.md).
+
 ## 1. Arbeitsplatz einrichten
 
 Wähle beim ersten Start Hersteller, Modell und **die eingebaute Düse**. Ein Stern markiert häufig verwendete Profile. Im Druckerbild öffnet sich die Auswahl erneut. Mit dem Regler-Symbol daneben kannst du eine eigene Variante speichern. Vergleiche Z-Versatz, Arbeitsbereich und Startsequenz mit dem Gerät. Übernimm einen Z-Versatz nur einmal im Zusammenspiel mit der Firmware.

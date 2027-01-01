@@ -1,3 +1,6 @@
+import {checkFeedUnits} from './feed-units.mjs'
+import {prepareVelo,veloIssue} from './velo.mjs'
+import {fixedHead,fixedIssue,onlyHead} from './fixed-head.mjs'
 import {tandemMode} from './tandem.mjs'
 // Apply the selected nozzle diameter to every physical head. A machine may
 // carry four source rows per head, even when all installed nozzles are alike.
@@ -49,6 +52,12 @@ export function normalizeHeads(machine){
 }
 
 export function headDefaults(e,m){
+ const side=fixedHead(e.machine)
+ if(side!=null){
+  const opts={cap:1,system:side?'Rechte Düse':'Linke Düse',fixedHead:side}
+  if(e.nozzles.length!==2||e.nozzles.some(d=>d!==.4)||!onlyHead(m.machine_start_gcode||'',side))opts.block='Einzelkopfprofil ohne eindeutige Düsenzuordnung.'
+  return opts
+ }
  const tandem=tandemMode(e.machine,m.machine_start_gcode)
  if(tandem)return {cap:1,system:'IDEX',tandem}
  if(e.model==='Elegoo Neptune 2D')return {cap:2,system:'2 in 1',sharedNozzle:true,requiresTower:true}
@@ -57,6 +66,8 @@ export function headDefaults(e,m){
  return {}
 }
 export function headSettings(e,a,n){
+ prepareVelo(e.machine,a,n)
+ if(e.fixedHead!=null&&n!==1)throw Error('Das Einzelkopfprofil unterstützt genau ein Filament. Für beide Düsen das Dual-Profil wählen.')
  if(n<2){a.enable_prime_tower='0';return}
  if(e.towerUnsupported&&a.enable_prime_tower==='1')throw Error('Der Spülturm passt nicht zur absoluten Extrusion dieses Druckerprofils. Spülturm deaktivieren.')
  if(e.requiresTower&&a.enable_prime_tower==='1'){
@@ -74,6 +85,8 @@ function header(code,key){
 }
 export function verifyHeads(code,ctx){
  const {a,e,n}=ctx
+ const issue=checkFeedUnits(code,e.machine,n)||fixedIssue(code,e.machine,n)||veloIssue(code,e.machine,n,a.nozzle_temperature_initial_layer)
+ if(issue)throw Error(issue)
  if(e.tandem&&(n!==1||tandemMode(e.machine,code)!==e.tandem||/^T[1-9]\d*\b/m.test(code)))
   throw Error('Die Aufteilung für den Kopier- oder Spiegelmodus passt nicht zur Druckdatei.')
  if(n>1&&e.engine==='orca'){

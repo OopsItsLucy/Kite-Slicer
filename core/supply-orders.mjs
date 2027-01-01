@@ -87,6 +87,7 @@ export function supplyOrders(inv,{now=Date.now(),end=Infinity,undated=true,queue
  const links=new Map(Object.values(inv.assignments).map(a=>[a.link,a]))
  let sent=0,later=0
  function add(source,item,raw,{selected=false,enabled=true,reason='',planned=0}={}){
+  if(raw?.pellet||raw?.stats?.pellet)return
   const key=source+'|'+item.id
   if(seen.has(key))return
   seen.add(key)

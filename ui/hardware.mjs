@@ -9,25 +9,38 @@ const button=(id,label,icon,extra='')=>'<button type="button" class="btn '+extra
 const select=(key,choices)=>'<select name="'+key+'">'+choices+'</select>'
 const mm=(x)=>fmt(x,3)+' mm'
 const heat=(x)=>x>0?fmt(x,0)+' °C':'Keine Angabe'
+function blocked(e){
+ const reasons={
+  'Unterschiedliche Düsen':'Snapmaker unterstützt beim U1 derzeit keine Kombination verschiedener Düsendurchmesser in einem Auftrag. Wähle eine einheitliche Düsengröße, die zur tatsächlichen Bestückung und zur Gerätekonfiguration passt.',
+  'Spezialextrusion':'Dieses Profil erfordert eine spezielle Extrusion. Die verfügbaren Werkzeuge können Materialfluss und Schichthöhen für diese Düse noch nicht ausreichend prüfen.',
+  'Förderbandkinematik':'Bei einer schrägen Druckebene mit laufendem Band ändern sich die Bewegungsachsen. Der Bauraum und die Platzierung lassen sich mit der normalen Bettprüfung nicht zuverlässig bestätigen.',
+  'Düsenversatz ist kein Koordinatenpaar.':'Die Profildaten enthalten keinen eindeutigen X- und Y-Versatz für die Düse. Damit ist die tatsächliche Lage der Druckbahnen unklar.'
+ }
+ const message=reasons[e.block]||'Dieses Profil ist für die Ausgabe gesperrt.'
+ return hint(e.block,'triangle-alert','warn')+'<h3>Warum ist das Profil gesperrt?</h3><p class="hw-muted">'+h(message)+'</p><p class="hw-muted">Die Angaben dienen der Orientierung. Probeschnitt, Dateiausgabe und Übertragung sind gesperrt.</p>'
+}
+function nozzleLabel(e){
+ return [...new Set(e.nozzles?.length?e.nozzles:[e.nozzle])].map(d=>fmt(d,3)).join(' + ')+' mm'
+}
 function facts(e,draft,link){
  const machine=e.machineData
  const layers=e.processes.map(p=>+p.layer_height).filter(n=>n>0)
  const heights=layers.length?[...new Set(layers)].sort((a,b)=>a-b):[]
  const low=heights[0],high=heights.at(-1)
  const size=e.circle?'Ø '+fmt(e.W)+' × '+mm(e.H):[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+' mm'
- const cap=e.tandem?'2 · '+(e.tandem==='copy'?'Kopie':'Spiegelung'):e.cap===1?'1 Filament':(e.system||'Mehrfarbig')+' · bis '+e.cap
+ const cap=e.pellet?'Granulat · mm³':e.tandem?'2 · '+(e.tandem==='copy'?'Kopie':'Spiegelung'):e.cap===1?'1 Filament':(e.system||'Mehrfarbig')+' · bis '+e.cap
  const connection=link?link.name+' · '+(link.status?.online?'Online':'Offline'):'Dateiexport'
  const maxTemp=e.operation?.maxTemp??e.maxTemp
  const maxBed=e.operation?.maxBed??e.maxBed
  const items=[
  ['Bauraum',size],
- ['Düse',mm(e.nozzle)],
+ ['Düse',nozzleLabel(e)],
  ['Werkzeuge',cap],
  ['Schichthöhen',low===high?mm(low):fmt(low,3)+' – '+mm(high)],
  ...(maxTemp>0?[['Düse bis',heat(maxTemp)]]:[]),
  ...(e.heatedBed===false?[['Druckbett','Unbeheizt']]:maxBed>0?[['Heizbett bis',heat(maxBed)]]:[]),
  ['Anbindung',connection],
- ['Druckdatei','G-Code'],
+ ['Druckdatei',e.block?'Gesperrt':'G-Code'],
  ]
  const preview=printerImage(e,'hw-figure')
  return '<div class="hw-visual">'+preview+'<div><h3>'+h(displayPrinter(e,draft||undefined))+'</h3>'+
@@ -74,7 +87,7 @@ export async function machineSheet(entry,choose){
  const testLabel=cube?'Testkörper '+[cube.w,cube.w,cube.h].map(v=>fmt(v,2)).join(' × ')+' mm':''
  let serial=0,pending=false,closed=false,rows=[]
  const content='<div class="hw-grid"><aside>'+facts(area,draft,link)+'</aside><section class="hw-test">'+
- (e.block?hint(e.block,'triangle-alert','warn'):
+ (e.block?blocked(e):
  '<div class="line"><h3>Probeschnitt</h3><small>'+testLabel+'</small></div>'+
  '<div class="hw-controls">'+field('Material',select('mat',e.materials.map(m=>opt(m.name,shortMat(m.name)+' · '+fmt(m.temp,0)+' °C',material)).join('')))+
  field('Druckplatte',select('bed',''))+field('Schichthöhe und Prozess',select('proc',e.processes.map(p=>opt(p.name,shortProcess(p.name),process)).join('')))+
@@ -82,7 +95,7 @@ export async function machineSheet(entry,choose){
  '<div class="hw-results" aria-live="polite"></div>'+
  '<p class="hw-muted">Die Probe verwendet ein Filament und die Prozessvorlagen. Das ist eine lokale Berechnung mit geschätzten Zeiten. Sie löst keinen Druck aus und ändert dein Projekt nicht.</p>')+
  '</section></div>'
- const d=modal({title:'Druckerprofil',subtitle:displayPrinter(e)+' · '+mm(e.nozzle)+' Düse',icon:'printer',width:910,cls:'hardware-card',body:content,
+ const d=modal({title:'Druckerprofil',subtitle:displayPrinter(e)+' · '+nozzleLabel(e)+' Düse',icon:'printer',width:910,cls:'hardware-card',body:content,
   foot:'<span class="small grow muted">'+(choose?'Die Testwerte gelten nur für diese Probe.':'Hardware und Startbefehle vor dem Drucken prüfen.')+'</span>'+btn('dismiss',choose?'Zurück':'Fertig')+
   (choose&&!e.block?button('choose','Drucker wählen','check','primary'):''),
   onClose:()=>{closed=true;serial++;if(pending)api.cancel().catch(()=>{})}})

@@ -3,6 +3,8 @@ import {normalize,spoolBy,isActive,usageFor} from '../core/ledger.mjs'
 import {prediction,canEstimate,recordTransfer,lookupTransfer,learnedTime,comparing} from '../core/transfers.mjs'
 import {isDuet,duetUploadBlock} from '../core/duet-profile.mjs'
 import {uploadBlock} from '../core/connected-slots.mjs'
+import {usageLines} from '../core/relay-use.mjs'
+import {localRelay} from './relay-session.mjs'
 import {linkedDevice} from './document.mjs'
 
 const len=mm=>fmt(mm/1000,3)+' m'
@@ -23,10 +25,10 @@ export function attachTransferOptions(d,id,p){
  const target=device(id)
  updateUpload(d,slot,target,p)
  if(!target||S.config.logJobs===false){slot.innerHTML='';return}
- const draft=prediction(S.inventory,target,p)
+ const draft=prediction(S.inventory,target,p,localRelay(p))
  const missing=draft.usage.filter(r=>!r.spool).length
  const mismatched=draft.usage.some(r=>r.conflict)
- const label=mismatched?'Die gewählten Spulen passen teilweise nicht zur Zuordnung am Gerät.':missing?'Für '+missing+' Plätze fehlt eine Spule im Bestand.':'Alle verwendeten Plätze sind einer Spule zugeordnet.'
+ const label=draft.pellet?'Granulat · Verbrauch in mm³, keine Spulenbuchung.':draft.relay?'Der Wechselplan mit '+draft.relay.steps.length+' Restrollen wird lokal für den Verlauf gespeichert. Mengen nach dem Druck prüfen.':draft.manualChanges?'Die Datei enthält Pausen. Nach dem Druck die verwendeten Spulen im Verlauf zuordnen.':mismatched?'Die gewählten Spulen passen teilweise nicht zur Zuordnung am Gerät.':missing?'Für '+missing+' Plätze fehlt eine Spule im Bestand.':'Alle verwendeten Plätze sind einer Spule zugeordnet.'
  slot.innerHTML='<div class="forecast-note"><div class="line"><b>Mit Druckverlauf verknüpfen</b>'+ic('history',16)+'</div><p class="small">'+h(label)+' Der Vergleich beginnt beim Druck derselben Datei auf diesem Gerät.</p>'+
  (canEstimate(target,draft)?'<div class="mt">'+toggle('estimateDebit',false,'Bei Erfolg einmalig '+grams(draft.grams)+' als Schätzung abbuchen')+'</div><small>Nur bei bestätigter Einzelspule, laufender App und beobachtetem Druck von Beginn bis Ende. Du kannst die Buchung stornieren.</small>':'')+'</div>'
  slot.draft=draft
@@ -45,9 +47,9 @@ export async function afterTransfer(d,id,filename,values,form){
  return true
 }
 function forecastRows(plan){
- return '<div class="forecast-tools">'+plan.usage.map(row=>{
+ return '<div class="forecast-tools">'+usageLines(plan).map(row=>{
   const spool=spoolBy(S.inventory,row.spool)
-  return '<div>'+chip(row.color,row.slot)+'<span class="clip">'+h(spool?.name||shortMat(row.material))+'</span><small>'+len(row.mm)+'</small><b>'+grams(row.grams)+'</b></div>'
+  return '<div>'+chip(row.color,row.slot)+'<span class="clip">'+h((row.source?'Schicht '+row.from+'–'+row.to+' · ':'')+(spool?.name||shortMat(row.material)))+'</span><small>'+len(row.mm)+'</small><b>'+grams(row.grams)+'</b></div>'
  }).join('')+'</div>'
 }
 export function comparisonBlock(j){
@@ -56,11 +58,12 @@ export function comparisonBlock(j){
  const {plan:p,actual,finished,timeDiff,lengthDiff}=result
  const row=(name,a,b,c)=>'<div class="versus-row"><span>'+name+'</span><span>'+a+'</span><span>'+b+'</span><b>'+c+'</b></div>'
  return '<section class="job-forecast mt20"><div class="line"><h3>Plan und Verlauf</h3>'+tag('Datei erkannt','good')+'</div>'+
-  '<p class="small">'+h(p.title)+' · '+h(shortProcess(p.process))+' · '+fmt(p.changes,0)+' Wechsel</p>'+
+  '<p class="small">'+h(p.title)+' · '+h(shortProcess(p.process))+' · '+(p.relay?fmt(p.relay.steps.length,0)+' Restrollen':fmt(p.changes,0)+' Wechsel')+'</p>'+
   row('','Geslict','Verlauf','Differenz')+
   row('Dauer',when(p.seconds),when(j.seconds),finished?diff(timeDiff,when):'–')+
   row('Filament',len(p.mm),actual?len(j.mm):'–',finished?diff(lengthDiff,len):'–')+
   '<details><summary>Geplanter Verbrauch · '+grams(p.grams)+'</summary>'+forecastRows(p)+'</details>'+
+  (j.reportedMM?'<p class="small">Ursprüngliche Gerätemeldung · '+len(j.reportedMM)+'</p>':'')+
   (j.estimatedMM?'<p class="small">Der gebuchte Verbrauch stammt aus der Druckdatei und ist geschätzt.</p>':'')+'</section>'
 }
 function receipts(preferred=''){

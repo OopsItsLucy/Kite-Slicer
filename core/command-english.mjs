@@ -8,6 +8,7 @@ export const commandEnglish = Object.freeze({
   offline: 'Offline print jobs',
   diagnosis: 'Troubleshoot a print',
   materialLab: 'Material lab',
+  comparePrinters: 'Compare printers',
   renamePrinter: 'Rename printer',
   hardware: 'Printer profile and test slice',
   'historyTab/journal': 'Print journal',
@@ -194,6 +195,7 @@ export const commandEnglish = Object.freeze({
   'handbook/ENGLISH': 'English quick start',
 })
 const searchHints = {
+  comparePrinters: 'printer finder bed size head to head estimated print time filament comparison',
   renamePrinter: 'change display name nickname picture badge initials photo',
   printers: 'select change printer machine hardware nozzle',
   addStation: 'offline usb storage memory card no network',

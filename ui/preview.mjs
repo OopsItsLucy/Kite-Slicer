@@ -1,3 +1,4 @@
+import {needsProof,checkPrintedCopy,localRelay} from './relay-session.mjs'
 import {spoolRelay} from './spool-relay.mjs'
 import {layerReach} from './reach.mjs'
 import {tandemTools,tandemNotice} from '../core/tandem.mjs'
@@ -42,7 +43,7 @@ async function calculate(plate){
  if(pre.some(v=>v.level==='block'))throw Error(plate.name+' · '+pre.find(v=>v.level==='block').text)
  progress('Modellvorschaubilder erstellen')
  const request=await illustrated(job(plate))
- const s=await api.slice({...request,compact:true})
+ const s=await api.slice({...request,compact:true,verifyRelay:needsProof(plate)})
  s.tools=s.tools.map((v,i)=>{
   const mat=materialAt(S.meta,v.material,i+1)
   return {...v,spool:S.tools[i]?.spool,twinSpool:S.tools[i]?.twinSpool,price:mat?.price,density:mat?.density,type:mat?.type}
@@ -50,6 +51,7 @@ async function calculate(plate){
  s.tools=tandemTools(s.tools,s.stats.tandem,S.inventory.spools)
  s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=displayPrinter()
  s.warnings=[...new Set([...pre.filter(x=>!x.text.includes('Platz für den Spülturm')).map(x=>x.text),...s.warnings,...printLimits(s,plate)])]
+ checkPrintedCopy(plate,s)
  cache(plate,s)
  return s
 }
@@ -58,7 +60,7 @@ async function readPaths(raw,check){
  if(!raw.code&&raw.token)raw={...raw,code:await api.plateCode(raw.token)}
  check?.()
  progress('Werkzeugwege aufbereiten')
- const m=await task('motion',{code:raw.code})
+ const m=await task('motion',{code:raw.code,pause:raw.external?undefined:raw.pause})
  check?.()
  if(!m.segments||!m.layers.length||!m.stats.firstPrint)throw Error('Keine extrudierten Bahnen in der Datei erkannt.')
  const s=m.stats
@@ -209,7 +211,8 @@ function previewSidebar(){
   timeExperience(p)+
   (warnings.length?'<button class="warning-link"'+act('printWarnings')+'>'+ic('triangle-alert',16)+h(warnings.length===1?'1 Hinweis zur Datei':warnings.length+' Hinweise zur Datei')+ic('chevron-right',15)+'</button>':'')+
   (items?'<div class="use-list">'+items+'</div>':'')+
-  (p.layerFlow?.length?btn('reach','Reicht die Spule?','spool','full small bearing-launch','','Verbrauch je Schicht und mögliche Wechsel planen'):'')+
+  (localRelay(p)?btn('printMedia','Restrollen · '+p.refillCount+' Abschnitte sichern','usb','full small bearing-launch','','Druckdatei auf Datenträger kopieren und den Wechselplan als lokalen Beleg behalten'):'')+
+  (!s.pellet&&p.layerFlow?.length?btn('reach','Reicht die Spule?','spool','full small bearing-launch','','Verbrauch je Schicht und mögliche Wechsel planen'):'')+
   (s.changes>0?'<button class="row btn ghost small full"'+act('materialFlow','','Material und Wechsel untersuchen')+'>'+ic('repeat-2',15)+fmt(s.changes,0)+' Filamentwechsel'+ic('chevron-right',14)+'</button>':'')+
   (!p.external&&s.changes>0?btn('optimizeMaterial','Material sparen','columns-2','full small bearing-launch'):'')+
   (ui.color==='bearing'?'':btn('analyzeBearing',p.bearing?'Auflage ansehen':'Auflage prüfen','layers-2','full small bearing-launch','','Freie Bahnen mit den vorherigen Schichten vergleichen'))+'</section>'+
@@ -511,7 +514,7 @@ function metrics(p){
 function printDetail(){
  const p=S.preview,s=p.stats
  const rows=metrics(p).map(([label,v])=>'<div class="metric"><small>'+label+'</small><b>'+v+'</b></div>').join('')
- const counts=s.grams.map((v,i)=>!v?'':'<div class="usage-line"><span class="row">'+chip(p.tools[i]?.color,i+1)+h(shortMat(p.tools[i]?.material))+'</span><b>'+grams(v)+'</b><span>'+fmt((s.lengths[i]||0)/1000,2)+' m</span><span>'+money(numbers(p).rows[i]?.cost)+'</span></div>').join('')
+ const counts=s.grams.map((v,i)=>!v?'':'<div class="usage-line"><span class="row">'+chip(p.tools[i]?.color,i+1)+h(shortMat(p.tools[i]?.material))+'</span><b>'+grams(v)+'</b><span>'+fmt((s.lengths[i]||0)/1000,2)+(s.pellet?' cm³':' m')+'</span><span>'+money(numbers(p).rows[i]?.cost)+'</span></div>').join('')
  const body='<div class="grid3">'+rows+'</div><hr><h3>Verbrauch nach Platz</h3>'+counts+'<div class="mt">'+hint('Zeit und Material sind Berechnungen. Wärmephasen, Kalibrierung, Abfall und die Firmware können das Ergebnis beeinflussen. Werte pro Linientyp beruhen auf den analysierten Bewegungen.')+'</div>'
   const d=modal({title:'Druckauswertung',subtitle:p.name,body,icon:'chart-no-axes-combined',width:740,foot:btn('report','Bericht speichern','download','ghost')+'<span class="grow"></span><button type="button" class="btn" id="open-flow">'+ic('repeat-2',16)+'Material</button>'+btn('costDialog','Kosten','calculator')+btn('dismiss','Fertig','','primary')})
   $('#open-flow',d).onclick=()=>{d.close();call('materialFlow')}

@@ -111,6 +111,7 @@ const sections=[
  ['exportSettings','Druckprofil exportieren','Eigene Einstellungen als Datei sichern.']
  ]],
  ['printer','Drucker & Kamera','printer','sky',[
+ ['comparePrinters','Drucker vergleichen','Eine Geometrie auf bis zu vier Druckern slicen.','Druckerfinder Profil Zeit Bauraum Verbrauch'],
  ['renamePrinter','Drucker umbenennen','Einen eigenen Namen in Kite vergeben.','Name ändern Anzeigename Gerät'],
  ['printers','Druckerprofil wählen','Hersteller, Modell und Düse wechseln.','Anycubic Kobra K1 Bambu Prusa Elegoo'],
  ['hardware','Profil testen','Bauraum und Probeschnitt kontrollieren.','drucker nozzle'],

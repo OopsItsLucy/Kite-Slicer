@@ -21,6 +21,14 @@ Look for the pencil next to **Drucker** in the **Vorbereiten** workspace or next
 
 If several saved printers use the same hardware profile, choose the correct device before editing. A local nickname leaves the firmware, calibration and filament mapping intact.
 
+## Compare printers
+
+Use **Ctrl+K → EN → Compare printers**. Select up to four printer and nozzle profiles, then choose **Vergleichen**. Try the one-colour badge, the four-colour badge, a cube or your current plate. **Gleiche Schichthöhe** aligns the regular layer height. The first layer and machine limits still follow each profile. Choose **Vergleich starten** to compare estimated print time, filament weight and the longest detected unsupported path. Use **3MF speichern** to save an independent project. The comparison leaves your open plate unchanged.
+
+Select **Profiltests** in the printer picker and switch the report to **English**. Open a row to see the stock process, material, pause command and overhang measurements. Use **Pin** and **View pins** to keep up to four rows. **CSV** exports all current results across pages. Choose **Compare in Kite** for a fresh calculation with two to four profiles. The four-colour measurements assume the required equipment is present.
+
+See the [comparison guide in German](VERGLEICH.md) for material and placement details. Check the names in exported reports before sharing them.
+
 ## Run an offline test
 
 Open **Systemtest** and choose **Test starten**. Kite slices two small test objects with the stock Creality K1 and Anycubic Kobra 2 Pro profiles and checks the resulting paths. No print request or connection is involved. If a check fails, **Testbericht zum Kopieren** opens a short report for the project maintainers.

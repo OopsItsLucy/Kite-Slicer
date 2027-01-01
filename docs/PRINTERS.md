@@ -380,7 +380,7 @@ Use Ctrl+F or Command+F to find a model. [Anycubic test details](ANYCUBIC.md) ·
 
 | Model | X × Y × Z | Nozzles | Slots | Profiles |
 | --- | --- | --- | --- | ---: |
-| Ginger G1 | 1000 × 1000 × 1000 | 1.2 | 1 | 1 |
+| Ginger G1 | 1000 × 1000 × 1000 | 1.2 | 1 · Granulat | 1 |
 
 ## Goofoo
 
@@ -576,9 +576,11 @@ All profiles in this group are listed under [disabled combinations](#disabled-co
 | Model | X × Y × Z | Nozzles | Slots | Profiles |
 | --- | --- | --- | --- | ---: |
 | Raise3D Pro3 | 255 × 300 × 300 | 0.4 | 2 · Toolchanger | 1 |
-| Raise3D Pro3 | 300 × 300 × 300 | 0.4 | 2 · Toolchanger | 2 |
+| Raise3D Pro3 | 300 × 300 × 300 | 0.4 | 1 · Linke Düse | 1 |
+| Raise3D Pro3 | 300 × 300 × 300 | 0.4 | 1 · Rechte Düse | 1 |
 | Raise3D Pro3 Plus | 255 × 300 × 605 | 0.4 | 2 · Toolchanger | 1 |
-| Raise3D Pro3 Plus | 300 × 300 × 605 | 0.4 | 2 · Toolchanger | 2 |
+| Raise3D Pro3 Plus | 300 × 300 × 605 | 0.4 | 1 · Linke Düse | 1 |
+| Raise3D Pro3 Plus | 300 × 300 × 605 | 0.4 | 1 · Rechte Düse | 1 |
 
 ## Ratrig
 

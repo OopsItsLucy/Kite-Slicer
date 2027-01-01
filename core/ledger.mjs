@@ -1,3 +1,4 @@
+import {pelletProfile} from './feed-units.mjs'
 // The printer reports cumulative length for the entire print. Debit only
 // consecutive, confirmed readings from the same material source. Ambiguous
 // intervals are left for explicit reconciliation in the print log.
@@ -173,6 +174,7 @@ export function importHistory(inv,d,history,now=Date.now()){
  return count
 }
 export function readSource(inv,d,status){
+ if(pelletProfile(d.profile))return null
  const requiresBox=d.type==='creality'&&(status.cfs||status.slots?.some(t=>t.loaded))
  let slot=requiresBox?status.slots?.find(t=>t.key===status.slotKey&&t.loaded):{key:'direct',slot:0}
  if(!slot)return null
@@ -182,6 +184,15 @@ export function readSource(inv,d,status){
  if(!finite(seen,1))return null
  if(d.type==='creality'&&(!status.lengthSeen||Math.abs(seen-status.lengthSeen)>9500))return null
  return {spool:v.spool.id,link:v.link,seen,since:v.since,slot:slot.key}
+}
+// A confirmed tool slot can still contain several manually changed rolls.
+// Suppress automatic attribution even when a file name is ambiguous.
+const baseFile=f=>String(f||'').trim().split(/[\\/]/).at(-1).toLowerCase()
+function manualFeed(inv,job,now){
+ if(job.manualChanges)return true
+ const filename=baseFile(job.file)
+ return inv.plans?.some(p=>p.device===job.device&&p.profile===job.profile&&(p.manualChanges||p.pellet||p.relay)&&
+  p.at<=now&&p.at<=job.start+90000&&(!filename||baseFile(p.filename)===filename))
 }
 export class Monitor{
  constructor(){this.last=new Map()}
@@ -209,7 +220,7 @@ export class Monitor{
   job.seen=now
   const fresh=finite(status.mm,0,1e9)
   if(fresh&&!job.manualMM)job.mm=Math.max(job.mm,+status.mm)
-  const reading=status.active&&fresh?readSource(inv,d,status):null
+  const reading=status.active&&fresh&&!manualFeed(inv,job,now)?readSource(inv,d,status):null
   let entry
   if(reading&&reading.seen>=reading.since&&now-reading.seen<15000){
    const current={...reading,job:job.id,mm:+status.mm}

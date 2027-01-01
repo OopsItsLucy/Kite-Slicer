@@ -25,8 +25,8 @@ async function checkRelay(catalog, id, name) {
   const options = { background: true, timeout: 99000, verifyRelay: true }
   async function compute(events) {
     const job = await slice(catalog, { ...data, events }, options)
-    const m = job.parsed || parseMotion(job.code, { geometry: false, verifyRelay: true })
-    return { ...m, tools: job.ctx.tools, plate: 'a', stats: { ...m.stats, layerCount: m.layers.length } }
+    const m = job.parsed || parseMotion(job.code, { geometry: false, pause:e.pause, verifyRelay: true })
+    return { ...m, pause:e.pause, tools: job.ctx.tools, plate: 'a', stats: { ...m.stats, layerCount: m.layers.length } }
   }
   const preview = await compute([])
   const g = feedCurves(preview)[0]

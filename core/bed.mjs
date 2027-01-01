@@ -81,6 +81,18 @@ export function towerSize(e,count,settings={},activity={}){
  const edge=count>4?Math.ceil(20.25*Math.sqrt(count))+2:47
  let d=(mmu?25+14*count:edge)+2*extra
  let w=(mmu||count>4?Math.max(width+9,mmu?25+14*count:edge):width+8)+2*extra
+ // Fine layers need a larger cross-section for the same purge volume.
+ // Expand both axes of a ribbed tower before applying rotation. Keep the
+ // normal-layer minimum and still check the actual paths after slicing.
+ if(count>1&&(mmu||e.system==='Toolchanger')&&(settings.wipe_tower_wall_type??profile?.wipe_tower_wall_type)!=='rectangle'){
+  const h=parseFloat(settings.layer_height??profile?.layer_height)||.2
+  const factor=Math.sqrt((mmu ? .16 : .2)/Math.max(.04,Math.min(h,activity.minHeight||Infinity)))
+  if(factor>1){
+   const side=Math.ceil((mmu?25+14*count:edge)*factor)+2*extra
+   w=Math.max(w,side)
+   d=Math.max(d,side)
+  }
+ }
  if(e.v==='Anycubic'&&count>1){
   // The straight-sided tower grows in depth, whereas a ribbed tower
   // distributes the required cross-section along both axes. With thin

@@ -19,7 +19,7 @@ const actions={
   const {stats,layers}=parseMotion(code,{geometry:false,progress})
   return {stats,layers:layers.length}
  },
- motion:({code,limit})=>parseMotion(code,{geometry:true,limit,progress,layerFlow:true}),
+ motion:({code,limit,pause})=>parseMotion(code,{geometry:true,limit,pause,progress,layerFlow:true}),
  bearing:data=>supportMap(data,progress),
  adaptJob:({models,opts})=>adaptJob(models,opts)
 }

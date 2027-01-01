@@ -3,6 +3,8 @@ import {normalize,spoolBy,reconcile,jobStates,isActive,usageFor,atMS} from '../c
 import {massFromLength,lengthFromMass} from '../core/cost.mjs'
 import {localISO,interval,series,describeJob,aggregate} from '../core/stats.mjs'
 import {csv} from '../core/table.mjs'
+import {transferForSplit} from '../core/offline-usage.mjs'
+import {stockForm} from './offline-form.mjs'
 import {proposeSplit} from '../core/transfers.mjs'
 import {comparisonBlock} from './transfers.mjs'
 import {fetchHistory} from './devices.mjs'
@@ -137,13 +139,13 @@ function jobDetail(id){
  const x=describeJob(j,{entries:usageIndex(S.inventory).get(j.id)||[]},S.config.rates)
  const u=x.usage
  const pending=u.pending>.499
- const copy=offlineForJob(id)
+ const copy=offlineForJob(id),refills=transferForSplit(S.inventory,j)
  const facts=[['Druckdauer',time(j.seconds,true)],['Material',x.total?estimate(x)+grams(x.total):'–'],['Länge',j.mm?meters(j.mm):'–'],['Materialkosten',x.total?money(x.material):'–'],['Strom',j.seconds?money(x.energy):'–'],['Betrieb',j.seconds||x.total?money(x.operating):'–']]
  const state=isActive(j)&&S.devices.some(d=>d.id===j.device&&d.status?.online&&d.status?.active&&String(d.status.jobId)===j.ref)
- const description=state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':isActive(j)?'Druckergebnis noch offen. Prüfe den Status und speichere das Ergebnis vor der Zuordnung.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.offline&&x.estimatedGrams>0?grams(x.estimatedGrams)+' stammen aus der Schätzung der Druckdatei. Prüfe die einzelnen Spulenbuchungen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der erfasste Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
+ const description=refills?'Wechselplan mit '+refills.relay.steps.length+' Restrollen erkannt. Prüfe jede Menge vor der Buchung.':j.relayBatch?'Die verwendeten Restrollen sind einzeln erfasst. Zum Korrigieren die Buchungen im Filamentlager prüfen.':state?'Laufender Auftrag. Die Zuordnung kannst du nach dem Ende vervollständigen.':isActive(j)?'Druckergebnis noch offen. Prüfe den Status und speichere das Ergebnis vor der Zuordnung.':pending?'Noch '+meters(u.pending)+' nicht gebucht. Historische Aufträge ändern den Spulenbestand nur nach deiner Zuordnung.':u.extra>.5?'Mehr Material gebucht als vom Gerät gemeldet. Buchungen auf der Spule prüfen.':j.offline&&x.estimatedGrams>0?grams(x.estimatedGrams)+' stammen aus der Schätzung der Druckdatei. Prüfe die einzelnen Spulenbuchungen.':j.estimatedMM?'Die Buchung beruht auf dem berechneten Verbrauch der bestätigten Einzelspule.':j.mm?'Der erfasste Verbrauch ist vollständig zugeordnet.':'Die Datei enthält keine Verbrauchsangabe. Du kannst einen Wert nachtragen.'
  const body='<div class="line"><p>'+date(j.start,true)+'</p>'+label(j.state)+'</div><div class="grid3 mt20">'+facts.map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
   '<section class="journal-summary mt20" data-journal-job="'+h(id)+'">'+journalSummary(j)+'</section><div class="row gap8 mt">'+(copy?btn('offline','Zum Kopierbeleg','receipt-text','small outline',copy):'')+btn('diagnosis','Druckfehler eingrenzen','scan-search','small outline','job@'+id)+'</div>'+comparisonBlock(j)+
-  '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):!isActive(j)&&(pending||!j.mm)?btn('assignUsage','Zuordnen','link-2','small',id):'')+'</div>'+
+  '<div class="line mt20"><h3>Verbrauch</h3>'+(state?btn('navigateNow','Drucker anzeigen','printer','small',j.device):!isActive(j)&&(pending||!j.mm)?btn('assignUsage',refills?'Restrollen erfassen':'Zuordnen','link-2','small',id):'')+'</div>'+
   u.entries.map(booking).join('')+'<div class="mt">'+hint(description,'info',pending?'warn':'')+'</div>'+
   (u.uncovered>.005?'<div class="mt">'+hint(grams(u.uncovered)+' mehr verbraucht als im Bestand verfügbar.','triangle-alert','warn')+'</div>':'')+
   '<details class="more-fields mt20" '+(j.note||j.alias?'open':'')+'><summary>Bezeichnung und Notizen</summary><div class="mt">'+field('Anzeigename','<input name="alias" maxlength="160" placeholder="'+h(j.file||'Druckauftrag')+'" value="'+h(j.alias||'')+'">')+'</div><div class="mt">'+field('Notizen','<textarea name="note" rows="3" maxlength="1500">'+h(j.note||'')+'</textarea>')+'</div></details><div class="line mt20">'+toggle('favorite',!!j.star,'Als Favorit markieren')+
@@ -161,6 +163,14 @@ function assignUsage(id,b){
  if(!available.length)throw Error('Zuerst eine Spule unter Filament erfassen.')
  if(isActive(job))throw Error('Druckergebnis zuerst prüfen und speichern.')
  const u=usageFor(S.inventory,job)
+ if(transferForSplit(S.inventory,job)){
+  const inv=S.inventory
+  b?.closest('dialog')?.close()
+  return stockForm(inv,id,{job:id},()=>{
+   update()
+   saveSoon(true).then(()=>toast('Restrollen dem Druck zugeordnet.')).catch(e=>toast('Buchung vorhanden. Speichern fehlgeschlagen. '+err(e),'warn'))
+  },true)
+ }
  const suggested=proposeSplit(S.inventory,job)
  b?.closest('dialog')?.close()
  let units='m',fromFile=false

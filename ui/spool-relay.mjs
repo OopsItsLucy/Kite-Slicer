@@ -33,6 +33,7 @@ import {
   proveRelay,
   relayReport,
 } from '../core/spool-relay.mjs'
+import { rememberRelay } from './relay-session.mjs'
 import { SpoolView } from './spool-view.mjs'
 
 const numeric = (v) => {
@@ -286,7 +287,7 @@ export function spoolRelay(p, input = {}) {
           ? proof.commands.join(' / ') +
             ' · ' +
             plan.events.length +
-            (plan.events.length === 1 ? ' Pause bestätigt.' : ' Pausen bestätigt.') +
+            (plan.events.length === 1 ? ' Pausenbefehl gefunden.' : ' Pausenbefehle gefunden.') +
             ' Der Materialauftrag der jeweiligen Schicht beginnt danach.'
           : enough
             ? 'Pausen vor den markierten Schichten am gewählten Profil prüfen.'
@@ -446,6 +447,7 @@ export function spoolRelay(p, input = {}) {
     if (S.plates.length >= 96) throw Error('Für die Kopie ist keine Druckplatte mehr frei.')
     const copy = proof.copy
     copy.note = localNote(plate, rolls, plan, proof.commands)
+    const remembered=rememberRelay(copy,p,rolls,plan)
     d.close()
     await navigate('prepare')
     if (S.serial !== serial || S.plate !== plate) throw Error('Das Projekt hat sich geändert.')
@@ -464,7 +466,7 @@ export function spoolRelay(p, input = {}) {
     toast(
       'Kopie mit ' +
         copy.events.length +
-        ' Pausen angelegt. Wechselplan in der Plattennotiz. Vor dem Drucken neu slicen und prüfen.',
+        ' Pausen angelegt. ' + (remembered?'Für einen Spulenbeleg jetzt neu slicen und auf Datenträger kopieren.':'Wechselplan in der Plattennotiz. Vor dem Drucken neu slicen und prüfen.'),
       'info',
       6600
     )

@@ -90,7 +90,7 @@ function config(catalog,job){
  const q=preset('process',processName)
  let a={}
  for(let obj of [machine,q])for(let [k,v] of Object.entries(obj))if(!ignore.has(k)&&!/password|token|_mac$|host_|^url$/.test(k))a[k]=v
- const filaments=tools.map((t,i)=>filamentConfig(data,t,i,bed))
+ const filaments=tools.map((t,i)=>filamentConfig(data,t,e.fixedHead??i,bed))
  checkFeed(shape,tools,filaments,bedTypes[bed])
  for(const [index,f] of filaments.entries()){
   checkAnycubicFeed(shape,tools[index].material,f.out,bedTypes[bed],n)
@@ -124,7 +124,7 @@ function config(catalog,job){
   a.filament_extruder_variant=filaments.map(f=>f.variant)
  }
  if((e.engine==='cp'&&machine.support_filament_nozzle_mapping==='1')||(e.engine==='orca'&&e.nozzles.length>1)){
-  const map=tools.map((_,i)=>i%e.nozzles.length+1)
+  const map=tools.map((_,i)=>(e.fixedHead??i%e.nozzles.length)+1)
   a.filament_map_mode='Manual'
   a.filament_map=map.map(String)
   a.filament_map_2=map.map(i=>String(i-1))
