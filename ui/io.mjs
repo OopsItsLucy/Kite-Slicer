@@ -1,10 +1,10 @@
 import {exportPlates} from './plate-exchange.mjs'
 import {api,$,$$,S,use,h,fmt,uid,err,field,btn,ic,hint,ask,modal,toast,call,run,emit,on,saveSoon,clone,confirmFoot,opt} from './base.mjs'
-import {startDoc,changed,record,putSetup,defaultSetup,edit,resetHistory,snapshot,process,activeProcess} from './document.mjs'
+import {startDoc,changed,record,putSetup,defaultSetup,resetHistory,snapshot,activeProcess} from './document.mjs'
 import {task,working,progress} from './tasks.mjs'
 import {incoming,restoreDoc,stl} from './import.mjs'
 import {header,repaint} from './shell.mjs'
-import {readIni,processInput} from '../core/interchange.mjs'
+import {importSettings} from './preset-transfer.mjs'
 
 const projectData=()=>({plates:S.plates,current:S.current,setup:S.setup,name:S.name})
 let saveTimer,checkpointJob,lockClose
@@ -106,22 +106,6 @@ export async function fileOf(kind='backup'){
 }
 function parseObject(text){
  return JSON.parse(text,(key,value)=>['__proto__','prototype','constructor'].includes(key)?undefined:value)
-}
-async function importSettings(){
- const file=await fileOf();if(!file)return
- let raw
- if(/\.ini$/i.test(file.name)){
-  raw=readIni(file.text)
- }else raw=parseObject(file.text)
- if(!containsField(raw))throw Error('Das Druckprofil ist ungültig.')
- const {settings,ignored}=processInput(raw.settings||raw,S.meta,S.tools.length)
- const sameProcess=S.meta.processes.some(x=>x.name===raw.process)
- if(!Object.keys(settings).length&&!sameProcess)throw Error('Keine passenden Prozesseinstellungen gefunden.')
- if(!await ask('Druckprofil einlesen?',Object.keys(settings).length+' anwendbare Werte · '+ignored.length+' übersprungen.\nNur geprüfte Prozessfelder werden übernommen. Druckerbefehle und Skripte bleiben bei der Vorlage.','Übernehmen'))return
- edit('Einstellungen einlesen',()=>{
-  if(sameProcess)activeProcess().process=raw.process
-  activeProcess().settings=settings;activeProcess().intent=null;activeProcess().processUid=null
- },'settings')
 }
 async function backup(){
  const workspace=clone(S.workspace)

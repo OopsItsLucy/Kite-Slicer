@@ -17,6 +17,12 @@ Eine hinzugefügte Form oder eine bewusst bestätigte Änderung gehört zu deine
 
 Unter **Über Kite Slicer → Systemtest** oder über **Strg+K → Systemtest** kannst du kleine Probekörper mit den mitgelieferten Vorlagen für den Creality K1 und Anycubic Kobra 2 Pro berechnen. Jedes Ergebnis zeigt Schichtzahl, Materialverbrauch und die maximale Abweichung der XY-Mitte. Der Test lässt dein Projekt unverändert und sendet nichts an ein Gerät. Der optionale Textbericht enthält die Programmversion, den Systemtyp und die beiden Testergebnisse. Markiere ihn zum Kopieren, wenn du Hilfe bei einem Problem brauchst. Ein positives Ergebnis prüft die Software. Kalibrierung, Mechanik und Firmware bleiben separat zu prüfen.
 
+## Drucker umbenennen
+
+In **Vorbereiten** findest du das Stiftsymbol neben **Drucker**. Unter **Drucker & Kamera** steht derselbe Stift direkt am Gerät. Auch über **Strg+K → Drucker umbenennen** lässt sich ein eigener Name eintragen. Mit **Standardname** kehrst du zur Modellbezeichnung zurück.
+
+Der Name gilt nur in Kite. Bei mehreren Geräten mit demselben Profil wähle unter **Drucker & Kamera** zuerst das richtige Gerät aus. Ohne eingerichtetes Gerät wird der Name für die gewählte Drucker- und Düsenvariante gespeichert. Die Profilkennung, Firmware, Filamentplätze, Einstellungen und bereits gespeicherte Aufträge bleiben erhalten.
+
 ## 1. Arbeitsplatz einrichten
 
 Wähle beim ersten Start Hersteller, Modell und **die eingebaute Düse**. Ein Stern markiert häufig verwendete Profile. Im Druckerbild öffnet sich die Auswahl erneut. Mit dem Regler-Symbol daneben kannst du eine eigene Variante speichern. Vergleiche Z-Versatz, Arbeitsbereich und Startsequenz mit dem Gerät. Übernimm einen Z-Versatz nur einmal im Zusammenspiel mit der Firmware.
@@ -108,6 +114,8 @@ Das eingestellte Spiel bezieht sich auf die gesamte Breite. Ein runder Stift mit
 **Drucklagen vergleichen** berechnet den einzelnen Körper in drei Varianten. Entscheide anhand der tatsächlichen Bahnen, ob Drehen genügt oder eine Naht bei der Montage vertretbar ist. Die Vorauswahl berücksichtigt freie Wandabschnitte, die gewählte Brückengrenze, Stützen, Zeit und Material. Sie beurteilt weder Belastbarkeit noch Oberflächenqualität. Male Stützen und Farben an den Kopien bei Bedarf neu. Prüfe auch die Schichtaktionen. Diese Daten werden für den Vergleich entfernt.
 
 ## 11. Dateien öffnen und teilen
+
+Mit **Druckprofil laden** lassen sich [Einstellungen aus JSON, INI und CURAPROFILE übernehmen](PROFILTRANSFER.md). Du kannst vor der Änderung Zeit und Verbrauch mit deinem eigenen Modell vergleichen.
 
 Unter **Drucker → Dateien** kannst du [gespeicherte Druckdateien ansehen](DRUCKERSPEICHER.md). Im Projektmenü findest du [3MF zum Teilen](MULTIPLATE.md). Für ein eigenes vollständig bearbeitbares Projekt ist das Format **Kite-Projekt** mit der Endung `.slicer` vorgesehen.
 

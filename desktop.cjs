@@ -23,7 +23,7 @@ const fileTypes={
  slicer:['Kite-Projekt','slicer'],stl:['STL-Netz','stl'],obj:['Wavefront-Modell','obj'],'3mf':['3D Manufacturing Format','3mf'],
  gcode:['Druckdatei','gcode'],json:['Daten','json'],csv:['Tabelle','csv'],png:['Bild','png'],svg:['Vektorgrafik','svg'],html:['Druckbericht','html'],txt:['Text','txt']
 }
-const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini']
+const allowedInput=['slicer','3mf','stl','obj','step','stp','iges','igs','brep','brp','svg','ply','amf','off','glb','gcode','gco','g','json','png','jpg','jpeg','bmp','webp','csv','ini','curaprofile']
 const allowedOutput=new Set(Object.keys(fileTypes))
 const valueTypes={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm','.typeface':'application/json','.ttf':'font/ttf','.otf':'font/otf','.glb':'model/gltf-binary','.jpg':'image/jpeg','.md':'text/plain'}
 let main,hub,store,engine,bootData,allowClose=false,rendererReady=false,bootstrap,recents=[],closing=false
@@ -87,6 +87,7 @@ async function loadFiles(filePaths){
   if(typeof f!=='string'||!allowedInput.includes(extension(f)))continue
   let stat=await fs.promises.stat(f)
   if(!stat.isFile())continue
+  if(['curaprofile','ini'].includes(extension(f))&&stat.size>4*1024**2)throw Error('Bitte eine Profildatei mit bis zu 4 MB öffnen.')
   sum+=stat.size
   if(sum>214*1024**2)throw Error('Bitte höchstens 214 MB auf einmal öffnen.')
   const data=await fs.promises.readFile(f)
@@ -111,11 +112,11 @@ async function choose(kind){
   if(!stat.isFile()||!extensions.includes(extension(file))||stat.size>(font?12:2)*1024**2)throw Error('Dateityp oder Größe prüfen.')
   return {name:path.basename(file),data:await fs.promises.readFile(file)}
  }
- const filters=kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
- {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini'].includes(x))},
+ const filters=kind==='preset'?[{name:'Druckprofile',extensions:['json','ini','curaprofile']}]:kind==='backup'?[{name:'Sicherungen und Profile',extensions:['json','ini','csv']}]:kind==='image'?[{name:'Bild',extensions:['png','jpg','jpeg','bmp','webp']}]:[
+ {name:'Modelle, Projekte und Druckdateien',extensions:allowedInput.filter(x=>!['csv','json','ini','curaprofile'].includes(x))},
  {name:'3D-Modelle',extensions:['stl','obj','3mf','step','stp','iges','igs','brep','ply','amf','off','glb','svg']},
  {name:'Projekte',extensions:['slicer','3mf']},{name:'Druckdateien',extensions:['gcode','gco','g']}]
- const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'?[]:['multiSelections'])],filters})
+ const r=await dialog.showOpenDialog(main,{title:'Öffnen',properties:['openFile',...(kind==='backup'||kind==='image'||kind==='preset'?[]:['multiSelections'])],filters})
  return r.canceled?null:loadFiles(r.filePaths)
 }
 async function save(name,format,content){
@@ -286,6 +287,7 @@ function registerIPC(){
   return row
  })
  expose('hub',()=>hub.list())
+ expose('renamePrinter',({id,name})=>hub.rename(id,name))
  expose('setDevice',d=>{
   const e=bootData.catalog.find(x=>x.id===d.profile&&!x.block)
   if(!e)throw Error('Das zugeordnete Druckerprofil fehlt.')

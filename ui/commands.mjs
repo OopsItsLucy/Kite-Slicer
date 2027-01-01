@@ -69,6 +69,7 @@ const extra=[
  newCommand('offline','Offline-Aufträge','usb','Seiten',undefined,'Datenträger Speicherkarte USB Stick kopieren Drucke Druckverlauf Verbrauch Beleg'),
  newCommand('diagnosis','Druckhilfe öffnen','scan-search','Seiten',undefined,'Druckfehler beheben Stringing Haftung Elefantenfuß Naht Unterextrusion Warping Überhänge Farben Fehlersuche'),
  newCommand('materialLab','Materiallabor öffnen','flask-conical','Seiten',undefined,'Flussfaktor Brückenfluss Kalibrierung Farben Spülmenge Spulen'),
+ newCommand('renamePrinter','Drucker umbenennen','pencil','Allgemein',undefined,'Namen ändern Anzeigename Gerät Spitzname'),
  newCommand('hardware','Druckerprofil und Probeschnitt','printer','Allgemein',undefined,'Temperatur Material Bauraum Düse Schichthöhen testen'),
  newCommand('historyTab','Drucktagebuch öffnen','notebook-pen','Seiten','journal','Verlauf Ergebnisse Fehler bewerten Qualität'),
  newCommand('historyTab','Drucke und Materialien auswerten','chart-column','Seiten','compare','Statistik Vergleich Zeitreihe Verbrauch'),

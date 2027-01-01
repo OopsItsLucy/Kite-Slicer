@@ -100,6 +100,7 @@ const sections=[
  ['exportSettings','Druckprofil exportieren','Eigene Einstellungen als Datei sichern.']
  ]],
  ['printer','Drucker & Kamera','printer','sky',[
+ ['renamePrinter','Drucker umbenennen','Einen eigenen Namen in Kite vergeben.','Name ändern Anzeigename Gerät'],
  ['printers','Druckerprofil wählen','Hersteller, Modell und Düse wechseln.','Anycubic Kobra K1 Bambu Prusa Elegoo'],
  ['hardware','Profil testen','Bauraum und Probeschnitt kontrollieren.','drucker nozzle'],
  ['newMachine','Eigener Drucker','Von einer passenden Vorlage ausgehen.','benutzerdefiniert eigenes profil'],

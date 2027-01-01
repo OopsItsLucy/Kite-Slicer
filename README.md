@@ -13,6 +13,8 @@ Kite Slicer is an open-source desktop application for FFF and FDM printing. This
 5. Link real spools to known slots, review observed consumption and reconcile weights and history. The workshop provides synthetic calibration bodies and a log of measurements.
 6. Monitor a configured printer in a detached window or pin its camera inside the workspace. Recording starts on request. Trim the local image sequence and export JPEG, ZIP or silent VP8 WebM. Review observed jobs against confirmed transfers.
 
+Print profiles can be [reviewed and transferred](docs/PROFILTRANSFER.md) from JSON, INI and CURAPROFILE files. Re-slice a plate with the proposed changes, then selectively merge them or save a separate copy. A local printer nickname can be changed without reconnecting or editing the machine profile.
+
 ## A personal workspace
 
 - Open the [toolbox](docs/ARBEITSPLAETZE.md) with Ctrl+J or Command+J. Search for an operation, try one of the sample parts, pin frequent tools and assign keyboard shortcuts. Ctrl+Shift+J opens named workspace settings with light, dark and scheduled night themes. Shared layouts exclude machine, project, network and history data.

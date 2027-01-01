@@ -7,10 +7,8 @@ import {printerArt} from './printer-art.mjs'
 export const plateLabel={
  'Textured PEI Plate':'Strukturierte PEI-Platte','High Temp Plate':'Glatte Hochtemperaturplatte','Cool Plate':'Kühle Druckplatte','Engineering Plate':'Technische Druckplatte','Supertack Plate':'Haftstarke Platte','Textured Cool Plate':'Kühle Strukturplatte'
 }
-export function displayPrinter(e=S.meta){
- if(e.personal)return e.machine.replace(/\s+0\.\d+.*$/i,'').replace(/\s*\(.*?\)$/,'')
- return e.model.replace('Bambu Lab Bambu Lab ','Bambu Lab ')
-}
+import {displayPrinter,renamePrinter} from './printer-name.mjs'
+export {displayPrinter}
 export function printerImage(e,cls='',eager=cls!=='large'){
  const index=e.cover||S.boot.catalog.find(x=>x.id===e.id)?.cover
  return '<span class="printer-pic '+cls+'">'+(index?'<img loading="'+(eager?'eager':'lazy')+'" decoding="async" src="/covers/'+index+'.png" alt="">':printerArt(e)||ic('printer',28))+'</span>'
@@ -20,8 +18,8 @@ function headPrinter(){
  const received=d?.status?.online
  const material=S.meta.materials.find(t=>t.name===S.tools[0].material)
  const plates=[...new Set([...(material?.beds||[]),S.setup.bed])]
- return '<section class="panel-top printer-panel"><div class="line"><h3>Drucker</h3><div class="row gap4">'+(d?'<button class="connection '+(received?'connected':'')+'"'+act('navigate','devices')+'><i class="led '+(received?'on':'')+'"></i>'+(d.type==='storage'?'Datenträger':received?'Online':'Offline')+'</button>':S.meta.v==='Anycubic'?'<button class="connection"'+act('addStation','','Als Drucker ohne IP-Adresse speichern')+'>'+ic('usb',13)+' Einrichten</button>':'')+ib('hardware','info','Profil und Probeschnitt','','tiny')+ib('machineEdit','sliders-horizontal','Druckerprofil anpassen','','tiny')+'</div></div>'+
- '<button class="printer-select"'+act('printers','','Drucker oder Düse wechseln')+'>'+printerImage(e)+'<span class="grow"><b class="clip">'+h(custom?.name||displayPrinter(e))+'</b><small>'+fmt(e.nozzle,2)+' mm Düse · '+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+'</small></span>'+ic('chevrons-up-down',16)+'</button>'+
+ return '<section class="panel-top printer-panel"><div class="line"><h3>Drucker</h3><div class="row gap4">'+(d?'<button class="connection '+(received?'connected':'')+'"'+act('navigate','devices')+'><i class="led '+(received?'on':'')+'"></i>'+(d.type==='storage'?'Datenträger':received?'Online':'Offline')+'</button>':S.meta.v==='Anycubic'?'<button class="connection"'+act('addStation','','Als Drucker ohne IP-Adresse speichern')+'>'+ic('usb',13)+' Einrichten</button>':'')+ib('renamePrinter','pencil','Drucker umbenennen','','tiny')+ib('hardware','info','Profil und Probeschnitt','','tiny')+ib('machineEdit','sliders-horizontal','Druckerprofil anpassen','','tiny')+'</div></div>'+
+ '<button class="printer-select"'+act('printers','','Drucker oder Düse wechseln')+'>'+printerImage(e)+'<span class="grow"><b class="clip">'+h(displayPrinter(e,custom))+'</b><small>'+fmt(e.nozzle,2)+' mm Düse · '+[e.W,e.D,e.H].map(x=>fmt(x)).join(' × ')+'</small></span>'+ic('chevrons-up-down',16)+'</button>'+
  '<div class="bed-choice">'+ic('layers-2',15)+'<select aria-label="Druckplatte" data-f="bed">'+plates.map(x=>opt(x,plateLabel[x]||x,S.setup.bed)).join('')+'</select>'+ic('chevron-down',14)+'</div></section>'
 }
 export function materialsSection(){
@@ -183,7 +181,7 @@ export function revealSetting(key){
 export function registerSidebar(){
  S.filterText='';S.expanded=new Set(['quality'])
  use({
-  sidebar,materialsSection,mode:setMode,revealSetting,
+  sidebar,renamePrinter,materialsSection,mode:setMode,revealSetting,
   processScope:async()=>{
    const own=!!S.plate.processProfile
    if(!await ask(own?'Wieder das Projektprofil verwenden?':'Eigenes Profil für diese Platte?',own?'Die Platte übernimmt wieder den Prozess aus dem Projekt. Ihre lokalen Prozesswerte werden zurückgesetzt.':'Diese Platte erhält eine Kopie des aktuellen Prozesses. Profil und Druckeinstellungen kannst du danach separat ändern. Drucker, Filament und Spülmatrix gelten im ganzen Projekt.',own?'Projektprofil verwenden':'Separat einstellen'))return

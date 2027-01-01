@@ -266,7 +266,8 @@ export async function incoming(list,skipPrompt=false){
  if(list?.recent)S.boot.recent=list.recent
  if(!files?.length)return
  if(S.working)throw Error('Eine Berechnung läuft.')
- if(files.length>1&&files.some(f=>/\.(slicer|gcode|gco|g|json|csv|ini)$/i.test(f.name)))throw Error('Projekte und Druckdateien bitte einzeln öffnen.')
+ if(files.length>1&&files.some(f=>/\.(slicer|gcode|gco|g|json|csv|ini|curaprofile)$/i.test(f.name)))throw Error('Projekte und Druckdateien bitte einzeln öffnen.')
+ if(files.length===1&&/\.(json|ini|curaprofile)$/i.test(files[0].name))return call('importSettings',files[0])
  const decoded=await working('Dateien lesen',async check=>{
   const result=[]
   for(let f of files){check();progress(f.name);result.push(await decodeFile(f))}

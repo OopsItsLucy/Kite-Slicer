@@ -30,7 +30,7 @@ function facts(e,draft,link){
  ['Druckdatei','G-Code'],
  ]
  const preview=printerImage(e,'hw-figure')
- return '<div class="hw-visual">'+preview+'<div><h3>'+h(draft?.name||displayPrinter(e))+'</h3>'+
+ return '<div class="hw-visual">'+preview+'<div><h3>'+h(displayPrinter(e,draft||undefined))+'</h3>'+
  '<p>'+h((draft?'Eigene Variante':e.personal?'Persönliches Profil':'Druckervorlage')+' · '+e.processes.length+' Prozesse')+'</p>'+
  '<div class="row gap6">'+(e.block?tag('Gesperrt','warn'):!draft&&e.passed?tag('Digital geprüft','good'):tag('Profil'))+(link?tag('Eingerichtet'):'')+'</div></div></div>'+
  '<dl class="hw-data">'+items.map(pair=>value(...pair)).join('')+'</dl>'+

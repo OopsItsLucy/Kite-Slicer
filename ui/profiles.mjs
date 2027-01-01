@@ -99,7 +99,7 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
   let special=machines.map(item=>({...S.boot.catalog.find(x=>x.id===item.setup.id),custom:item})).filter(x=>x.id)
   const recent=S.config.recentPrinters||[]
   let items=[...special,...S.boot.catalog].filter(e=>{
-   if(q&&!cp([e.custom?.name,e.machine,e.model,e.series,e.v,brand(e.v),e.system].join(' ')).includes(q)||v&&e.v!==v||size&&e.nozzle!==size)return false
+   if(q&&!cp([displayPrinter(e,e.custom),e.custom?.name,e.machine,e.model,e.series,e.v,brand(e.v),e.system].join(' ')).includes(q)||v&&e.v!==v||size&&e.nozzle!==size)return false
    if(filter==='mine')return e.personal||e.custom||e.id===active||S.devices.some(d=>d.profile===e.id)||recent.includes(e.id)
    if(filter==='fav')return fav.includes(favorite(e))
    if(filter==='multi')return e.cap>1
@@ -125,9 +125,9 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
     function fill(){
      let e=current
      cell.classList.toggle('picked',isActive(e))
-     const title=e.custom?.name||(e.personal?displayPrinter(e):e.series)
+     const title=displayPrinter(e,e.custom||null,true)
      const detail=e.custom?.setup.machine?.size
-     cell.innerHTML='<div class="line"><small class="clip">'+h(brand(e.v))+'</small><div class="row gap4">'+(e.system?tag(e.system):'')+'<button type="button" class="ib tiny" data-info aria-label="Profil und Probeschnitt" data-tip="Profil und Probeschnitt">'+ic('info',15)+'</button><button type="button" class="ib tiny '+(fav.includes(favorite(e))?'active':'')+'" data-favorite aria-label="Favorit">'+ic('star',15)+'</button></div></div>'+
+     cell.innerHTML='<div class="line"><small class="clip">'+h(e.personal?'Eigenes Profil · Z '+fmt(e.offset||0,3)+' mm':brand(e.v))+'</small><div class="row gap4">'+(e.system?tag(e.system):'')+'<button type="button" class="ib tiny" data-info aria-label="Profil und Probeschnitt" data-tip="Profil und Probeschnitt">'+ic('info',15)+'</button><button type="button" class="ib tiny '+(fav.includes(favorite(e))?'active':'')+'" data-favorite aria-label="Favorit">'+ic('star',15)+'</button></div></div>'+
      '<button type="button" data-pick '+(e.block?'disabled':'')+'>'+printerImage(e,'large',rows.length<14||isActive(e)||rows.indexOf(group)<6)+'<b>'+h(title)+'</b><small>'+h(detail?[detail.width,detail.depth,detail.height].join(' × ')+' mm':boxText(e))+'</small></button>'+
      '<div class="picker-row"><select aria-label="Düsendurchmesser">'+group.map((x,i)=>opt(i,x.nozzles.length>1&&new Set(x.nozzles).size>1?x.nozzles.join(' + ')+' mm':fmt(x.nozzle,2)+' mm',group.indexOf(current))).join('')+'</select>'+(e.block?'<span class="tag warn" data-tip="'+h(e.block)+'">Gesperrt</span>':btn('','Auswählen','check','small '+(isActive(e)?'soft':'')))+'</div>'
      $('select',cell).onchange=e=>{current=group[+e.target.value];fill()}
@@ -136,7 +136,7 @@ function machineCatalog({choose,active=S.meta.id,variant=active===S.meta.id?S.se
       if(e.block)return
       try{
        const done=choose?await choose(e.id,e.custom):await activatePrinter(e.id,e.custom)
-       if(done!==false){d.close();if(!choose)toast('Aktiv · '+(e.custom?.name||displayPrinter(e))+' · '+fmt(e.nozzle,2)+' mm')}
+       if(done!==false){d.close();if(!choose)toast('Aktiv · '+displayPrinter(e,e.custom||null)+' · '+fmt(e.nozzle,2)+' mm')}
       }catch(error){toast(error.message,'error')}
      }
      $('[data-pick]',cell).onclick=use
@@ -193,7 +193,7 @@ export function welcome(){
  $('[type=submit]',d).addEventListener('click',()=>{tour=false})
  function printer(){
   const e=S.boot.catalog.find(x=>x.id===data.id)
-  $('#intro-device',d).innerHTML='<button type="button" class="printer-select">'+printerImage(e)+'<span class="grow"><b class="clip">'+h(data.preset?.name||displayPrinter(e))+'</b><small>'+(data.preset?.setup.machine?.size?fmt(e.nozzle,2)+' mm Düse · '+['width','depth','height'].map(k=>fmt(data.preset.setup.machine.size[k])).join(' × ')+' mm':machineDesc(e))+'</small></span>'+ic('chevrons-up-down',16)+'</button>'
+  $('#intro-device',d).innerHTML='<button type="button" class="printer-select">'+printerImage(e)+'<span class="grow"><b class="clip">'+h(displayPrinter(e,data.preset||null))+'</b><small>'+(data.preset?.setup.machine?.size?fmt(e.nozzle,2)+' mm Düse · '+['width','depth','height'].map(k=>fmt(data.preset.setup.machine.size[k])).join(' × ')+' mm':machineDesc(e))+'</small></span>'+ic('chevrons-up-down',16)+'</button>'
   $('#intro-device button',d).onclick=()=>machineCatalog({active:data.id,variant:data.preset?.id||null,choose:(key,preset)=>{data.id=key;data.preset=preset;printer()}})
  }
  printer()

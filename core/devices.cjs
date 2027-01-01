@@ -2,6 +2,7 @@
 // Network adapters expose typed observations. Only explicit, confirmed commands can change a device.
 const net=require('node:net'),path=require('node:path')
 const {randomUUID}=require('node:crypto')
+const {printerName}=require('./printer-name.mjs')
 const {isDuet}=require('./duet-profile.mjs')
 const {DuetLan}=require('./duet-lan.cjs')
 const {ElegooLan}=require('./elegoo-lan.cjs')
@@ -306,6 +307,15 @@ class DeviceHub{
   const link=this.links.get(id)
   if(!link)throw Error('Verbindung deaktiviert.')
   return link
+ }
+ rename(id,value){
+  const device=this.get(id),name=printerName(value),prior=device.name
+  if(prior===name)return {id,name}
+  if(this.data.some(other=>other.id!==id&&other.name.toLowerCase()===name.toLowerCase()))throw Error('Dieser Druckername ist bereits vergeben.')
+  // Keep the live link and all associated status/telemetry intact.
+  device.name=name
+  try{this.persist()}catch(error){device.name=prior;throw error}
+  return {id,name}
  }
  save(value){
   if(!value.id&&this.data.length>=24)throw Error('Höchstens 24 lokale Verbindungen.')

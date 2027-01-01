@@ -42,7 +42,7 @@ function pickerCards(){
  return S.devices.map(dev=>{
   const e=catalog(dev)
   return '<button type="button" class="device-card '+(dev.id===d.id?'current':'')+'"'+act('chooseDevice',dev.id)+'>'+(e?printerImage(e):ic('printer'))+
-   '<span class="grow"><b class="clip">'+h(dev.name)+'</b><small class="clip">'+h(e?.model||adapters[dev.type])+'</small><span class="card-state" data-for="'+h(dev.id)+'">'+statusLabel(dev,true)+'</span></span>'+ic('chevron-right',16)+'</button>'
+   '<span class="grow"><b class="clip" data-device-label="'+h(dev.id)+'">'+h(dev.name)+'</b><small class="clip">'+h(e?.model||adapters[dev.type])+'</small><span class="card-state" data-for="'+h(dev.id)+'">'+statusLabel(dev,true)+'</span></span>'+ic('chevron-right',16)+'</button>'
  }).join('')
 }
 function counts(){
@@ -63,7 +63,7 @@ function devices(){
  const bar='<div class="page-title"><div><h1>Drucker</h1><p id="online-count">'+counts()+'</p></div><div class="row">'+(d&&!manual&&d.type!=='elegoo'?btn('deviceShelf','Dateien','hard-drive','',d.id,'Druckerspeicher öffnen'):'')+btn('openDesk','Druckmonitor','monitor','',d?.id||'','Eigenes Statusfenster öffnen',!d||manual&&!cameraOnly(d))+btn('reels','Aufnahmen','film')+btn('navigate','Verlauf','history','','history')+btn('addDevice','Drucker hinzufügen','plus','primary')+'</div></div>'
  const side='<div class="device-list"><div class="column">'+pickerCards()+'</div><div class="device-notice">'+ic('shield-check',17)+'<p>Lokale Verbindung<br>Geräte und Schlüssel bleiben auf diesem Computer.</p></div></div>'
  const start='<div class="page-card">'+empty('printer','Wie möchtest du drucken?','Mit USB-Stick oder Speicherkarte brauchst du keine IP-Adresse. Für einen unterstützten Netzwerkdrucker kannst du eine lokale Verbindung einrichten.',btn('addStation','Über Datenträger','usb','primary')+btn('addNetwork','Im Netzwerk','wifi','outline'))+'</div>'
- const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small')+'<div class="grow"><h2 class="clip">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+(d.ip?' · '+h(d.ip):'')+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile','Profil laden','box','small',d.id):tag('Profil aktiv','good'))+ib('editDevice','settings-2','Verbindung bearbeiten',d.id)+ib('deviceMenu','ellipsis','Gerätemenü',d.id)+'</div></div>':''
+ const header=d?'<div class="line dev-head"><div class="row gap12">'+printerImage(catalog(d)||{},'small')+'<div class="grow"><h2 class="clip" data-device-label="'+h(d.id)+'">'+h(d.name)+'</h2><p class="clip">'+h(adapters[d.type])+(d.ip?' · '+h(d.ip):'')+'</p></div></div><div class="row gap4">'+(!matchesCurrent(d)?btn('useDeviceProfile','Profil laden','box','small',d.id):tag('Profil aktiv','good'))+ib('renamePrinter','pencil','Drucker umbenennen',d.id)+ib('editDevice','settings-2','Verbindung bearbeiten',d.id)+ib('deviceMenu','ellipsis','Gerätemenü',d.id)+'</div></div>':''
  const content=d?'<div class="device-board"><div class="dev-camera page-card">'+header+(manual&&!cameraOnly(d)?stationPoster(d):'<div id="cam-slot"></div><div class="cam-buttons" id="cam-tools"></div>')+'</div><div class="page-card print-state" id="device-now"></div>'+
  '<div class="page-card slot-board" id="slot-board"></div><div class="page-card sensor-panel" id="sensor-panel"></div></div>':start
  root.innerHTML='<div class="page-wrap device-page">'+bar+'<div class="devices-body '+(S.devices.length>1?'has-many':'')+'">'+(S.devices.length>1?side:'')+'<div class="dev-body">'+content+'<div class="page-card queue-card" id="job-queue"></div></div></div></div>'
@@ -153,8 +153,8 @@ function paintDevice(force=false){
 }
 function deviceMenu(id,b){
  const d=target(id)
- if(d.type==='storage')return menu(b,menuItem('editDevice','Drucker bearbeiten','settings-2',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+menuItem('offline','Offline-Aufträge','receipt-text')+'<hr>'+menuItem('unlink','Drucker entfernen','unlink',d.id),244)
- menu(b,menuItem('editDevice','Verbindung bearbeiten','settings-2',d.id)+menuItem('reconnect','Neu verbinden','refresh-cw',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+(d.type==='elegoo'?'':menuItem('deviceShelf','Druckerspeicher','hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory','Verlauf abrufen','history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink','Verbindung entfernen','unlink',d.id),244)
+ if(d.type==='storage')return menu(b,menuItem('renamePrinter','Drucker umbenennen','pencil',d.id)+menuItem('editDevice','Drucker bearbeiten','settings-2',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+menuItem('offline','Offline-Aufträge','receipt-text')+'<hr>'+menuItem('unlink','Drucker entfernen','unlink',d.id),244)
+ menu(b,menuItem('renamePrinter','Drucker umbenennen','pencil',d.id)+menuItem('editDevice','Verbindung bearbeiten','settings-2',d.id)+menuItem('reconnect','Neu verbinden','refresh-cw',d.id)+menuItem('useDeviceProfile','Druckerprofil laden','box',d.id)+(d.type==='elegoo'?'':menuItem('deviceShelf','Druckerspeicher','hard-drive',d.id)+(hasHistory(d)?menuItem('deviceHistory','Verlauf abrufen','history',d.id,'',!d.status?.online):''))+'<hr>'+menuItem('unlink','Verbindung entfernen','unlink',d.id),244)
 }
 async function applyDevice(value){
  const prev=value.id?target(value.id):null

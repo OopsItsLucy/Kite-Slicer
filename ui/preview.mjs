@@ -46,7 +46,7 @@ async function calculate(plate){
   return {...v,spool:S.tools[i]?.spool,twinSpool:S.tools[i]?.twinSpool,price:mat?.price,density:mat?.density,type:mat?.type}
  })
  s.tools=tandemTools(s.tools,s.stats.tandem,S.inventory.spools)
- s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=S.profiles.machines?.find(x=>x.id===S.setup.preset)?.name||displayPrinter()
+ s.name=title(plate);s.plate=plate.id;s.when=Date.now();s.profile=displayPrinter()
  s.warnings=[...new Set([...pre.filter(x=>!x.text.includes('Platz für den Spülturm')).map(x=>x.text),...s.warnings,...printLimits(s,plate)])]
  cache(plate,s)
  return s

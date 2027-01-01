@@ -33,7 +33,7 @@ async function request(method,data,progress){
  if(!catalog)throw Error('Die lokale Profildatenbank ist nicht verfügbar. '+loadError)
  if(method==='boot'){
   const ready=availability()
-  return {catalog:catalog.catalog,def:catalog.def,defaultDevice:catalog.device?.ip?{type:'creality',ip:catalog.device.ip,profile:catalog.def,name:catalog.get().e.series||catalog.get().e.model}:null,ready}
+  return {catalog:catalog.catalog,def:catalog.def,defaultDevice:catalog.device?.ip?{type:'creality',ip:catalog.device.ip,profile:catalog.def,name:catalog.get().e.model||catalog.get().e.series}:null,ready}
  }
  if(method==='meta')return catalog.meta(data)
  if(method==='compare'){return parseMotion(data,{geometry:false}).stats}

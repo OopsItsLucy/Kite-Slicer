@@ -1,0 +1,203 @@
+.preset-transfer .dialog-body {
+  font-size: 13px;
+}
+.prj-controls {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 14px;
+}
+.prj-controls label {
+  font-size: 0.92em;
+  color: var(--muted);
+  font-weight: 550;
+  min-width: 0;
+}
+.prj-controls select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 520;
+}
+.prj-info {
+  margin: 13px 0;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--base);
+  line-height: 1.5;
+}
+.prj-info p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.prj-info p + p {
+  color: var(--muted);
+  font-size: 0.95em;
+  margin-top: 3px;
+}
+.prj-info b {
+  color: var(--accent);
+}
+.prj-tools,
+.prj-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prj-tools input[type='search'] {
+  max-width: 180px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.prj-table {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  overflow: hidden;
+  margin: 11px 0;
+}
+.preset-transfer:has(.prj-answer:not(:empty)) .prj-rows {
+  max-height: clamp(144px, 25vh, 329px);
+}
+.prj-rows {
+  max-height: clamp(150px, 28vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.prj-grid {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.prj-grid > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.prj-grid > span:last-child {
+  font-weight: 600;
+}
+.prj-grid > span:nth-child(3) {
+  color: var(--muted);
+}
+.prj-grid small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.4;
+  font-size: 11px;
+}
+.prj-title {
+  background: var(--elev);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.prj-rows label {
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.prj-rows label:has(input:checked) {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.prj-rows label:has(input:checked) > span:last-child {
+  color: var(--accent);
+}
+.prj-rows label:has(input:disabled) {
+  cursor: default;
+}
+.prj-rows label:hover {
+  background: var(--hover);
+}
+.prj-rows em {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  font-style: normal;
+  color: var(--text);
+  background: var(--ctrl);
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-left: 6px;
+}
+.prj-empty {
+  padding: 18px;
+  color: var(--muted);
+}
+.prj-details,
+.prj-answer {
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.prj-answer:not(:empty) {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--base);
+  border: 1px solid var(--line);
+}
+.preset-transfer summary {
+  color: var(--accent);
+  font-weight: 550;
+  cursor: pointer;
+}
+.prj-notes p,
+.prj-answer p {
+  margin: 7px 0;
+  color: var(--muted);
+}
+.prj-cost {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.prj-cost strong {
+  display: block;
+  color: var(--accent);
+  font-size: 1.26em;
+  font-weight: 640;
+}
+.prj-cost span {
+  color: var(--muted);
+}
+.prj-cost + details {
+  margin-top: 10px;
+}
+.prj-save {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.prj-save label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+.prj-save > input {
+  flex: 1;
+}
+.preset-transfer input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+@media (max-height: 720px) {
+  .prj-rows {
+    max-height: 169px;
+  }
+  .prj-info {
+    margin: 10px 0;
+  }
+  .prj-grid {
+    padding: 8px 11px;
+  }
+  .prj-save {
+    padding-top: 8px;
+    margin-top: 9px;
+  }
+}
